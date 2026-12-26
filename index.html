@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Eleventide</title>
+<meta name="description" content="A hand-drawn RPG about a boy, a cat, a street that won't settle down, and the person who always left the light on.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d1a2c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eleventide">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="preload" href="fonts/patrick-hand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="stage"><canvas id="screen" role="application" aria-label="Eleventide. Tap and drag to play."></canvas></main>
+<p id="live" class="sr" aria-live="polite"></p>
+<p id="turn">Turn your phone upright for the full picture.</p>
+<div id="safe"></div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

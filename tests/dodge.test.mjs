@@ -1,0 +1,40 @@
+// Fairness: a player with ordinary reflexes should mostly get through; standing still should hurt.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Dodge, ATTACKS, BOX } from '../src/dodge.js';
+
+function sim(name, bot, opts = {}) {
+  const d = new Dodge(name, { onHit() {}, onGraze() {}, ...opts }), dt = 1 / 60;
+  let tx = d.x, ty = d.y, think = 0;
+  while (!d.done) {
+    if (bot && (think -= dt) <= 0) { // re-plans about 7 times a second
+      think = 0.14; let best = -1e9;
+      for (let i = 0; i < 17; i++) {
+        const a = (i / 16) * 6.283, r = i === 16 ? 0 : i % 2 ? 9 : 20;
+        const x = Math.max(5, Math.min(BOX.w - 5, d.x + Math.cos(a) * r)), y = Math.max(5, Math.min(BOX.h - 6, d.y + Math.sin(a) * r));
+        let s = -Math.hypot(x - BOX.w / 2, y - BOX.h * 0.6) * 0.05;
+        for (const b of d.bullets) for (const t of [0.12, 0.3, 0.5]) {
+          const k = Math.min(1, t * 3.5), px = d.x + (x - d.x) * k, py = d.y + (y - d.y) * k, q = { ...b, x: b.x + b.vx * t, y: b.y + b.vy * t };
+          const sx = d.x, sy = d.y; d.x = px; d.y = py; const g = d.gap(q); d.x = sx; d.y = sy;
+          if (g < 7) s -= (7 - g) * (g < 2.5 ? 9 : 1.5);
+        }
+        if (s > best) { best = s; tx = x; ty = y; }
+      }
+    }
+    const dx = tx - d.x, dy = ty - d.y, m = Math.hypot(dx, dy), step = Math.min(m, 85 * dt);
+    if (bot && m > 0.01) d.move((dx / m) * step, (dy / m) * step);
+    d.update(dt);
+    assert.ok(d.bullets.length < 200 && d.bullets.every((b) => Number.isFinite(b.x + b.y)), name);
+    assert.ok(d.x >= 0 && d.x <= BOX.w && d.y >= 0 && d.y <= BOX.h);
+  }
+  return d;
+}
+const avg = (n, f) => Array.from({ length: n }, f).reduce((a, b) => a + b, 0) / n;
+for (const name of Object.keys(ATTACKS)) {
+  test(`${name} is fair`, (t) => {
+    const good = avg(30, () => sim(name, true).hits), idle = avg(30, () => sim(name, false).hits), graze = avg(30, () => sim(name, true).grazes);
+    const cozy = avg(30, () => sim(name, true, { speed: 0.76, density: 0.75 }).hits);
+    t.diagnostic(`${name}: bot ${good.toFixed(2)} hits, cozy ${cozy.toFixed(2)}, idle ${idle.toFixed(2)}, grazes ${graze.toFixed(1)}`);
+    assert.ok(good <= 2, `too hard: ${good}`); assert.ok(idle > 0.2, `harmless: ${idle}`);
+  });
+}

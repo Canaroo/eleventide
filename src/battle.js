@@ -1,0 +1,518 @@
+// Turn-based battles: commands, rolling HP, emotions, dodging, and Crouton.
+import { game, setScene, transition, changeTension, applySettings, plays } from './core.js';
+import { view, put, panel, meter, drawText, textWidth, clamp, lerp, rng, canvas, Pencil, MOOD, INK, PAPER, mix, rand, wrapText } from './gfx.js';
+import { say, choose, wait, setTextBox, drawNote, inked, abortAll, ABORT, talking } from './ui.js';
+import { showPad, setDrag, dir, slowHeld, padMode, currentList, showFocus } from './touch.js';
+import { play, sfx, setScore, tapeStop, humTune } from './audio.js';
+import { FOES } from './enemies.js';
+import { Dodge, BOX } from './dodge.js';
+import { RollingMeter, advantage, calmGain, swingDamage, bulletDamage, counterTo, moodFx, levelFor, maxHpFor } from './rules.js';
+
+const CARD = { fight: '#ff9a7e', act: '#ffd66e', item: '#9fdc9c', cat: '#c9c5da', spare: '#8fd0f0' };
+export const PURR = 20;
+const CATS = [
+  { id: 'purr', label: 'Purr', cost: PURR, sub: 'Stops HP rolling' },
+  { id: 'bat', label: 'Bat Wires', cost: 25, sub: 'Weakens attack', calm: 15 },
+  { id: 'knock', label: 'Topple', cost: 40, sub: 'Calms, Rattles', calm: 27 },
+  { id: 'combo', label: 'Cat-Combo', cost: 60, sub: 'Big calm, +10 HP', calm: 44 },
+];
+export const ITEMS = {
+  cocoa: { label: 'Thermos Cocoa', sub: '+24 HP, Mellow', hp: 24, mood: 'mellow', text: 'You take a sip of cocoa. It\'s still hot. It\'s always still hot.' },
+  headphones: { label: 'Headphones', sub: 'Focused, +12 Focus', focus: 12, mood: 'focused', keep: true, text: 'You put one ear on. The world gets a tidy edge around it. The neat blue tape still holds.' },
+  bar: { label: 'Granola Bar', sub: '+16 HP', hp: 16, text: 'You eat the granola bar. It fights back a little.' },
+  pie: { label: 'Cherry Pie', sub: '+34 HP, Mellow', hp: 34, mood: 'mellow', text: 'You eat the pie. It\'s a dollar eighty and worth two.' },
+  mint: { label: 'Peppermint', sub: '+10 HP, Focused', hp: 10, mood: 'focused', text: 'It\'s the kind that comes in a crinkly wrapper. The whole world hears you open it.' },
+  leaf: { label: 'A Good Leaf', sub: '+5 HP, somehow', hp: 5, text: 'You don\'t eat it. You just hold it a minute. Fine. That helped.' },
+  pop: { label: 'Cherry Pop', sub: 'Rattled, +25 Focus', focus: 25, mood: 'rattled', text: 'You drink the pop. Your eyebrows vibrate.' },
+};
+
+export async function startBattle(id) {
+  const back = game.scene, b = new Battle(id);
+  sfx('encounter');
+  await transition(() => setScene(b), 'scribble');
+  const result = await b.result;
+  await transition(() => setScene(back));
+  return result;
+}
+
+class Battle {
+  constructor(id) {
+    this.id = id; this.def = FOES[id];
+    this.result = new Promise((r) => { this.finish = r; });
+    this.startItems = { ...game.state.items };
+    this.reset();
+  }
+  reset() {
+    const s = game.state;
+    this.over = false; this.caught = false; this.t = 0;
+    this.meter = new RollingMeter(s.hp, maxHpFor(s.level), game.settings.cozy ? 3.4 : 5);
+    this.keep = s.keep; this.cut = null; this.motes = [];
+    this.focus = this.keep === 'badge' ? 50 : 25; this.mood = 'neutral'; this.deep = false; this.foeMood = this.def.mood; this.foeHp = this.def.hp; this.calm = 0; this.calmShown = 0;
+    this.used = {}; this.phase = 0; this.turn = 0; this.ease = false; this.purred = false; this.swings = 0;
+    this.dodge = null; this.swing = null; this.pops = []; this.shake = 0; this.foeShake = 0; this.bubble = null; this.hop = { cat: 0, boy: 0 };
+    this.catX = null; this.clear = 0; this.gone = 0; this.note = ''; this.bgMix = 1; this.bgFrom = this.bgMood = this.foeMood; this.koFade = 0;
+  }
+  enter() {
+    setTextBox(() => this.noteBox);
+    setDrag((kind, x, y, type) => this.drag(kind, x, y, type));
+    this.bg = {}; play(this.def.music); showPad('tap'); this.run();
+  }
+  resize() { this.bg = {}; }
+  /** Where everything goes: header, meters, foe, note or dodge box, then the party close to the thumb. */
+  get L() {
+    const top = view.st + 3, bot = view.H - view.sb, extra = Math.max(0, bot - top - 324), hud = top + 24, foot = hud + 129 + extra * 0.28;
+    const z = Math.min((view.W - 14) / BOX.w, 1.5, (bot - foot - 72) / BOX.h);
+    return { top, hud, foot, bot, z, box: [(view.W - BOX.w * z) / 2, foot + 12], party: bot - 20 };
+  }
+  get noteBox() { return { x: 5, y: this.L.foot + 9, w: view.W - 10, h: 56 }; }
+  /** Everything in the scene you can tap on your turn. */
+  hits() {
+    const W = view.W, { hud, foot, bot, party } = this.L, n = this.noteBox, y = party - 74, h = bot - y;
+    return { act: [[W / 2 - 50, hud + 38, 100, foot - hud - 38], [n.x, n.y, n.w, n.h]], fight: [[0, y + 16, W * 0.215, h - 16]], item: [[W * 0.225, y, W * 0.27, h]], cat: [[W * 0.51, y, W * 0.27, h]], spare: [[W * 0.79, y + 16, W * 0.21, h - 16]] };
+  }
+
+  /* ---------- Flow ---------- */
+  async run() {
+    try {
+      await wait(0.45);
+      await say('narrator', this.def.intro); if (plays() && this.def.again) await say('narrator', this.def.again);
+      for (;;) { const end = await this.playerTurn(); if (end) return this.finish(end); await this.foeTurn(); }
+    } catch (e) {
+      if (e !== ABORT) throw e;
+      this.caught = true;
+      await this.knockedOut();
+    }
+  }
+  async playerTurn() {
+    this.turn++; this.purred = false;
+    for (;;) {
+      this.note = this.meter.mortal ? 'Mortal hit! You\'re only out if the meter rolls to zero. Quick, tap Crouton!' : this.def.status(this);
+      const cmds = [{ id: 'act', label: 'ACT' }, { id: 'fight', label: 'FIGHT' }, { id: 'item', label: 'ITEM' }, { id: 'cat', label: 'CAT', glow: this.meter.mortal && this.focus >= PURR }, { id: 'spare', label: 'SPARE', glow: this.calm >= 100 }];
+      const rects = this.hits(); for (const i of cmds) i.rects = rects[i.id];
+      const cmd = await choose(cmds, { battle: true, start: this.lastCmd || 'act' });
+      this.lastCmd = cmd;
+      const r = await this[cmd + 'Cmd']();
+      if (r === 'back') continue;
+      if (r) return r;
+      await this.checkPhase();
+      return null;
+    }
+  }
+
+  async fightCmd() {
+    this.swings++; game.state.stats.swings++;
+    this.swing = { t: 0, done: false, acc: 0 }; showPad('tap');
+    while (!this.swing.done) await wait(0.016);
+    const acc = this.swing.acc; sfx('swing'); this.hop.boy = 1;
+    await wait(0.4); this.swing = null;
+    const dmg = swingDamage(game.state.level, acc, this.mood, this.foeMood, this.deep);
+    this.foeHp = Math.max(this.def.boss ? 1 : 0, this.foeHp - dmg); this.foeShake = 0.5; sfx('hit'); this.pop(`${dmg}`, '#ff9a7e', 'foe'); changeTension(this.def.minor ? 1 : 4);
+    await wait(0.6);
+    if (this.def.boss) {
+      if (this.calm >= 100) await say('narrator', this.def.stubborn);
+      else { this.addCalm(Math.round(dmg * 0.8)); await say('narrator', this.swings === 1 ? this.def.stubborn : [this.def.dent]); }
+      return null;
+    }
+    if (this.foeHp <= 0) return this.win('fight');
+    if (this.calm > 0) { this.calm = Math.max(0, this.calm - 12); }
+    await say('narrator', acc > 0.8 ? 'A clean hit. It doesn\'t feel as good as it looked.' : acc > 0.35 ? 'The flashlight connects. The foe flinches.' : 'You mostly hit the evening.');
+    return null;
+  }
+  async actCmd() {
+    const best = counterTo(this.foeMood);
+    const cards = this.def.acts.filter((a) => !a.need || game.state.flags[a.need]).map((a) => ({ id: a.id, label: a.label, sub: a.sub, color: CARD.act }));
+    if (this.id === 'static' && this.phase === 2 && !this.slipped) { // once, for a moment, a card says something else
+      this.slipped = true; const it = cards.find((x) => x.id === 'listen'), was = [it.label, it.sub];
+      wait(0.8).then(() => { it.label = 'Turn It Down'; it.sub = 'He\'s asleep'; return wait(0.55); }).then(() => { [it.label, it.sub] = was; }, () => {});
+    }
+    const id = await choose(cards,
+      { cols: 2, cancel: true, inNote: true, title: best ? `It's ${MOOD[this.foeMood].name}. ${MOOD[best].name} beats that.` : 'What do you do?' });
+    if (!id) return 'back';
+    const act = this.def.acts.find((a) => a.id === id), n = this.used[id] || 0; this.used[id] = n + 1;
+    const r = act.run(this, n); if (r.hum) { await this.cutIn('sam', act.label, 'soft'); humTune('boy'); }
+    if (r.me) this.setMood(r.me);
+    this.hop.boy = 1;
+    const edge = advantage(this.mood, this.foeMood), gain = calmGain(r.calm, n, this.mood, this.foeMood, this.deep);
+    await say('narrator', r.text);
+    if (r.focus) this.addFocus(r.focus);
+    this.addCalm(gain + (this.keep === 'button' && gain > 0 ? 3 : 0));
+    if (r.foe) this.setFoeMood(r.foe);
+    if (r.ease) this.ease = true;
+    await wait(0.5);
+    if (edge > 0 && !this.toldEdge) { this.toldEdge = true; await say('narrator', `${MOOD[this.mood].name} beats that mood, so it worked extra well.`); }
+    if (edge > 0) await this.followUp();
+    if (edge < 0 && !this.toldLoss) { this.toldLoss = true; await say('narrator', 'Its mood shrugged that off a bit. Another feeling might land better.'); }
+    return null;
+  }
+  /** Meet its mood and Crouton gets a turn of his own. */
+  async followUp() {
+    if (this.def.minor || this.focus < 15 || this.calm >= 100) return;
+    const id = await choose([
+      { id: 'nudge', label: 'Headbutt', sub: 'Calm +12', color: CARD.cat }, { id: 'sit', label: 'Sit On It', sub: 'Next attack is weaker', color: CARD.item },
+      { id: 'lean', label: 'Lean On You', sub: 'HP +10', color: CARD.act }, { id: 'no', label: 'Save it', sub: 'Keep your Focus', color: '#b9b2d6' }], { cols: 2, inNote: true, title: 'Crouton sees an opening! (15 Focus)' });
+    if (id === 'no') return;
+    this.focus -= 15; this.hop.cat = 1; sfx('meow'); await this.cutIn('crouton', { nudge: 'Headbutt!', sit: 'Sit!', lean: 'Lean.' }[id], id === 'lean' ? 'soft' : 'smug');
+    if (id === 'nudge') this.addCalm(12); else if (id === 'sit') this.ease = true; else { this.meter.heal(10); this.pop('+10', '#93dd9c', 'boy'); sfx('heal'); }
+    await wait(0.45);
+  }
+  /** A slanted close-up slides across the page. */
+  async cutIn(who, text, mood = 'firm') { this.cut = { who, text, mood, t: 0 }; sfx('cut'); await wait(1.05); }
+  async itemCmd() {
+    const bag = Object.entries(game.state.items).filter(([, n]) => n > 0);
+    const id = await choose([...bag.map(([k, n]) => ({ id: k, label: ITEMS[k].label + (ITEMS[k].keep ? '' : ` x${n}`), sub: ITEMS[k].sub, color: CARD.item }))], { cols: 2, cancel: true, inNote: true, title: 'What\'s in the bag?' });
+    if (!id) return 'back';
+    const it = ITEMS[id]; if (!it.keep) game.state.items[id]--;
+    const hp = it.hp + (id === 'cocoa' && this.keep === 'mug' ? 12 : 0);
+    if (it.hp) { this.meter.heal(hp); this.pop(`+${hp}`, '#93dd9c', 'boy'); sfx('heal'); }
+    if (it.mood) this.setMood(it.mood);
+    if (it.focus) this.addFocus(it.focus);
+    await say('narrator', it.text);
+    return null;
+  }
+  async catCmd() {
+    const id = await choose([...CATS.map((m) => {
+      const spent = m.id === 'purr' && this.purred, poor = this.focus < m.cost;
+      return { id: m.id, label: `${m.label} (${m.cost})`, sub: spent ? 'Once per turn' : m.sub, color: CARD.cat, disabled: spent || poor, glow: m.id === 'purr' && this.meter.mortal && !poor };
+    })], { cols: 2, cancel: true, inNote: true, start: this.meter.rolling ? 'purr' : undefined, title: 'Moves cost Focus. Purring doesn\'t use up your turn.' });
+    if (!id) return 'back';
+    const m = CATS.find((x) => x.id === id);
+    this.focus -= m.cost; this.hop.cat = 1;
+    if (id === 'purr') {
+      const saved = this.meter.mortal;
+      this.meter.steady(8); this.purred = true; sfx('purr'); this.pop('steady', '#93dd9c', 'boy');
+      await say('crouton', saved ? ':happy:~Mrrrrrrrrrr.~ (The meter stops dead. So, crucially, do you not.)' : ':soft:~Mrrrrrrrrrr.~ (Your heartbeat borrows the rhythm.)');
+      return 'back';
+    }
+    sfx('meow'); await this.cutIn('crouton', m.label + '!', id === 'combo' ? 'happy' : 'smug');
+    await say('narrator', this.def.cat[id]);
+    this.addCalm(m.calm);
+    if (id === 'bat') this.ease = true;
+    if (id === 'knock') this.setFoeMood('rattled');
+    if (id === 'combo') { this.meter.heal(10); this.pop('+10', '#93dd9c', 'boy'); this.setMood('focused'); this.hop.boy = 1; }
+    await wait(0.5);
+    return null;
+  }
+  async spareCmd() {
+    if (this.calm >= 100) return this.def.finale ? this.finale() : this.win('mercy');
+    await say('narrator', this.def.notYet); this.addCalm(4);
+    return null;
+  }
+  async checkPhase() {
+    if (!this.def.boss || this.over) return;
+    const want = this.calm >= 70 ? 2 : this.calm >= 35 ? 1 : 0;
+    if (want <= this.phase) return;
+    this.phase++; this.foeShake = 0.8; sfx('off');
+    await say(this.def.voice, this.def.phaseText[this.phase]);
+    if (this.phase === 1) {
+      await say(this.def.voice, this.def.mortalText);
+      this.meter.hurt(999); this.meter.stretch(game.settings.cozy ? 18 : 12); this.focus = Math.max(this.focus, PURR + 5);
+      sfx('mortal'); this.shake = 1; this.pop('MORTAL', '#ff6f86', 'boy');
+      this.scripted = true;
+      await wait(0.9);
+    } else if (this.phase === 2) { tapeStop(0.9); humTune('him', 5); await wait(1.7); await say(this.def.voice, this.def.humText); }
+  }
+  async foeTurn() {
+    if (this.scripted) { // the sign-off hit is the whole turn: go straight back to the menu so Crouton can help
+      this.scripted = false; this.setFoeMood('focused'); return;
+    }
+    const phase = this.def.phases?.[this.phase];
+    if (phase) this.setFoeMood(phase.moods[this.turn % phase.moods.length]);
+    const calmNow = this.calm >= 60, lines = calmNow ? this.def.calmTaunts : this.def.taunts;
+    const done = this.calm >= 100, list = phase?.attacks || this.def.attacks;
+    const attack = done && this.def.boss ? 'whisper' : list[(this.turn - 1) % list.length];
+    this.bubble = { text: lines[(this.turn - 1) % lines.length], t: 2.4 }; if (this.bubble.text.length > 36) this.bubble.t = 3.2;
+    const cozy = game.settings.cozy, mood = { rattled: 1.12, mellow: 0.88 }[this.foeMood] || 1;
+    const worn = this.def.boss ? 1 - 0.25 * (1 - this.foeHp / this.def.hp) : 1;
+    const density = (this.ease ? 0.62 : 1) * (cozy ? 0.75 : 1) * worn * (done ? 0.7 : 1), speed = mood * (cozy ? 0.76 : 1) * (this.ease ? 0.9 : 1);
+    this.ease = false;
+    showPad('dodge');
+    await wait(0.35);
+    this.dodge = new Dodge(attack, { speed, density,
+      onHit: (b) => {
+        const dmg = Math.max(1, Math.round(bulletDamage(b.dmg || 5, this.mood, this.foeMood, cozy) * moodFx(this.mood, this.deep).hurt) - (this.keep === 'timecard' ? 2 : 0));
+        this.meter.hurt(dmg); this.shake = 0.35; sfx('hit'); this.pop(`-${dmg}`, '#ff6f86', 'boy');
+      },
+      onGraze: () => { this.addFocus(3.5 * moodFx(this.mood, this.deep).graze * (this.keep === 'feather' ? 1.4 : 1)); game.state.stats.graze++; } });
+    while (!this.dodge.done) await wait(0.016);
+    const { hits, grazes } = this.dodge; this.dodge = null; this.bubble = null;
+    game.state.stats.maxGraze = Math.max(game.state.stats.maxGraze, grazes);
+    showPad('none');
+    if (hits === 0 && grazes >= 5 && this.mood !== 'focused') { this.setMood('focused'); await say('narrator', `${grazes} near misses and not a scratch. You feel Focused.`); } else if (hits >= 3 && this.mood !== 'rattled') { this.setMood('rattled'); await say('narrator', 'That was a lot at once. You feel Rattled.'); }
+  }
+
+  /* ---------- Endings ---------- */
+  async finale() {
+    this.won = 'mercy'; showPad('none'); play(null);
+    await this.def.finale(this, { say, wait, sfx, humTune });
+    return this.win('mercy', true);
+  }
+  async win(how, quiet = false) {
+    const s = game.state;
+    showPad('none'); this.won = how;
+    if (how === 'mercy') { sfx('calm'); if (!quiet) await say('narrator', this.def.spare); changeTension(this.def.minor ? -3 : -10); } else { await say('narrator', this.def.beaten); changeTension(this.def.minor ? 4 : 22); }
+    this.leaving = true; await wait(0.7);
+    play(null); sfx('win');
+    const minor = this.def.minor;
+    if (!minor) s.stats[how]++;
+    s.xp += this.def.xp; const lv = levelFor(s.xp), up = lv > s.level;
+    s.hp = Math.max(1, Math.ceil(this.meter.shown));
+    if (up) { s.hp = Math.min(maxHpFor(lv), s.hp + 12); s.level = lv; this.meter.max = maxHpFor(lv); this.meter.target = s.hp; }
+    await say('narrator', quiet ? this.def.after : how === 'mercy' ? 'Peace and quiet. You did it the kind way.' : 'You won. It\'s quiet now, but not the good sort.');
+    if (up) { sfx('item'); await say('narrator', `Sam's Nerve grew to level ${lv}! Max HP is now ${maxHpFor(lv)}.`); }
+    s.hp = Math.min(maxHpFor(s.level), Math.max(s.hp, Math.round(maxHpFor(s.level) * 0.6)));
+    return how;
+  }
+  async knockedOut() {
+    const s = game.state;
+    play(null); sfx('lose'); this.dodge = null; this.swing = null; this.bubble = null; showPad('none'); this.dark = true; s.losses = (s.losses || 0) + 1;
+    await wait(1);
+    await say('narrator', ['The meter rolls to zero. Your knees make a decision without you.', 'Something small and warm headbutts your chin until you open your eyes.']);
+    const opts = [{ id: 'retry', label: 'Get up', sub: 'Try this again', color: CARD.act }];
+    if (!game.settings.cozy) opts.push({ id: 'cozy', label: 'Get up, Cozy', sub: 'Slower bullets, softer hits', color: CARD.item });
+    opts.push({ id: 'leave', label: 'Step back', sub: 'Catch your breath', color: '#b9b2d6' });
+    const pick = await choose(opts, { title: 'Crouton is waiting.' });
+    s.hp = maxHpFor(s.level);
+    this.dark = false;
+    if (pick === 'leave') return this.finish('retreat');
+    if (pick === 'cozy') { game.settings.cozy = true; applySettings(); }
+    s.items = { ...this.startItems }; this.reset(); play(this.def.music); this.run();
+  }
+
+  /* ---------- Small helpers ---------- */
+  addCalm(n) { this.calm = Math.min(100, this.calm + n); sfx('calm'); this.pop(`calm +${n}`, '#8fd0f0', 'foe'); }
+  addFocus(n) { this.focus = Math.min(100, this.focus + n); }
+  /** Feeling the same thing again goes deeper. */
+  setMood(m) {
+    if (m === this.mood && (this.deep || m === 'neutral')) return;
+    this.deep = m === this.mood; this.mood = m; sfx('mood'); this.pop(this.feels, MOOD[m].color, 'boy');
+  }
+  get feels() { return (this.deep && MOOD[this.mood].deep) || MOOD[this.mood].name; }
+  setFoeMood(m) { if (m !== this.foeMood) { this.bgFrom = this.foeMood; this.bgMix = 0; this.foeMood = m; sfx('mood'); this.pop(MOOD[m].name, MOOD[m].color, 'foe'); } }
+  pop(text, color, who) { this.pops.push({ text, color, who, t: 0, dx: rand(-6, 6), slot: this.pops.filter((p) => p.who === who && p.t < 0.35).length }); }
+  press(k) { if (this.swing && !this.swing.done && k === 'a') this.stopSwing(); }
+  stopSwing() { const s = this.swing; s.acc = Math.max(0, 1 - Math.abs(s.pos - 0.5) * 2.6); s.done = true; if (s.acc > 0.8) this.pop('Nice!', '#ffe58a', 'boy'); }
+
+  drag(kind, x, y, type) {
+    const d = this.dodge; if (!d) return;
+    const { z, box } = this.L;
+    if (kind === 'move') { d.move(x / z, y / z); return; } // the heart travels exactly as far as the finger
+    if (kind !== 'start' || type === 'mouse') return;
+    // If a finger lands on the heart, lift the heart clear of the thumb.
+    const hx = box[0] + d.x * z, hy = box[1] + d.y * z;
+    if (Math.abs(x - hx) < 24 && Math.abs(y - hy) < 24) this.lift = (26 - (y - hy)) / z;
+  }
+
+  /* ---------- Update ---------- */
+  update(dt) {
+    this.t += dt; if (this.cut && (this.cut.t += dt) > 1.15) this.cut = null;
+    setScore({ calm: this.clearing ? 1 : this.calmShown / 100, phase: this.def.boss ? this.phase : 0, mood: this.foeMood, mortal: this.meter.mortal && !this.won });
+    const mode = padMode(), menu = mode === 'battle' || mode === 'list';
+    if (!this.over && !this.won) {
+      const ticks = this.meter.update(dt, (menu ? 1 : this.dodge ? 0.55 : 0.35) * (this.scripted || this.meter.cap < Infinity ? 1 : moodFx(this.mood, this.deep).roll * (this.keep === 'tape' ? 0.68 : 1)));
+      if (ticks) sfx('tick');
+      if (this.meter.empty) { this.over = true; abortAll(); }
+    } else if (this.won) this.meter.update(dt, 0);
+    if (this.over && !this.caught) abortAll();
+    if (this.swing && !this.swing.done) {
+      const s = this.swing; s.t += dt; s.pos = 0.5 - 0.5 * Math.cos(s.t * 2.9);
+      if (s.t > 5) { s.acc = 0; s.done = true; }
+    }
+    if (this.dodge) {
+      const v = dir(), sp = (slowHeld() ? 34 : 78) * dt;
+      if (v.x || v.y) this.dodge.move(v.x * sp, v.y * sp);
+      if (this.lift > 0) { const m = Math.min(this.lift, 140 * dt); this.dodge.move(0, -m); this.lift -= m; }
+      this.dodge.update(dt);
+    } else this.lift = 0;
+    this.calmShown = lerp(this.calmShown, this.calm, Math.min(1, dt * 5));
+    this.bgMix = Math.min(1, this.bgMix + dt * 1.4);
+    this.shake = Math.max(0, this.shake - dt * 1.6); this.foeShake = Math.max(0, this.foeShake - dt);
+    for (const k of ['cat', 'boy']) this.hop[k] = Math.max(0, this.hop[k] - dt * 2);
+    if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
+    for (const p of this.pops) p.t += dt; this.pops = this.pops.filter((p) => p.t < 1.3);
+    if (this.catX && this.catX.t < 1) this.catX.t = Math.min(1, this.catX.t + dt / 2.6);
+    if (this.clearing) this.clear = Math.min(1, this.clear + dt / 1.8);
+    if (this.leaving && !this.def.boss) this.gone = Math.min(1, this.gone + dt * 1.5);
+    const away = this.dodge || mode === 'dodge' || this.dark ? 1 : 0; this.away = clamp((this.away || 0) + (away ? dt : -dt) * 4, 0, 1);
+    this.koFade = clamp(this.koFade + (this.dark ? dt : -dt) * 1.5, 0, 0.8);
+  }
+
+  /* ---------- Draw ---------- */
+  /** A tall page of pencilled geometry for one mood; rows are slid sideways when drawn. */
+  page(mood) {
+    if (this.bg[mood]) return this.bg[mood];
+    const m = MOOD[mood], k = Math.min(2, view.k), T = 48, w = view.W + T * 2, h = T * 2, cv = canvas(w * k, h * k), c = cv.getContext('2d');
+    c.scale(k, k); c.fillStyle = m.a; c.fillRect(0, 0, w, h);
+    const p = new Pencil(c, 40), hue = m.b;
+    const boss = this.def.boss;
+    for (let y = 0; y < h; y += T) for (let x = 0; x < w + T; x += T) {
+      const cx = x + T / 2, cy = y + T / 2;
+      for (const dy of [0]) {
+        const R = T / 2, dia = (r) => [[cx, cy - r + dy], [cx + r, cy + dy], [cx, cy + r + dy], [cx - r, cy + dy]];
+        const o = { edge: hue, ew: 0.9, shade: 0, base: 0, paper: m.a, gap: 2.2, hatch: 0.55 };
+        p.poly(dia(R - 1.5), mix(m.a, hue, 0.35), { ...o, hatch: 0.5 });
+        if (boss) { p.poly(dia(R * 0.55), mix(m.a, hue, 0.75), o); } else p.oval(cx, cy, R * 0.42, R * 0.42, mix(m.a, hue, 0.8), o);
+      }
+      p.dot(x, y, 2.4, mix(m.a, hue, 0.9)); p.dot(x, y + T, 2.4, mix(m.a, hue, 0.9));
+    }
+    return (this.bg[mood] = { cv, T, h, k });
+  }
+  drawBg(c) {
+    const one = (mood, alpha) => {
+      const { cv, T, h, k } = this.page(mood), t = this.t * (game.settings.lessFlash ? 0.35 : 1), amp = game.settings.lessFlash ? 3 : { rattled: 11, mellow: 8, focused: 5 }[mood] || 6;
+      const fr = { rattled: 0.05, mellow: 0.03, focused: 0.04 }[mood] || 0.04, S = 2;
+      c.globalAlpha = alpha;
+      for (let y = 0; y < view.H; y += S) {
+        const sx = T / 2 + ((t * 7) % T) * 0.5 + Math.sin(y * fr + t * 1.7) * amp, sy = (((y + t * 9 + Math.sin(y * 0.03 + t) * 5) % h) + h) % h;
+        const src = Math.min(sy, h - S);
+        c.drawImage(cv, sx * k, src * k, view.W * k, S * k, 0, y, view.W, S + 0.5);
+      }
+      c.globalAlpha = 1;
+    };
+    if (this.bgMix < 1) one(this.bgFrom, 1);
+    one(this.foeMood, this.bgMix);
+    const g = c.createLinearGradient(0, 0, 0, view.H); g.addColorStop(0, '#1514208c'); g.addColorStop(0.35, '#15142030'); g.addColorStop(1, '#151420c0');
+    c.fillStyle = g; c.fillRect(0, 0, view.W, view.H);
+  }
+  drawScreen(c, x, y, s) { // the picture on the Midnight Static's screen
+    c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.rect(-34, -62, 54, 48); c.clip();
+    const still = game.settings.lessFlash, r = rng(Math.floor(this.t * (still ? 2.5 : 10)) + 1), noise = 1 - this.clear;
+    if (this.clear > 0) { c.globalAlpha = this.clear; c.fillStyle = '#ffcf73'; c.fillRect(-36, -66, 60, 60); put(c, 'nell', -7, -15, { sx: 1.35, sy: 1.35, alpha: this.clear }); c.globalAlpha = 1; }
+    c.globalAlpha = noise * (still ? 0.45 : 0.75);
+    const cols = ['#e9ecff', '#8c86ad', MOOD[this.foeMood].color];
+    for (let i = 0; i < 150; i++) { c.fillStyle = cols[Math.floor(r() * 3)]; c.fillRect(-34 + r() * 54, -62 + r() * 48, 1 + r() * 3.4, 0.9); }
+    c.globalAlpha = noise; c.strokeStyle = PAPER; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath();
+    const wob = Math.sin(this.t * 3), m = this.foeMood;
+    for (const e of [-17, 3]) { if (m === 'mellow') { c.moveTo(e - 4, -43); c.quadraticCurveTo(e, -39, e + 4, -43); } else if (m === 'focused') { c.moveTo(e - 4, -44); c.lineTo(e + 4, -44); c.moveTo(e, -44); c.lineTo(e, -40); } else { c.moveTo(e - 3, -47); c.lineTo(e + 3, -41); c.moveTo(e + 3, -47); c.lineTo(e - 3, -41); } }
+    c.moveTo(-18, -26 + wob); c.quadraticCurveTo(-12, -30 - wob * 2, -7, -26); c.quadraticCurveTo(-1, -22 + wob * 2, 4, -26 - wob);
+    c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = PAPER; c.lineWidth = 2.6; c.stroke();
+    c.restore();
+  }
+  chip(c, x, y, mood, align = 'left', name = MOOD[mood].name) {
+    const m = MOOD[mood], w = textWidth(c, name, 9.5) + 10; if (align === 'right') x -= w;
+    panel(c, x, y, w, 13, m.color, mix(m.color, PAPER, 0.35)); drawText(c, name, x + 5, y + 1.6, INK, 9.5);
+    return w;
+  }
+  draw(c) {
+    const W = view.W, H = view.H, L = this.L, still = game.settings.lessFlash, sh = this.shake > 0 && !still ? Math.sin(this.t * 60) * this.shake * 4 : 0;
+    const menu = padMode() === 'battle', cards = padMode() === 'list';
+    c.save(); c.translate(sh, 0);
+    this.drawBg(c);
+    // Foe
+    const base = L.foot, s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
+    c.fillStyle = '#0f0d18'; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(W / 2, base + 1, 46, 6, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    const rattled = this.foeMood === 'rattled', sway = still ? 0 : Math.sin(this.t * (rattled ? 4.4 : 1.6)) * (rattled ? 0.025 : 0.035), sy = s * (1 + Math.sin(this.t * 2) * 0.012);
+    this.drawAura(c, fx, base, s, still);
+    if (this.gone < 1) put(c, this.def.art, fx, base, { arg: this.foeMood, rot: sway, sx: s, sy, alpha: 1 - this.gone, q: 1.15 });
+    if (this.id === 'static') { c.save(); c.translate(fx, base); c.rotate(sway); this.drawScreen(c, 0, 0, s); c.restore(); }
+
+    // The page in the middle: note, timing bar or dodge box
+    const talkingNow = talking();
+    if (this.dodge) this.dodge.draw(c, L.box[0], L.box[1], L.z, MOOD[this.foeMood].color, still);
+    else if (this.swing) this.drawSwing(c);
+    else if (!talkingNow && (menu || cards) && !this.over) drawNote(c, cards ? currentList().title || '' : this.note, this.meter.mortal ? '#ff6f86' : MOOD[this.foeMood].color);
+    this.drawParty(c, W, L, menu);
+
+    if (this.bubble) {
+      const rows = wrapText(c, this.bubble.text, Math.min(W - 30, 190), 11.5), w = Math.max(...rows.map((q) => textWidth(c, q, 11.5))) + 16, tx = clamp(W / 2 - w / 2, 4, W - w - 4), by = base - 11 - (rows.length - 1) * 12;
+      panel(c, tx, by, w, 18 + (rows.length - 1) * 12, MOOD[this.foeMood].color, '#fffaf0'); rows.forEach((q, i) => drawText(c, q, W / 2, by + 2.6 + i * 12, INK, 11.5, 'center'));
+    }
+    this.drawHud(c, W, L);
+    for (const p of this.pops) {
+      const foe = p.who === 'foe', x = foe ? W / 2 + p.dx : this.away > 0.5 ? 40 : W * 0.36, y = (foe ? base - 48 : this.away > 0.5 ? L.hud + 56 : L.party - 78) - p.t * 16 - p.slot * 14;
+      c.globalAlpha = clamp((1.3 - p.t) * 3, 0, 1); inked(c, p.text, x, y, 15, p.color); c.globalAlpha = 1;
+    }
+    this.drawCut(c, W, H);
+    c.restore();
+    if (this.koFade > 0) { c.globalAlpha = this.koFade; c.fillStyle = INK; c.fillRect(0, 0, W, H); c.globalAlpha = 1; put(c, 'crouton', W / 2, base - 10, { arg: Math.sin(this.t * 2) > 0.9 ? 'blink' : 'sit', sx: 2.4, sy: 2.4, q: 2.4 }); }
+  }
+  /** What the foe's mood does to the air around it. */
+  drawAura(c, x, y, s, still) {
+    if (this.gone >= 1) return; const m = this.foeMood, col = MOOD[m].color, t = still ? 0.6 : this.t, cy = y - 44 * s; c.save(); c.globalAlpha = (1 - this.gone) * 0.8; c.strokeStyle = col; c.lineCap = 'round';
+    if (m === 'rattled') { const f = Math.floor(t * 8), r = rng(f + 7); c.lineWidth = 1.7; for (let i = 0; i < 9; i++) { const a = i * 0.7 + r() * 0.3, R = (50 + r() * 7) * s; c.beginPath(); for (let k = 0; k < 4; k++) { const q = R + k * 5 * s, b = a + (k % 2 ? 0.06 : -0.06); c.lineTo(x + Math.cos(b) * q, cy + Math.sin(b) * q * 0.86); } c.stroke(); } }
+    else if (m === 'focused') { for (let i = 0; i < 26; i++) { const a = i * 0.2417 + Math.sin(i * 7) * 0.05, R = (54 + 5 * Math.sin(t * 3 + i * 2)) * s; c.lineWidth = 0.7 + (i % 3) * 0.6; c.beginPath(); c.moveTo(x + Math.cos(a) * R, cy + Math.sin(a) * R * 0.88); c.lineTo(x + Math.cos(a) * 125 * s, cy + Math.sin(a) * 112 * s); c.stroke(); } }
+    else if (m === 'mellow') { c.lineWidth = 1.4; for (let i = 0; i < 7; i++) { const k = (t * 0.16 + i / 7) % 1, q = x + ((i * 37) % 110 - 55) * s + Math.sin(t + i) * 5, yy = y - k * 98 * s, r = (3 + (i % 3) * 1.6) * s; c.globalAlpha = (1 - this.gone) * Math.sin(k * Math.PI) * 0.85; c.beginPath(); c.arc(q, yy, r, 0.4, 6.2); c.stroke(); } }
+    c.restore();
+  }
+  drawCut(c, W, H) {
+    const k = this.cut; if (!k) return; const a = clamp(k.t * 7, 0, 1), z = clamp((1.15 - k.t) * 7, 0, 1), e = 1 - (1 - a) ** 3, y = H * 0.3, h = 92 * z, left = k.who === 'crouton', col = left ? '#c9c5da' : '#2fa79c', dx = (1 - e) * (left ? -W : W);
+    c.save(); c.beginPath(); c.moveTo(-9, y - h / 2 + 10); c.lineTo(W + 9, y - h / 2 - 10); c.lineTo(W + 9, y + h / 2 - 10); c.lineTo(-9, y + h / 2 + 10); c.closePath(); c.fillStyle = mix(col, INK, 0.35); c.fill(); c.save(); c.clip();
+    const f = view.still ? 0 : Math.floor(k.t * 16), r = rng(f + 3); c.strokeStyle = mix(col, PAPER, 0.55); for (let i = 0; i < 26; i++) { const yy = y - 56 + r() * 112, x0 = r() * W; c.lineWidth = 0.7 + r() * 2.4; c.globalAlpha = 0.3 + r() * 0.4; c.beginPath(); c.moveTo(x0, yy); c.lineTo(x0 + 40 + r() * 70, yy - 7); c.stroke(); } c.globalAlpha = 1;
+    put(c, 'face-' + k.who, W * (left ? 0.34 : 0.64) + dx + k.t * (left ? 7 : -7), y + 66, { arg: k.mood, sx: 2.5, sy: 2.5, q: 2.5 }); c.restore();
+    for (const [col2, lw] of [[INK, 3.4], [PAPER, 1.4]]) { c.strokeStyle = col2; c.lineWidth = lw; for (const o of [-h / 2, h / 2]) { c.beginPath(); c.moveTo(-9, y + o + 10); c.lineTo(W + 9, y + o - 10); c.stroke(); } } if (z >= 1) inked(c, k.text, W * (left ? 0.7 : 0.3) - dx, y + 8, 21, '#ffe58a'); c.restore();
+  }
+  /** Sam, Crouton and the props they carry, big in the foreground. These are the battle controls. */
+  drawParty(c, W, L, menu) {
+    const y = L.party + this.away * 140, hop = (k) => -Math.sin(this.hop[k] * Math.PI) * 12, S = 2.1, list = currentList(), sel = menu && showFocus() ? list.items[list.i].id : null, down = menu && list.down >= 0 ? list.items[list.down].id : null;
+    const breathe = view.still ? 0 : Math.sin(this.t * 2.2) * 0.012, wag = (id) => (down === id ? 1.07 : 1), ready = this.calm >= 100, purr = this.meter.mortal && this.focus >= PURR;
+    if (this.away < 1) {
+      const sh = c.createLinearGradient(0, y - 60, 0, view.H); sh.addColorStop(0, '#12101c00'); sh.addColorStop(1, '#12101cc0'); c.fillStyle = sh; c.fillRect(-9, y - 60, W + 18, view.H - y + 60);
+      const halo = (x, yy, r, col) => { const p = 0.5 + 0.3 * Math.sin(this.t * 6), g = c.createRadialGradient(x, yy, 0, x, yy, r); g.addColorStop(0, col); g.addColorStop(1, '#ffe58a00'); c.globalAlpha = p; c.fillStyle = g; c.fillRect(x - r, yy - r, r * 2, r * 2); c.globalAlpha = 1; };
+      const dim = menu ? 1 : 0.55;
+      put(c, 'flashlight', W * 0.115, y + 1, { sx: wag('fight'), sy: wag('fight'), alpha: dim });
+      if (ready) halo(W * 0.885, y - 20, 34, '#ffe58a'); put(c, 'paperheart', W * 0.885, y + 1 - (ready && !view.still ? 3 + Math.sin(this.t * 4) * 3 : 0), { arg: ready ? 'ready' : '', sx: wag('spare'), sy: wag('spare'), alpha: dim, rot: ready ? Math.sin(this.t * 2) * 0.08 : 0 });
+      put(c, 'sam', W * 0.36, y + hop('boy'), { arg: 'up' + (this.hop.boy > 0 ? 1 : 0), sx: S * wag('item'), sy: S * (1 + breathe) * wag('item'), q: S });
+      if (purr) halo(W * 0.645, y - 24, 46, '#ff9fb4');
+      if (!this.catX) put(c, 'crouton', W * 0.645, y + hop('cat'), { arg: this.hop.cat > 0 ? 'up1' : 'back', sx: S * wag('cat'), sy: S * (1 - breathe) * wag('cat'), q: S });
+    }
+    if (this.catX) { const t = this.catX.t, k = lerp(S, 1.25, t); put(c, 'crouton', lerp(W * 0.645, W / 2 + 12, t), lerp(L.party, L.foot + 7, t), { arg: t < 1 ? 'up' + (Math.floor(this.t * 7) % 4) : 'back', sx: k, sy: k, q: S }); }
+    if (!menu) return;
+    const label = (id, s, x, yy, col) => { const on = sel === id || down === id; inked(c, s, x, yy, 13.5, on ? '#fff' : col); if (on) { c.strokeStyle = '#ffe58a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - 15, yy + 15); c.quadraticCurveTo(x, yy + 13, x + 16, yy + 15.5); c.stroke(); } };
+    label('fight', 'FIGHT', W * 0.115, y + 3, CARD.fight); label('item', 'ITEM', W * 0.36, y + 3, CARD.item); label('cat', 'CAT', W * 0.645, y + 3, purr ? '#ffb3c4' : '#e2deef'); label('spare', 'SPARE', W * 0.885, y + 3, ready ? '#ffe58a' : CARD.spare);
+    const ax = W / 2 + 64, ay = L.foot - 74; label('act', 'ACT', ax, ay, CARD.act);
+    for (const [w, col] of [[3.4, INK], [1.5, CARD.act]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax - 3, ay + 18); c.quadraticCurveTo(ax - 6, ay + 29, ax - 20, ay + 31); c.moveTo(ax - 15, ay + 27); c.lineTo(ax - 20.5, ay + 31); c.lineTo(ax - 14.5, ay + 34); c.stroke(); }
+  }
+  drawSwing(c) {
+    const b = this.noteBox, s = this.swing, x0 = b.x + 14, w = b.w - 28, y = b.y + 26;
+    panel(c, b.x, b.y, b.w, b.h, MOOD[this.mood].color, PAPER);
+    drawText(c, 'Tap when it\'s in the bright middle!', view.W / 2, b.y + 7, INK, 12, 'center');
+    c.fillStyle = INK; c.fillRect(x0 - 1, y - 1, w + 2, 17);
+    for (const [f, col] of [[1, '#6b7fb0'], [0.55, '#f2a35e'], [0.16, '#ffe26a']]) { c.fillStyle = col; c.fillRect(x0 + w * (0.5 - f / 2), y, w * f, 15); }
+    c.save(); c.beginPath(); c.rect(x0, y, w, 15); c.clip(); c.strokeStyle = '#1a182440'; c.lineWidth = 0.7; c.beginPath(); for (let i = -8; i < w; i += 4) { c.moveTo(x0 + i, y + 15); c.lineTo(x0 + i + 5, y); } c.stroke(); c.restore();
+    const px = x0 + w * (s.pos ?? 0); c.fillStyle = INK; c.fillRect(px - 2.5, y - 4, 5, 23); c.fillStyle = '#ff6f86'; c.fillRect(px - 1.3, y - 3, 2.6, 21);
+  }
+  drawHud(c, W, L) {
+    panel(c, 4, L.top, W - 8, 22, MOOD[this.foeMood].color); drawText(c, this.def.name, 10, L.top + 2.4, INK, 11.5); this.chip(c, W - 9, L.top + 4, this.foeMood, 'right');
+    meter(c, 11, L.top + 16, W - 78, 2.6, this.calmShown / 100, this.calm >= 100 ? '#ffd66e' : '#5fb3e0');
+    if (!this.def.boss) { c.fillStyle = '#e0604c'; c.fillRect(11, L.top + 19.2, (W - 78) * (this.foeHp / this.def.hp), 0.9); }
+    const y = L.hud, m = MOOD[this.mood], lw = Math.round(W * 0.54), mortal = this.meter.mortal;
+    panel(c, 4, y, lw, 34, mortal ? '#ff6f86' : m.color);
+    drawText(c, 'Sam', 10, y + 2.6, INK, 11.5); this.chip(c, lw, y + 3.4, this.mood, 'right', this.feels); this.drawFeeling(c, 4, y + 37);
+    drawText(c, 'HP', 10, y + 18, INK, 11); this.odometer(c, 25, y + 17.5, this.meter.shown, mortal);
+    drawText(c, `/${this.meter.max}`, 47, y + 18, INK, 10.5);
+    meter(c, 65, y + 21, lw - 72, 6, this.meter.shown / this.meter.max, mortal ? '#ff6f86' : '#ef8b6d');
+    if (this.meter.target < this.meter.shown) { c.fillStyle = PAPER; c.fillRect(65 + (lw - 72) * (this.meter.target / this.meter.max), y + 20, 1.4, 8); }
+    const x = lw + 7, rw = W - x - 4;
+    panel(c, x, y, rw, 34, '#8b8a9c'); drawText(c, 'Focus', x + 6, y + 2.6, INK, 11.5); drawText(c, `${Math.floor(this.focus)}`, x + rw - 6, y + 2.6, INK, 11.5, 'right');
+    meter(c, x + 7, y + 21, rw - 14, 6, this.focus / 100, '#ffd66e');
+    for (const cost of [20, 40, 60]) { c.fillStyle = this.focus >= cost ? INK : '#6d6790'; c.fillRect(x + 7 + (rw - 14) * cost / 100, y + 21, 0.8, 6); }
+    // Who has the emotional upper hand
+    const e = advantage(this.mood, this.foeMood);
+    if (e && !this.dodge && !this.swing && !this.won) {
+      const text = e > 0 ? 'You have the edge' : 'It has the edge', tw = textWidth(c, text, 10) + 10;
+      panel(c, W - tw - 4, y + 36, tw, 14, e > 0 ? '#93dd9c' : '#ff9072', '#fffaf0'); drawText(c, text, W - tw + 1, y + 38, INK, 10);
+    }
+  }
+  /** How Sam feels, on his face: the drawing behind him changes as much as he does. */
+  drawFeeling(c, x, y) {
+    if (this.won || this.dark) return;
+    const m = MOOD[this.mood], S = 40, mortal = this.meter.mortal, still = game.settings.lessFlash, ow = this.shake > 0.05, f = Math.floor(this.t * 12), j = still ? 0 : ow || mortal ? 1.5 : this.deep && this.mood === 'rattled' ? 0.9 : 0;
+    const face = ow || mortal ? 'worry' : { focused: 'firm', rattled: 'worry', mellow: 'soft' }[this.mood] || 'calm', drift = this.mood === 'mellow' && !still ? Math.sin(this.t * 1.5) * (this.deep ? 2.2 : 1.1) : 0;
+    panel(c, x, y, S, S, mortal ? '#ff6f86' : m.color);
+    c.save(); c.beginPath(); c.rect(x + 2.5, y + 2.5, S - 5, S - 5); c.clip();
+    put(c, 'feeling', x + S / 2, y + S / 2, { arg: this.mood + (this.deep ? '-deep' : '') });
+    put(c, 'face-sam', x + S / 2 + Math.sin(f * 12.9) * j, y + S + 1 + Math.sin(f * 7.7) * j + drift, { arg: face, sx: 0.76, sy: 0.76 });
+    c.restore();
+  }
+  /** Mechanical digits that roll past each other. */
+  odometer(c, x, y, v, hot) {
+    const frac = v - Math.floor(v), ones = v % 10, tens = Math.floor(v / 10) + (ones > 9 ? ones - 9 : 0);
+    [tens, ones].forEach((pos, i) => {
+      const dx = x + i * 10.5, d = Math.floor(pos), f = i ? frac : pos - d;
+      c.fillStyle = INK; c.fillRect(dx, y - 1, 9.8, 14); c.fillStyle = hot ? '#5a1f33' : '#2f2b46'; c.fillRect(dx + 0.8, y - 0.2, 8.2, 12.4);
+      c.save(); c.beginPath(); c.rect(dx, y, 9.8, 12); c.clip();
+      const col = hot ? '#ffb3bf' : '#fff3d6';
+      drawText(c, String(d % 10), dx + 4.9, y + 0.6 + f * 12, col, 12.5, 'center'); drawText(c, String((d + 1) % 10), dx + 4.9, y + 0.6 + (f - 1) * 12, col, 12.5, 'center');
+      c.restore();
+    });
+  }
+}
