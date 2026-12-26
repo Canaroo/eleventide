@@ -389,7 +389,7 @@ defineArt('table', [-13, -17, 26, 19], (p, arg) => {
   p.oval(0, -12.4, 6, 2.2, '#5b83c9'); if (arg === 'keys') { p.line([[-2, -13], [1, -14.4], [3, -13]], C.yellow, 1.5); p.dot(-2.4, -13.4, 1.4, C.yellow); }
 });
 defineArt('plant', [-9, -28, 18, 30], (p) => { for (const [x, y] of [[-6, -22], [-2, -26], [3, -25], [6, -20]]) { p.shape([[0, -8], [x - 1.5, y + 3], [x, y], [x + 1.6, y + 4]], '#5d9a5a'); } p.poly([[-5, -8], [5, -8], [3.6, 0], [-3.6, 0]], '#cf7a50'); });
-defineArt('window', [-13, -13, 26, 26], (p) => { p.rect(-11, -11, 22, 21, '#33406b', { gap: 1.6 }); p.oval(4, -4, 3.4, 3.4, '#ffeeb0', { shade: 0, ew: 0.5 }); p.line([[0, -11], [0, 10]], C.white, 1.6); p.line([[-11, 0], [11, 0]], C.white, 1.6); p.line([[-11, -11], [11, -11], [11, 10], [-11, 10], [-11, -11]], '#7a5240', 1.6, { smooth: false }); });
+defineArt('window', [-13, -13, 26, 26], (p, arg) => { p.rect(-11, -11, 22, 21, arg === 'day' ? '#a9d0e0' : '#33406b', { gap: 1.6 }); if (arg === 'day') { p.oval(-4, -4, 5, 2.4, '#fffaf0', { shade: 0, edge: null }); p.rect(-10, 5, 20, 4.4, '#8fb07a', { shade: 0, edge: null }); } else p.oval(4, -4, 3.4, 3.4, '#ffeeb0', { shade: 0, ew: 0.5 }); p.line([[0, -11], [0, 10]], C.white, 1.6); p.line([[-11, 0], [11, 0]], C.white, 1.6); p.line([[-11, -11], [11, -11], [11, 10], [-11, 10], [-11, -11]], '#7a5240', 1.6, { smooth: false }); });
 defineArt('door', [-18, -32, 36, 34], (p, arg) => {
   if (arg === 'open') { p.rect(-16, -30, 4, 30, '#7a4a3a'); return; }
   p.rect(-16, -30, 32, 30, '#a8553f', { gap: 1.7 }); p.line([[0, -30], [0, 0]], INK, 1); for (const x of [-13, 3]) { p.rect(x, -27, 10, 10, '#ffd375', { shade: 0.1 }); p.rect(x, -14, 10, 11, '#954a38'); } p.dot(-2.4, -14, 1.1, C.yellow); p.dot(2.4, -14, 1.1, C.yellow);

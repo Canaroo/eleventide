@@ -4,16 +4,18 @@ import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, I
 import { say, choose, setTextBox, wait, worldBox, inked } from './ui.js';
 import { showPad, currentList } from './touch.js';
 import { play, sfx, setHum } from './audio.js';
-import { loadState, newState, clearState, fridayState } from './state.js';
+import { loadState, newState, clearState, fridayState, saturdayState, sundayState } from './state.js';
 import { openPhone, openSketchbook, openCards } from './phone.js';
 import { plate } from './plates.js';
-import { formatTime, maxHpFor, noticed, coloured, carry, cards, fridayFor, FRIDAYS, CARDS, SMALL_TOTAL, ENDINGS, KEEPSAKES } from './rules.js';
+import { interlude } from './interlude.js';
+import { formatTime, maxHpFor, noticed, coloured, carry, carryFriday, carrySaturday, cards, fridayFor, saturdayFor, FRIDAYS, SATURDAYS, LASTS, CARDS, SMALL_TOTAL, ENDINGS, KEEPSAKES } from './rules.js';
 import { ITEMS } from './battle.js';
 import { World } from './world.js';
 import { nameThem } from './naming.js';
 
-/** Where Friday's save says you are. */
-const PLACES = { fhome: 'Home, Friday', fside: 'Alder Street', main: 'Main Street', diner: 'Bev\'s Diner', cleaners: 'Crisp & Clean', hardware: 'Pruitt\'s', arcade: 'The Filament', lake: 'The Lakefront', channel: 'Channel Eleven', past: 'Another Friday', pastlake: 'The Works', dream: 'Main Street, Asleep', 'with-marcus': 'The Pool', 'with-june': 'The Lake Path', 'with-theo': 'The Alley' };
+/** Where a save from Friday onward says you are. */
+const PLACES = { fhome: 'Home, Friday', fside: 'Alder Street', main: 'Main Street', diner: 'Bev\'s Diner', cleaners: 'Crisp & Clean', hardware: 'Pruitt\'s', arcade: 'The Filament', lake: 'The Lakefront', channel: 'Channel Eleven', past: 'Another Friday', pastlake: 'The Works', dream: 'Main Street, Asleep', 'with-marcus': 'The Pool', 'with-june': 'The Lake Path', 'with-theo': 'The Alley',
+  shome: 'Home, Saturday', sside: 'Alder Street', smain: 'Main Street', hal: 'Halvorsen & Daughter', loop: '7:41 AM', uhome: 'Home, Sunday', uwalk: 'Alder Street', church: 'The Small Church', ufood: 'Downstairs, After', thome: 'Home, Tuesday' };
 const COL = ['#ffd66e', '#8fd0f0', '#9fdc9c', '#ff9a7e', '#c9c5da', '#b9b2d6'];
 
 const HELP = [
@@ -47,12 +49,12 @@ export async function settingsMenu() {
 }
 /** Your bag: food, notes, settings. The game saves itself. */
 export async function openMenu(world) {
-  const s = game.state, two = s.chapter === 2;
+  const s = game.state, two = s.chapter >= 2;
   for (;;) {
     const food = Object.entries(s.items).filter(([k, n]) => n > 0 && ITEMS[k].hp);
     const id = await choose([
       ...food.map(([k, n]) => ({ id: k, label: `${ITEMS[k].label} x${n}`, sub: ITEMS[k].sub, color: COL[2] })),
-      ...(two && s.flags.list ? [{ id: 'list', label: 'The List', sub: s.flags.dusk ? 'All crossed out' : 'Three things', color: COL[0] }] : []), { id: 'phone', label: 'Phone', sub: two ? '31 new messages' : '14 new messages', color: COL[5] }, two ? { id: 'cards', label: 'Index Cards', sub: `${cards(s.flags)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(s.flags)} small things`, color: COL[0] },
+      ...(s.chapter === 2 && s.flags.list ? [{ id: 'list', label: 'The List', sub: s.flags.dusk ? 'All crossed out' : 'Three things', color: COL[0] }] : []), { id: 'phone', label: 'Phone', sub: s.flags.tue ? '1 new message' : ['14 new messages', '31 new messages', '46 new messages', '3 new messages'][s.chapter - 1], color: COL[5] }, two ? { id: 'cards', label: 'Index Cards', sub: `${cards(s.flags)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(s.flags)} small things`, color: COL[0] },
       ...(s.keeps.length ? [{ id: 'pocket', label: 'Pocket', sub: KEEPSAKES[s.keep]?.label || 'Empty', color: COL[3] }] : []),
       { id: 'help', label: 'Notes', sub: 'How things work', color: COL[0] }, { id: 'settings', label: 'Settings', sub: 'Cozy mode, sound', color: COL[1] },
       { id: 'title', label: 'Rest for now', sub: 'Save and go to the title', color: COL[4] },
@@ -102,12 +104,20 @@ export class Title extends Backdrop {
       const s = loadState(), can = s && !s.flags.done;
       const items = [];
       if (can) items.push({ id: 'go', label: 'Continue', sub: `${{ home: 'Home', street: 'The Side-Street', corner: 'The Corner', night: 'Home', back: 'The Back Room', sea: 'The Warm Sea', shed: 'The Shed', walk: 'The Walk Home', ...PLACES }[s.room]}, ${formatTime(s.stats.time)}`, color: COL[0] });
-      const e = game.settings.echo, ready = !!e.night || (s?.flags.done && s.chapter !== 2); if (!can || s.chapter !== 2) items.push({ id: 'friday', label: 'Friday', sub: ready ? 'Chapter Two' : 'Chapter Two (skip ahead)', color: ready && !can ? COL[0] : COL[3] });
-      items.push({ id: 'new', label: ready ? 'Thursday' : 'New game', sub: ready ? 'Chapter One, again' : game.settings.echo.plays ? 'Again' : '10:47 PM', color: can ? COL[2] : COL[0] }, { id: 'settings', label: 'Settings', color: COL[1] }, { id: 'help', label: 'How to play', color: COL[4] });
+      const e = game.settings.echo, day = daysOf(s), ready = !!day.friday, later = !!day.saturday, over = can ? 'Replaces your save' : null;
+      if (later) { // the weekend is open: offer the next day, and keep the rest of the week one tap away
+        const up = !day.sunday ? 'saturday' : !e.lasts?.length ? 'sunday' : null; if (up && !can) items.push({ id: up, ...DAYS[up], color: COL[0] });
+        items.push({ id: 'days', label: 'Choose a day', sub: 'Thursday to Sunday', color: items.length ? COL[2] : COL[0] });
+      } else {
+        if (!can || s.chapter !== 2) items.push({ id: 'friday', label: 'Friday', sub: ready ? 'Chapter Two' : 'Chapter Two (skip ahead)', color: ready && !can ? COL[0] : COL[3] });
+        items.push({ id: 'new', label: ready ? 'Thursday' : 'New game', sub: ready ? 'Chapter One, again' : e.plays ? 'Again' : '10:47 PM', color: can ? COL[2] : COL[0] });
+      }
+      items.push({ id: 'settings', label: 'Settings', color: COL[1] }, { id: 'help', label: 'How to play', color: COL[4] });
       if (game.settings.echo.ends.length) items.push({ id: 'ends', label: 'Endings', sub: `${game.settings.echo.ends.length} of ${Object.keys(ENDINGS).length} found`, color: COL[3] });
       if (game.installPrompt) items.push({ id: 'install', label: 'Install app', sub: 'Keep it on this phone', color: COL[5] });
       this.hadPrompt = !!game.installPrompt;
-      const id = await choose(items, { cols: 2 });
+      let id = await choose(items, { cols: 2 });
+      if (id === 'days') { id = await choose([...Object.entries(DAYS).map(([k, d]) => ({ id: k, ...d, sub: k === 'new' || day[k] ? d.sub : 'Not yet', disabled: k !== 'new' && !day[k] })), { id: 'back', label: 'Back', color: COL[5] }], { cols: 2, cancel: true, title: 'Every day remembers the one before.' }); if (!id || id === 'back') continue; }
       if (id === null) continue; // the install card has just become available
       if (id === 'install') { const p = game.installPrompt; game.installPrompt = null; p.prompt(); await p.userChoice; continue; }
       if (id === 'settings') { if (await settingsMenu()) return; continue; }
@@ -118,26 +128,35 @@ export class Title extends Backdrop {
         if (ios) await say('narrator', 'To install it on this phone: open the Share menu in Safari, then choose "Add to Home Screen".');
         continue;
       }
-      if (id === 'friday') { if (can || !ready) { const ok = await choose([{ id: 'yes', label: 'Start Friday', sub: can ? 'Replaces your save' : 'Thursday comes first, really', color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: ready ? 'Begin Friday?' : 'You haven\'t finished Thursday.' }); if (ok !== 'yes') continue; } await startFriday(s?.flags.done && s.chapter !== 2 ? carry(s) : e.night || {}); return; }
+      if (id === 'friday') { if (can || !ready) { const ok = await choose([{ id: 'yes', label: 'Start Friday', sub: can ? 'Replaces your save' : 'Thursday comes first, really', color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: ready ? 'Begin Friday?' : 'You haven\'t finished Thursday.' }); if (ok !== 'yes') continue; } await startFriday(day.friday || {}); return; }
+      if (id === 'saturday' || id === 'sunday') { if (over) { const ok = await choose([{ id: 'yes', label: 'Start ' + DAYS[id].label, sub: over, color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: `Begin ${DAYS[id].label}?` }); if (ok !== 'yes') continue; } await startDay(id, day[id]); return; }
       if (id === 'new' && can) { const ok = await choose([{ id: 'yes', label: 'Start again', sub: 'Replaces your save', color: COL[3] }, { id: 'no', label: 'Keep my save', sub: 'Never mind', color: COL[2] }], { cols: 2, cancel: true, title: 'Begin a new night?' }); if (ok !== 'yes') continue; }
       if (id === 'new') { clearState(); game.state = newState(); } else game.state = s;
       applySettings(); await begin(); return;
     }
   }
-  update(dt) { this.t += dt; const l = currentList(); if (!!game.installPrompt !== this.hadPrompt && l?.items[0] && ['go', 'new'].includes(l.items[0].id)) { this.hadPrompt = !!game.installPrompt; l.done(null); } }
+  update(dt) { this.t += dt; const l = currentList(); if (!!game.installPrompt !== this.hadPrompt && l?.items[0] && ['go', 'new', 'friday', 'saturday', 'sunday', 'days'].includes(l.items[0].id)) { this.hadPrompt = !!game.installPrompt; l.done(null); } }
   draw(c) {
-    const W = view.W, H = this.horizon, y = H * 0.9, t = this.t, seen = game.settings.seen, slip = seen && t % 11 > 7 && t % 11 < 7.45; this.backdrop(c);
-    if (seen) put(c, 'blank', W * 0.93, y - 12, { arg: String(game.settings.shade || 0), alpha: clamp((t - 5) / 6, 0, 0.6) }); // still there after the story ends
+    const W = view.W, H = this.horizon, y = H * 0.9, t = this.t, seen = game.settings.seen, slip = seen && t % 11 > 7 && t % 11 < 7.45, home = game.settings.echo.lasts?.length; this.backdrop(c);
+    if (seen && !home) put(c, 'blank', W * 0.93, y - 12, { arg: String(game.settings.shade || 0), alpha: clamp((t - 5) / 6, 0, 0.6) }); // still there after the story ends
     this.glow(c, W * 0.24, y - 50, 74); put(c, 'streetlamp', W * 0.24, y - 4, { arg: seen ? 'nap' : 'face' });
     put(c, 'me', W * 0.52, y + 8, { arg: 'down0', sx: 1.9, sy: 1.9, q: 1.9 });
     put(c, 'crouton', W * 0.76, y + 10, { arg: (t % 4) < 0.2 ? 'blink' : 'sit', sx: 1.9, sy: 1.9, q: 1.9 });
     const b = view.still ? 0 : Math.sin(t * 1.4) * 1.2;
-    inked(c, 'Eleventide', W / 2, view.st + 16 + b, 43, '#f8f1e2'); const sub = slip ? 'it is always eleven' : 'a night with {me} & Crouton'; inked(c, sub, W / 2, view.st + 64 + b, Math.min(14, 14 * (W - 12) / textWidth(c, sub, 14)), '#ffd66e');
+    inked(c, 'Eleventide', W / 2, view.st + 16 + b, 43, '#f8f1e2'); const sub = slip ? 'it is always eleven' : home ? '{me} left the light on' : 'a night with {me} & Crouton'; inked(c, sub, W / 2, view.st + 64 + b, Math.min(14, 14 * (W - 12) / textWidth(c, sub, 14)), '#ffd66e');
   }
 }
 
 /** Friday picks up wherever Thursday left the house. */
-async function startFriday(was) { clearState(); game.state = fridayState(was); applySettings(); await begin(); }
+const START = { friday: fridayState, saturday: saturdayState, sunday: sundayState };
+async function startDay(day, was) { clearState(); game.state = START[day](was); applySettings(); await begin(); }
+const startFriday = (was) => startDay('friday', was);
+const DAYS = { new: { label: 'Thursday', sub: 'Chapter One', color: COL[1] }, friday: { label: 'Friday', sub: 'Chapter Two', color: COL[3] }, saturday: { label: 'Saturday', sub: 'Chapter Three', color: COL[2] }, sunday: { label: 'Sunday', sub: 'The last chapter', color: COL[0] } };
+/** Which days can be started, and what each would remember. A finished save counts even if nothing else was written down. */
+export function daysOf(s, e = game.settings.echo) {
+  const done = (n) => s?.flags.done && s.chapter === n;
+  return { friday: done(1) ? carry(s) : e.night || null, saturday: done(2) ? carryFriday(s) : e.fri || (e.fridays?.length ? { ...e.night, with: e.with?.at(-1) } : null), sunday: done(3) ? carrySaturday(s) : e.sat || null };
+}
 
 async function endingsMenu() {
   const e = game.settings.echo;
@@ -174,23 +193,46 @@ class Ending extends Backdrop {
 }
 
 /* ---------- The end of Friday ---------- */
-export async function showFriday() { const e = game.settings.echo, f = game.state.flags; game.playing = false; f.done = true; f.friday = fridayFor(f, game.state.stats); (e.fridays ||= []).includes(f.friday) || e.fridays.push(f.friday); (e.with ||= []).includes(f.with) || e.with.push(f.with); game.settings.seen = true; applySettings(); save(); await transition(() => setScene(new FridayEnd())); }
+export async function showFriday() { const e = game.settings.echo, f = game.state.flags; game.playing = false; f.done = true; f.friday = fridayFor(f, game.state.stats); (e.fridays ||= []).includes(f.friday) || e.fridays.push(f.friday); (e.with ||= []).includes(f.with) || e.with.push(f.with); e.fri = carryFriday(game.state); game.settings.seen = true; applySettings(); save(); await transition(() => setScene(new DayEnd())); }
 const WITH = { marcus: 'Marcus, in the deep end', june: 'June, up the tower', theo: 'Theo, on street three' };
-class FridayEnd extends Backdrop {
+export async function showSaturday() { const e = game.settings.echo, f = game.state.flags; game.playing = false; f.done = true; f.saturday = saturdayFor(f, game.state.stats); e.sat = carrySaturday(game.state); applySettings(); save(); await transition(() => setScene(new DayEnd())); }
+/** The very end: a few last pages, and then the porch light. */
+export async function showFinale() {
+  const e = game.settings.echo, f = game.state.flags, w = f.was, n = cards(f), pal = WITH[f.with] ? f.with[0].toUpperCase() + f.with.slice(1) : 'Marcus';
+  await interlude([
+    { art: 'page-steps', lines: ['Day ten. Your phone buzzes at lunch.', '"watermelon"'] },
+    { art: 'page-dot', lines: [n >= 8 ? `${n} index cards go in a shoebox. You write WALT on the lid. You leave room, because people keep telling you more.` : n ? `${n === 1 ? 'One index card goes' : n + ' index cards go'} in a shoebox. You write WALT on the lid. In December, Bev stops you on the street and tells you another one.` : 'The blank index cards go in a shoebox. You write WALT on the lid. In December, somebody tells you a thing about him, and you go home and write it down.', { bulb: 'The big bulb stays on. From the lake it looks like a second moon.', stool: 'Bev has had to open a second jar.', bus: 'The bench has a small brass plate. "REGARDS."' }[f.jar] || 'The hinge on the mailbox never squeaks.'] },
+    { art: 'page-tv', lines: [`${pal} comes over on Fridays. Nobody ever says why. You mostly watch raccoon videos.`, w.wlt === 'y' ? 'WLT is still third on the high score table. You still haven\'t beaten it.' : 'On Wednesdays, somebody shovels Mrs. Dot\'s drive. There are footprints. They\'re about your size.'] },
+    { art: 'page-bed', lines: ['On Sundays, at eleven, the phone rings.', '"How\'s your weather?"', '"Oh, it\'s weather."'] },
+    { art: 'page-mat', lines: ['And the light on the porch stays on till everybody\'s in.', 'It\'s a small thing. You\'d hardly notice.'] },
+  ]);
+  game.playing = false; f.done = true; (e.lasts ||= []).includes(f.last) || e.lasts.push(f.last); game.settings.seen = true; applySettings(); save(); await transition(() => setScene(new DayEnd()));
+}
+const WENT = { in: 'You went in', door: 'To the door', no: 'The front step' }, SIGNED = { light: 'We left the light on', comma: 'Nice comma, Walt', mind: 'Mind how U go' }, JARS = { bulb: 'Lit the big bulb', stool: 'Eggs, for anyone', bus: 'A bench' };
+/** The card at the end of Friday, Saturday and Sunday. */
+class DayEnd extends Backdrop {
   get horizon() { return view.H * 0.76; }
-  enter() { this.t = 0; play('finale'); this.menu(); }
+  get day() { return game.state.chapter; }
+  enter() { this.t = 0; play(this.day === 4 ? 'eleven' : 'finale'); this.menu(); }
+  get card() { const f = game.state.flags; return this.day === 2 ? FRIDAYS[f.friday || 'some'] : this.day === 3 ? SATURDAYS[f.saturday || 'no'] : LASTS[f.last || 'keep']; }
+  rows() {
+    const { stats: s, flags: f } = game.state, wrote = ['Cards written', `${cards(f)} of ${CARDS.length}`], tail = [['Mercy', s.mercy], ['Fights won by force', s.fight], ['Time', formatTime(s.time)]];
+    if (this.day === 2) return [wrote, ['Evening', WITH[f.with] || '-'], ...tail, ['Tomorrow', 'Saturday']];
+    if (this.day === 3) return [wrote, ['Halvorsen\'s', WENT[f.visit] || '-'], ['The Regal', SIGNED[f.sign] || '-'], ...tail, ['Tomorrow', 'Sunday']];
+    return [wrote, ['The jar', JARS[f.jar] || 'Still full'], ['Time', formatTime(s.time)], ['Sundays found', `${game.settings.echo.lasts?.length || 1} of ${Object.keys(LASTS).length}`], ['Last one in', 'Mom'], ['The light', 'On']];
+  }
   async menu() {
-    showPad('none'); await wait(2.6); sfx('win');
-    const id = await choose([{ id: 'again', label: 'Friday, again', sub: 'Spend it with someone else', color: COL[0] }, { id: 'title', label: 'Back to title', sub: 'Saturday is still being drawn', color: COL[1] }], { cols: 2 });
-    if (id === 'again') await startFriday(game.state.flags.was || {}); else await transition(() => setScene(new Title()));
+    showPad('none'); await wait(2.6); sfx('win'); const d = this.day, was = game.state.flags.was || {}, back = { id: 'title', label: 'Back to title', color: COL[1] };
+    const id = await choose([...(d === 2 ? [{ id: 'saturday', ...DAYS.saturday, color: COL[0] }, { id: 'again', label: 'Friday, again', sub: 'Spend it with someone else', color: COL[3] }] : d === 3 ? [{ id: 'sunday', ...DAYS.sunday, color: COL[0] }, { id: 'again', label: 'Saturday, again', sub: 'There isn\'t a wrong one', color: COL[3] }] : [{ id: 'again', label: 'Sunday, again', sub: 'The card could go elsewhere', color: COL[3] }]), back], { cols: 2 });
+    if (id === 'saturday') await startDay(id, carryFriday(game.state)); else if (id === 'sunday') await startDay(id, carrySaturday(game.state)); else if (id === 'again') await startDay(['friday', 'saturday', 'sunday'][d - 2], was); else await transition(() => setScene(new Title()));
   }
   update(dt) { this.t += dt; }
   draw(c) {
-    const W = view.W, H = this.horizon, top = view.st, s = game.state, f = s.flags, t = this.t, y = H * 0.97; this.backdrop(c, 1); this.glow(c, W * 0.12, y - 52, 70); put(c, 'streetlamp', W * 0.12, y - 6, { arg: 'nap' });
-    put(c, 'folk', W * 0.36, y + 4, { arg: `${f.with || 'theo'}:down0`, sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'me', W * 0.58, y + 5, { arg: 'down0', sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'crouton', W * 0.78, y + 6, { arg: t % 4 < 0.2 ? 'blink' : 'sit', sx: 1.5, sy: 1.5, q: 1.5 });
-    inked(c, FRIDAYS[f.friday || 'some'].name, W / 2, top + 10, 21, '#ffd66e'); const pw = Math.min(172, W - 14), x = (W - pw) / 2; const hint = wrapText(c, FRIDAYS[f.friday || 'some'].hint, pw - 20, 10); panel(c, x, top + 42, pw, 108 + hint.length * 11, '#d9a21f', PAPER, true);
-    const rows = [['Cards written', `${cards(f)} of ${CARDS.length}`], ['Evening', WITH[f.with] || '-'], ['Mercy', s.stats.mercy], ['Fights won by force', s.stats.fight], ['Time', formatTime(s.stats.time)], ['Tomorrow', 'Saturday']];
-    rows.forEach(([a, b], i) => { if (t < 0.5 + i * 0.28) return; drawText(c, a, x + 12, top + 50 + i * 16.4, INK, 12); drawText(c, String(b), x + pw - 12, top + 50 + i * 16.4, i === 5 ? '#c9483f' : '#2f6f8f', i === 1 ? 10.5 : 12, 'right'); });
-    if (t > 2.3) hint.forEach((r, i) => drawText(c, r, W / 2, top + 146 + i * 10.6, '#6d6678', 10, 'center'));
+    const W = view.W, H = this.horizon, top = view.st, f = game.state.flags, t = this.t, y = H * 0.97, last = this.day === 4; this.backdrop(c, 1); this.glow(c, W * 0.12, y - 52, 70); put(c, 'streetlamp', W * 0.12, y - 6, { arg: 'nap' });
+    const at = (a, x, arg, k = 1.5) => put(c, a, W * x, y + 5, { arg, sx: k, sy: k, q: k }), cat = t % 4 < 0.2 ? 'blink' : 'sit';
+    if (last) { this.glow(c, W * 0.5, y - 30, 80); at('folk', 0.28, 'mom:down0', 1.35); at('sis', 0.45, '', 1.35); at('me', 0.61, 'down0', 1.35); at('crouton', 0.76, cat, 1.35); at('folk', 0.91, `${f.with || 'marcus'}:down0`, 1.35); } else { at('folk', 0.36, `${this.day === 3 ? 'glads' : f.with || 'theo'}:down0`); at('me', 0.58, 'down0'); at('crouton', 0.78, cat); }
+    const card = this.card, rows = this.rows(), n = rows.length; inked(c, card.name, W / 2, top + 10, 21, '#ffd66e'); const pw = Math.min(172, W - 14), x = (W - pw) / 2, hint = wrapText(c, card.hint, pw - 20, 10), thanks = last ? 14 : 0; panel(c, x, top + 42, pw, 14 + n * 16.4 + hint.length * 11 + thanks, '#d9a21f', PAPER, true);
+    rows.forEach(([a, b], i) => { if (t < 0.5 + i * 0.28) return; const wide = String(b).length > 14; drawText(c, a, x + 12, top + 50 + i * 16.4, INK, 12); drawText(c, String(b), x + pw - 12, top + 50 + i * 16.4 + (wide ? 1 : 0), i === n - 1 ? '#c9483f' : '#2f6f8f', wide ? 10 : 12, 'right'); });
+    if (t > 2.3) { hint.forEach((r, i) => drawText(c, r, W / 2, top + 51 + n * 16.4 + i * 10.6, '#6d6678', 10, 'center')); if (last) drawText(c, 'Thank you for playing.', W / 2, top + 53 + n * 16.4 + hint.length * 10.6, INK, 11, 'center'); }
   }
 }

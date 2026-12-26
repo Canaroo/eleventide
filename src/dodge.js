@@ -236,5 +236,33 @@ export const ATTACKS = {
     const m = d.mem; d.every('h', 0.29, () => { m.k = (m.k || 0) + 1; for (const s of [-1, 1]) { const a = 1.57 + s * (0.25 + 0.75 * Math.abs(Math.sin(d.t * 0.7))); d.add({ art: 'b-spark', x: BOX.w / 2 + s * 17, y: -5, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, r: 2.1, dmg: 5 }); } });
     d.every('a', 1.5, () => d.add({ art: 'b-card', ...d.aim(BOX.w / 2, -6, 44), rot: 0, spin: 3, r: 3, dmg: 5 }), 1.1);
   } },
+  /* ---- Saturday: The Small Talk ---- */
+  chat: { dur: 7, tick(d) { // questions bob past at different heights, all of them quite interested in you
+    d.every('c', 0.62, () => { const l = Math.random() < 0.5, y0 = rand(8, BOX.h - 8), ph = rand(0, TAU), v = rand(26, 38); d.add({ art: 'b-chat', arg: String(Math.floor(rand(0, 4))), x: l ? -12 : BOX.w + 12, y: y0, vx: l ? v : -v, r: 4.4, dmg: 5, step: (b) => { b.y = y0 + Math.sin(b.age * 2 + ph) * 7; } }); });
+    d.every('a', 1.9, () => d.add({ art: 'b-chat', arg: '0', ...d.aim(rand(10, BOX.w - 10), -8, 36), rot: 0, r: 4.4, dmg: 5 }), 1.2);
+  } },
+  pinch: { dur: 7.4, tick(d) { // both cheeks
+    d.every('p', 1.7, () => { const h = 34, y = clamp(d.y - h / 2, 0, BOX.h - h), w = BOX.w * 0.42, side = d.density >= 1 ? [0, 1] : [Math.random() < 0.5 ? 0 : 1]; sfx('warn'); for (const s of side) d.add({ x: s ? BOX.w - w : 0, y, w, h, delay: 1 / d.speed, life: 0.36, color: '#ff9ab0', dmg: 6 }); });
+    d.every('s', 0.7, () => d.add({ art: 'b-chat', arg: String(Math.floor(rand(0, 4))), x: rand(10, BOX.w - 10), y: -8, vy: rand(24, 34), r: 4.4, dmg: 4 }), 0.5);
+  } },
+  /* ---- Saturday: The Guest Book ---- */
+  ruled: { dur: 7.4, tick(d) { // a page of lines comes down, and there's one space left to sign
+    d.every('r', 1.35, () => { const m = d.mem, gap = d.density >= 1 ? 32 : 38; m.g = clamp((m.g ?? BOX.w / 2 - 16) + rand(-36, 36), 3, BOX.w - gap - 3); const z = { y: -5, h: 4, vy: 30, life: 4.4, color: '#c98aa0', dmg: 6 }; d.add({ ...z, x: 0, w: m.g }); d.add({ ...z, x: m.g + gap, w: BOX.w - m.g - gap }); });
+    d.every('b', 1.5, () => d.add({ art: 'b-blot', ...d.aim(pick([-5, BOX.w + 5]), rand(6, BOX.h * 0.6), 34), rot: 0, r: 2.8, dmg: 4 }), 1);
+  } },
+  ink: { dur: 7, tick(d) { // drips, and what the drips do when they land
+    d.every('i', 0.6, () => d.add({ art: 'b-blot', x: clamp(d.x + rand(-40, 40), 5, BOX.w - 5), y: -5, vy: 30, ay: 16, r: 2.8, dmg: 5, step: (b) => { if (b.y < BOX.h - 3) return; b.dead = true; for (const vx of [-18, 18]) d.add({ art: 'b-blot', scale: 0.7, x: b.x, y: BOX.h - 5, vx: vx + rand(-6, 6), vy: -38, ay: 70, r: 1.8, dmg: 3 }); } }));
+  } },
+  /* ---- Saturday: The Rewind ---- */
+  rewind: { dur: 8, tick(d) { // everything falls, thinks better of it, and goes back up
+    d.every('r', 0.42, () => { const x = rand(5, BOX.w - 5), v = rand(30, 42), turn = rand(1.1, 2.1); d.add({ art: 'b-reel', x, y: -5, vy: v, r: 2.6, dmg: 5, spin: 3, step: (b) => { if (b.age > turn && !b.back) { b.back = 1; b.vy = -v * 1.15; b.spin = -5; } } }); });
+  } },
+  spools: { dur: 8, tick(d) { // two reels, turning
+    d.every('s', 0.34, () => { const m = d.mem; m.a = (m.a ?? rand(0, 6)) + 0.52; for (const s of [0, 1]) { const a = s ? -m.a : m.a; d.add({ art: 'b-reel', x: BOX.w * (s ? 0.84 : 0.16), y: -4, vx: Math.cos(a) * 27, vy: 18 + Math.abs(Math.sin(a)) * 20, spin: s ? -4 : 4, r: 2.4, dmg: 5 }); } });
+  } },
+  again: { dur: 8.2, tick(d) { // the same fourteen seconds, from the other side
+    d.every('w', 1.55, () => { const m = d.mem, n = 7, h = BOX.h / n; m.flip = !m.flip; const g = clamp(Math.round(d.y / h - 1) + Math.round(rand(-1, 1)), 0, n - 2); for (let i = 0; i < n; i++) if (i !== g && i !== g + 1) d.add({ art: 'b-reel', x: m.flip ? -6 : BOX.w + 6, y: (i + 0.5) * h, vx: m.flip ? 37 : -37, spin: 4, r: 2.6, dmg: 5 }); });
+    d.every('t', 1.8, () => d.add({ x: clamp(d.x + rand(-34, 34), 0, BOX.w - 6), y: -30, w: 6, h: 28, vy: 42, life: 3.2, color: '#a8713a', dmg: 5 }), 0.8);
+  } },
   whisper: { dur: 5, tick(d) { d.every('s', 0.3, () => d.add({ art: 'b-snow', x: rand(0, BOX.w), y: -4, vy: 22, r: 1.8, dmg: 2 })); } },
 };

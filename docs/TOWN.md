@@ -56,13 +56,35 @@ Also about: Ed and Also Ed, Pim (leaves, five cents), Wayne (just the sign guy).
 
 ## What carries over
 
-From Thursday: level, keepsakes, snacks, the lamp, the basket, Gladys, the porch light, the message to the landline. Into Saturday (saved, not used yet): cards, who you spent the evening with, `den` (whether you asked Rena to wait), `wlt`, `recipe`, how each foe was treated.
+From Thursday: level, keepsakes, snacks, the lamp, the basket, Gladys, the porch light, the message to the landline. Into Saturday: cards, who you spent the evening with, `den` (whether you asked Rena to wait), `wlt`, `recipe`, how each foe was treated.
 
-## Still to come
+## How Saturday goes
 
-- **Saturday.** "Visiting hours. 2 to 4, and 6 to 8. *Do you want to?*" Relatives, small talk as a hazard, Dell's sign.
-- **Sunday.** Be there, quietly. Walk in, stand with the people you met, and choose whether to read a card. Gentle, some humor, never graphic.
-- **Tuesday.** Theo's phone goes off.
+Everything here is a different way of finding out that nobody says it properly. `src/saturday.js`.
+
+1. **The house is full.** Mom asks "Do you want to?" and any answer is fine. Small talk stands in the front door.
+2. **Aunt Gladys** is on the lawn, on one leg. If you say "You're a stork", she knows who told you.
+3. **Halvorsen & Daughter.** The Guest Book, then the door at the far end. Going in, going as far as the door, and going back outside are all treated as right. What's in the room is never drawn. The drawings are the banister knot, the doorway with Mom, and the step with cousin Tess.
+4. **Dell's sign.** Three sentences to choose from. It hangs over Main Street from then on, and Sunday reads it back.
+5. **Six to eight.** Gladys on the second shift, and a visit on the porch from whoever you spent Friday with.
+6. **7:41 AM.** You can't sleep, so you go over it: Tuesday's fourteen seconds, again and again. The Rewind is the part of you that won't let the tape run on. After it, you hear the rest: he washed your bowl, laughed at your forgotten lunch and went out. He'd had a good morning, and you were in it.
+7. **4 AM.** Gladys said "yep" for forty years. You only say it to somebody if you're sure they'll be there next time.
+
+End cards (`saturdayFor`): The Banister Knot, As Far As The Door, Fresh Air, and A Firm Grip (you mostly fought).
+
+## How Sunday goes, and Tuesday
+
+No fights. `src/sunday.js`.
+
+1. Dad's tie, three swimmers' ties, and what's in your pockets.
+2. **The walk.** Every porch light is on in daylight, and people step off their porches and fall in behind.
+3. **The small church.** Then the card (`f.last`): read one aloud (or say your own), pass it to somebody, or keep it in your pocket. "He was my grandpa" is said here and nowhere else after Thursday.
+4. **The tune.** Everyone hums it to where it stops. If Thursday ended in *Eleven O'Clock* you and your sister finish it; if not, Gladys does.
+5. **Downstairs.** What Bev does with the jar (`f.jar`), and the washing-up, where you hum without noticing.
+6. **Tuesday, 7:41.** You hold out your sister's lunch. She says "yep". Then she comes back.
+7. **Eleven o'clock.** Supper under a plate, the cap on its peg, the porch light. You wait up in his chair. Mom is the first person in the story to ask who left the light on.
+
+End cards (`LASTS`): One True Thing, In Good Hands, Kept.
 
 ## Research, and what it changed
 

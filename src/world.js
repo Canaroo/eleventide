@@ -26,7 +26,7 @@ export class World {
     this.room = ROOMS[id]; this.id = id; this.baked = null; this.banner = 2.6;
     const [x, y, d] = this.room.spawns[spawn] || Object.values(this.room.spawns)[0];
     this.p = { x, y, dir: d, step: 0, moving: false };
-    this.hero = this.room.hero; this.palWho = this.room.pal; this.pal = this.room.pal ? { x, y: y - 40, dir: d, step: 0, idle: 0 } : null; this.palSide = 1; this.balloons = []; this.asking = null; this.talkOn = null; this.fence = 0; this.emotes = []; this.crowd = null; this.warm = false; this.dark = false;
+    this.hero = this.room.hero; this.palWho = this.room.pal; this.pal = this.room.pal ? { x, y: y - 40, dir: d, step: 0, idle: 0 } : null; this.palSide = 1; this.balloons = []; this.asking = null; this.talkOn = null; this.fence = 0; this.roof = 0; this.emotes = []; this.crowd = null; this.warm = false; this.dark = false;
     this.refresh(); this.resetTrail();
   }
   /** Rebuild the room's objects from the save flags. */
@@ -56,7 +56,7 @@ export class World {
   }
 
   solid(x, y) {
-    if (this.fence && y > this.fence) return true;
+    if ((this.fence && y > this.fence) || (this.roof && y < this.roof)) return true;
     const r = this.room, tx = Math.floor(x / T), ty = Math.floor(y / T);
     if (tx < 0 || ty < 0 || tx >= r.w || ty >= r.h || r.solid(tx, ty, game.state.flags)) return true;
     return this.ents.some((e) => e.solid && Math.abs(x - e.x) < e.solid[0] && y > e.y - e.solid[1] && y < e.y + (e.solid[2] ?? 2));

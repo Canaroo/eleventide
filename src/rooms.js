@@ -14,6 +14,8 @@ import { makeHome, makeSide, wireMom } from './friday.js';
 import { WICKETT } from './wickett.js';
 import { FRIENDS } from './friends.js';
 import { NIGHT } from './night2.js';
+import { satRooms } from './saturday.js';
+import { sunRooms } from './sunday.js';
 import { makeWalk, makeNight, back, gladys } from './home.js';
 
 /* ---------- Room 1: home and porch ---------- */
@@ -296,4 +298,4 @@ const corner = {
 };
 
 const fhome = wireMom(makeHome(home));
-export const ROOMS = { ...WICKETT, ...FRIENDS, ...NIGHT, fhome, fside: makeSide(street), home, street, corner, sea, shed, walk: makeWalk(street), night: makeNight(home), back };
+export const ROOMS = { ...WICKETT, ...FRIENDS, ...NIGHT, fhome, fside: makeSide(street), home, street, corner, sea, shed, walk: makeWalk(street), night: makeNight(home), back, ...satRooms(home, makeSide(street)), ...sunRooms(home, makeSide(street)) };

@@ -84,7 +84,10 @@ async function nightHome(W) {
   if (f.porchBulb) return; await say('narrator', 'The new bulb\'s still in its box, on the arm of the couch.');
   sfx('click'); await say('me', ':soft:I can do that one.'); f.porchBulb = true; await say('narrator', ['You stand on the porch rail, the way you\'re not supposed to. It takes two turns and then it catches.', 'Warm. _The yellow kind._']); W.refresh(); W.checkpoint();
 }
+/** The kitchen window is painted for Thursday night; by day it needs some daylight in it. */
+export const daylight = (c) => { if (hour(F()) === 'day') put(c, 'window', 172, 24, { arg: 'day' }); };
 export const makeHome = (home) => ({
+  under: daylight,
   name: (f) => ({ day: 'Home, Friday', dusk: 'Home, 4:40 PM', night: 'Home, 8:58 PM' })[hour(f)], task: today, w: 16, h: 26, music: 'town', outside: '#17141f', ambient: ['#fff6e6', '#efe3d6'], sky,
   spawns: { stairs: [150, 88, 'down'], street: [128, 370, 'up'], mom: [176, 124, 'right'], tv: [128, 82, 'down'], den: [84, 74, 'down'] },
   lights: [[128, 70, 110, '#ffd9a0'], [128, 190, 74, '#ffc266']], solid: home.solid, paint: home.paint,

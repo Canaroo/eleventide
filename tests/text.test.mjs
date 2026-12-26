@@ -19,16 +19,17 @@ test('rows fit, keep every word, and reveal in order with pauses', () => {
   assert.ok(gap('a. b') > gap('a, b') && gap('a, b') > gap('ab b'));
 });
 test('markup is balanced in every script', () => {
-  for (const f of ['rooms', 'dreams', 'home', 'phone', 'enemies', 'battle', 'world', 'screens', 'friday', 'wickett', 'friends', 'night2', 'arcade', 'toys', 'town']) for (const m of readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').matchAll(/say\((?:'\w+'|this)[^\n]*/g)) for (const s of m[0].matchAll(/'((?:[^'\\]|\\.)*)'/g)) for (const ch of '~*_^') assert.equal(s[1].split(ch).length % 2, 1, `${f}: ${s[1]}`);
+  for (const f of ['rooms', 'dreams', 'home', 'phone', 'enemies', 'battle', 'world', 'screens', 'friday', 'wickett', 'friends', 'night2', 'arcade', 'toys', 'town', 'saturday', 'sunday']) for (const m of readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').matchAll(/say\((?:'\w+'|this)[^\n]*/g)) for (const s of m[0].matchAll(/'((?:[^'\\]|\\.)*)'/g)) for (const ch of '~*_^') assert.equal(s[1].split(ch).length % 2, 1, `${f}: ${s[1]}`);
 });
 test('joined letters keep the space after them', () => {
   const lig = (s) => s.replace(/f[fil]/g, 'f').length * 5; // a font that draws ff, fi and fl as one letter
   const [row] = layout(parse('off its').chars, 999, lig); assert.deepEqual(row.map((c) => c.x), [0, 5, 10, 15, 20, 25, 30]);
 });
 test('nobody spells it out, and only the end of the night says who he is', () => {
-  const src = (f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), all = ['rooms', 'dreams', 'home', 'phone', 'enemies', 'battle', 'interlude', 'screens', 'plates', 'friday', 'wickett', 'friends', 'night2', 'arcade', 'toys', 'town', 'foes-friday', 'plates-friday'];
+  const src = (f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), all = ['rooms', 'dreams', 'home', 'phone', 'enemies', 'battle', 'interlude', 'screens', 'plates', 'friday', 'wickett', 'friends', 'night2', 'arcade', 'toys', 'town', 'foes-friday', 'plates-friday', 'saturday', 'sunday', 'foes-weekend', 'plates-weekend'];
   for (const f of all) { assert.ok(!/\b(funeral|died|dead|death|grave|cemetery|passed away|grandad|granddad|grandfather)\b/i.test(src(f).replace(/dead television|stops dead/g, '')), f); if (f !== 'home') assert.ok(!/'[^'\n]*Grandpa[^'\n]*'/.test(src(f)), f); }
   assert.equal(src('home').match(/Grandpa/g).length, 2); // once in the good ending, once in the hidden one
+  assert.equal(src('sunday').match(/grandpa/gi).length, 2); for (const f of all) if (f !== 'sunday') assert.ok(!/'[^'\n]*\bgrandpa\b[^'\n]* [^'\n]*'/.test(src(f)), f); // and, on Sunday, in his own words: said aloud, or written on a card
 });
 test('names go in where they belong, whatever they are', () => {
   setNames({ me: 'zoë', sis: "o'dette" }); assert.equal(fill('{me} {ME} {m} {M} {TAG} / {sis} {SIS} {S} {other}'), "Zoë ZOË zoë Z ZOË / O'Dette O'DETTE O {other}"); assert.equal(plain('_{me}._'), 'Zoë.');

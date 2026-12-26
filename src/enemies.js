@@ -5,6 +5,7 @@
 const by = (list) => (n) => list[Math.min(n, list.length - 1)];
 
 import { FRIDAY_FOES } from './foes-friday.js';
+import { WEEKEND_FOES } from './foes-weekend.js';
 
 export const FOES = {
   lamp: {
@@ -147,7 +148,7 @@ export const FOES = {
     notYet: 'It can\'t hear you yet. There\'s too much noise in the way.',
     stubborn: ['You swing. The picture tears, then knits itself back together.', 'You can\'t break a noise. Somebody has to turn it off, gently.'],
   },
-  ...FRIDAY_FOES,
+  ...FRIDAY_FOES, ...WEEKEND_FOES,
 };
 /** Flat list of all the text, for tests. */
 export function allLines() {

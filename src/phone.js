@@ -29,17 +29,32 @@ const FRIDAY = {
   grown: { name: '9 numbers you don\'t know', stages: [['Thinking of you Sunday!!', 'Will there be parking?', 'Let me know if you need ANYTHING. Anything at all.', { draft: 'can you come and do the dishes' }], ['Such a comfort to your mother.', 'Do you know if it\'s the big church or the small church?', { me: 'small one' }, 'xo']] },
   landline: { name: 'Landline', key: 'landline', stages: [['DEAR {ME}. PLEASE NOTE I HAVE LEARNED TO SEND A PICTURE. REGARDS.', '[a picture of a thumb]', { me: 'thats your thumb' }, 'CORRECT. REGARDS.', 'DEAR {ME}. YOU LEFT YOUR LUNCH. I AM ON THE 11 BUS WITH IT. DO NOT WORRY. REGARDS.', { me: 'k' }]] },
 };
-const stage = () => { const f = game.state.flags; if (game.state.chapter === 2) return f.dusk ? 1 : 0; return f.met ? 2 : f.lamp || f.basket ? 1 : 0; };
+const WEEKEND = {
+  3: { lads: { name: 'swim guys (muted)', stages: [['what do u say to his mom', '"hi"', 'u cant just say HI', { me: 'you can just say hi' }, 'ok but in what voice'], ['finn is stuck in a tie', 'this is not a joke', 'ok its kind of a joke', { me: 'come at 10' }]] },
+    grown: { name: '17 numbers you don\'t know', stages: [['We are outside. Is it the blue house?', 'We are inside. Is it the blue house?', { me: 'no' }, 'What a lovely family anyway.'], ['Lovely to see you today!! You\'ve got so TALL.', 'He would be so proud.', { draft: 'of what' }]] },
+    landline: { name: 'Landline', key: 'landline', stages: [['DEAR {ME}. WHAT IS "LOL". REGARDS.', { me: 'laughing out loud' }, 'AT WHAT. REGARDS.', { me: 'just in general' }, 'LOL. REGARDS.']] } },
+  4: { lads: { name: 'swim guys', stages: [['on ur lawn', 'is it weird that were on ur lawn', { me: 'a bit' }, 'should we leave the lawn', { me: 'stay on the lawn' }]] },
+    grown: { name: 'Tess', stages: [['this is tess. saving you from the unknown numbers', 'its going to be long and then its going to be over', 'granola bar in the left pocket. trust me', { me: 'already did' }]] },
+    landline: { name: 'Landline', key: 'landline', stages: [['DEAR {ME}. I AM IN THE THIRD ROW. I AM THE MAN WITH THE TIE. REGARDS.', { me: 'they ALL have ties' }, 'THE GOOD TIE. REGARDS.', { me: 'ok i see you' }, 'I SEE YOU TOO. REGARDS.']] } },
+  5: { lads: { name: 'swim guys', stages: [['PRACTICE THURS', 'coach did the nice voice AGAIN', { me: 'im coming' }, 'HES COMING', 'do the bad dive']] },
+    grown: { name: 'Theo', stages: [['ok its me again', 'i know its the same day', { me: 'still bad. still ok' }, 'cool. same']] },
+    landline: { name: 'Landline', key: 'landline', stages: [[{ me: 'thank you for supper' }, { me: 'DEAR WALT. IT RAINED. THE FERN IS FINE. REGARDS.' }]] } },
+};
+/** 1 to 4 for the chapters, 5 for the Tuesday after. */
+const when = () => (game.state.flags.tue ? 5 : game.state.chapter);
+const BATTERY = [0, '1% battery. It has been 1% all night.', '2% battery. It\'s been charging since yesterday.', '9% battery. Somebody\'s aunt has your charger.', '100% battery. Somebody plugged it in for you.', '61% battery. It\'s just a phone.'], CHARGE = [0, '1%', '2%', '9%', '100%', '61%'], LADS = [0, 'Muted. 14 new', 'Muted. 22 new', 'Muted. 31 new', 'You turned them back on', 'Practice, Thursday'];
+const stage = () => { const f = game.state.flags; if (game.state.chapter > 1) return f.dusk ? 1 : 0; return f.met ? 2 : f.lamp || f.basket ? 1 : 0; };
 export async function openPhone() {
   const f = game.state.flags;
   for (;;) {
     const id = await choose([
-      { id: 'lads', label: 'swim guys', sub: game.state.chapter === 2 ? 'Muted. 22 new' : 'Muted. 14 new', color: '#8fd0f0' }, { id: 'grown', label: 'Numbers you don\'t know', sub: 'They all have your number', color: '#c9c5da' },
-      { id: 'landline', label: 'Landline', sub: 'Last message: Tuesday', color: '#ffd66e' }, { id: 'done', label: 'Put it away', color: '#b9b2d6' }], { cols: 2, cancel: true, title: game.state.chapter === 2 ? '2% battery. It\'s been charging since yesterday.' : '1% battery. It has been 1% all night.' });
+      { id: 'lads', label: 'swim guys', sub: LADS[when()], color: '#8fd0f0' }, { id: 'grown', label: when() > 3 ? WEEKEND[when()].grown.name : 'Numbers you don\'t know', sub: when() > 3 ? 'You know this one' : 'They all have your number', color: '#c9c5da' },
+      { id: 'landline', label: 'Landline', sub: 'Last message: Tuesday', color: '#ffd66e' }, { id: 'done', label: 'Put it away', color: '#b9b2d6' }], { cols: 2, cancel: true, title: BATTERY[when()] });
     if (!id || id === 'done') return;
-    const T = (game.state.chapter === 2 ? FRIDAY : THREADS)[id], list = T.stages[Math.min(stage(), T.stages.length - 1)];
+    const T = (WEEKEND[when()] || (game.state.chapter === 2 ? FRIDAY : THREADS))[id], list = T.stages[Math.min(stage(), T.stages.length - 1)];
     await chatScreen(T.name, list);
     if (id !== 'landline') continue;
+    if (when() > 2) { await say('narrator', { 3: 'It\'s the longest you\'ve ever kept him talking. _It was four minutes._', 4: 'It\'s from last spring. You\'d looked out past the lights, and there he was. Third row. The good tie.', 5: 'One tick. That\'s all right. _You weren\'t asking._' }[when()]); continue; }
     if (game.state.chapter === 2) { await say('narrator', f.with === 'theo' && f.night2 ? 'You back it up. All of it. It takes eleven minutes. _You don\'t look away from the bar._' : ['You keep scrolling up. There\'s always more. You\'re a little afraid of the top.', f.was?.replied ? '_"thank you for supper."_ Still one tick.' : 'You don\'t type anything. You just hold it.']); continue; }
     if (!f.landline) { await say('narrator', 'You scroll up. It goes back years. There are hundreds.', 'You\'ve sent him one letter at a time. It\'s nearly always the same letter.'); f.landline = true; }
     if (f.replied) { await say('narrator', 'Under it all: _"thank you for supper."_ One tick.'); continue; }
@@ -61,7 +76,7 @@ class Chat extends Page {
   constructor(name, list) { super(); this.name = name; this.list = list; }
   draw(c) {
     const W = view.W, H = view.H, w = Math.min(W - 16, 190), x0 = (W - w) / 2; c.fillStyle = '#17141f'; c.fillRect(0, 0, W, H); const top = view.st + 8, h = H - top - view.sb - 30;
-    panel(c, x0, top, w, h, '#4b4a62', '#2b2a3c'); inked(c, this.name, W / 2, top + 7, 13, '#f3ead8'); drawText(c, '1%', x0 + w - 24, top + 9, '#ff9072', 9);
+    panel(c, x0, top, w, h, '#4b4a62', '#2b2a3c'); inked(c, this.name, W / 2, top + 7, 13, '#f3ead8'); drawText(c, CHARGE[when()], x0 + w - 8, top + 9, when() > 3 ? '#9fdc9c' : '#ff9072', 9, 'right');
     // Newest at the bottom, like any phone; older ones slide off the top
     const rows = this.list.map((m) => { const mine = m.me || m.draft, s = m.me || m.draft || m, l = wrapText(c, s, w * 0.62, 12); return { mine, draft: !!m.draft, l, h: l.length * 13 + 9 + (m.draft ? 10 : 0) }; });
     let y = top + 32; const total = rows.reduce((a, r) => a + r.h + 6, 0), over = Math.max(0, total - (h - 42)); c.save(); c.beginPath(); c.rect(x0 + 4, top + 26, w - 8, h - 32); c.clip(); y -= over * clamp((this.t - 1.2) / (1 + over / 50), 0, 1);

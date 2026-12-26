@@ -223,7 +223,7 @@ class Battle {
     this.bubble = { text: lines[(this.turn - 1) % lines.length], t: 2.4 }; if (this.bubble.text.length > 36) this.bubble.t = 3.2;
     const cozy = game.settings.cozy, mood = { rattled: 1.12, mellow: 0.88 }[this.foeMood] || 1;
     const worn = this.def.boss ? 1 - 0.25 * (1 - this.foeHp / this.def.hp) : 1;
-    const density = (this.ease ? 0.62 : 1) * (cozy ? 0.75 : 1) * worn * (done ? 0.7 : 1), speed = mood * (cozy ? 0.76 : 1) * (this.ease ? 0.9 : 1);
+    const density = (this.ease ? 0.62 : 1) * (cozy ? 0.75 : 1) * worn * (done ? 0.7 : 1), speed = mood * (cozy ? 0.76 : 1) * (this.ease ? 0.9 : 1) * (this.keep === 'comma' ? 0.92 : 1);
     this.ease = false;
     showPad('dodge');
     await wait(0.35);

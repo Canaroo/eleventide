@@ -40,7 +40,7 @@ function helpers() {
     first(ids) { return ids.some((id) => H.pick(id)); }, game });
 }
 function bot(plan) {
-  const { game, view, talking, currentList, padMode } = window.__qh, H = window.__h, friday = ['marcus', 'june', 'theo'].includes(plan), hard = plan === 'fight' || plan === 'theo', kind = !hard && plan !== 'quick' && plan !== 'june'; game.speed = 5;
+  const { game, view, talking, currentList, padMode } = window.__qh, H = window.__h, weekend = ['wander', 'linger', 'quiet'].includes(plan), friday = weekend || ['marcus', 'june', 'theo'].includes(plan), hard = ['fight', 'theo', 'quiet'].includes(plan), kind = !hard && plan !== 'quick' && plan !== 'june'; game.speed = 5;
   const log = (window.__log = []), note = (x) => { if (!log.includes(x)) log.push(x); };
   let rested = false;
   // Where to go next, from what has happened so far. Ask twice: the second look is the one that counts.
@@ -56,10 +56,16 @@ function bot(plan) {
     diner: (f) => !f.urn || (kind && !f.card.bev) ? [104, 62] : [104, 203], cleaners: (f) => !f.jacket || (kind && !f.card.okafor) ? [104, 70] : [104, 187], hardware: (f) => !f.askedBulb || (f.bulbKey && !f.bulb) ? [104, 84] : [104, 187], arcade: () => [104, 187],
     lake: (f) => !f.bulbKey || (kind && !f.card.pruitt) ? [206, 204] : kind && !f.card.opal ? [400, 350] : [6, 222], 'with-marcus': () => [128, 690], 'with-june': () => [128, 650], 'with-theo': () => [128, 640],
     channel: (f) => !f.weather ? [150, 546] : kind && !f.recipe ? [178, 352] : !f.quiz ? [128, 146] : [128, 78], past: (f) => kind && (f.met2?.['glad-night'] || 0) < 2 ? [40, 280] : [905, 206], pastlake: () => [166, 202], dream: (f) => !f.clock ? [440, 230] : [90, 306],
+    // The weekend. wander sees and says everything, linger isn't sure, quiet does as little as it can.
+    shome: (f) => f.night2 ? [212, 40] : f.dusk ? (f.told ? [128, 160] : [108, 106]) : !f.plan ? [180, 76] : !f.talk ? [128, 162] : kind && !f.card.rena ? [92, 76] : kind && !f.glads ? [176, 244] : [128, 408],
+    sside: (f) => !f.visit ? [204, 466] : !f.sign ? [128, 84] : [128, 734], smain: (f) => !f.sign ? [470, 196] : kind && !f.redleaf ? [118, 336] : [6, 206], hal: (f) => !f.book2 ? [120, 160] : !f.visit ? [120, 44] : [120, 252], loop: () => [168, 134],
+    uhome: (f) => !f.tie ? [60, 92] : !f.ties ? [128, 228] : !f.pocket ? [180, 76] : [128, 408], uwalk: () => [128, 84], church: (f) => kind && !f.leafed ? [128, 86] : [86, 144], ufood: (f) => !f.jar ? [226, 108] : [48, 66],
+    thome: (f) => !f.night2 ? (f.cocoa ? [128, 150] : [204, 108]) : !f.plate2 ? [212, 40] : !f.cap ? [88, 124] : !f.light ? [128, 150] : [44, 92],
     corner: () => [128, 112], walk: () => [128, 742], night: () => plan === 'second' ? [84, 32] : [128, 48], back: () => [104, 92],
   };
   const picks = { in: 1, on: 1, kept: kind, open: hard, no: 0, sit: plan === 'second', ask: 1, off: 0, nudge: 1, yes: friday, go: 1, reach: kind || hard, wait: 1, buy: 1, n: 1, more: 1, float: 1, light: 1, job: 1, a: 1, h1: 1, mint: 1, bulb: 1 };
-  const say = plan === 'quick' ? ['good', 'bill', 'cars', 'yes'] : ['other', 'read', 'swap', 'no'];
+  const wk = { wander: ['go', 'stork', 'light', 'read', 'own', 'bulb', 'off', 'stay', 'bad'], linger: ['maybe', 'hip', 'comma', 'give', 'sis', 'stool', 'off', 'look', 'idk'], quiet: ['mind', 'keep', 'bus', 'off', 'k'] }[plan], visit = { wander: 'in', linger: 'no', quiet: 'door' }[plan], always = ['wash', 'sit', 'yes', 'in'];
+  const say = plan === 'quick' ? ['good', 'bill', 'cars', 'yes'] : ['other', 'read', 'swap', 'no', plan === 'linger' ? 'n' : 'y'];
   let room = '', still = 0, last = '', drag = null, sweep = 0;
   const lift = () => { if (drag) { H.fire('pointerup', drag.x, drag.y); drag = null; } };
   window.__bot = setInterval(() => {
@@ -80,8 +86,9 @@ function bot(plan) {
     if (l) {
       lift();
       if (!l.items[0].rects || performance.now() - l.at < 200) return;
-      if (name === 'Title') { H.first(friday ? ['yes', 'friday'] : ['go', 'new']); return; }
-      if (name === 'Ending' || name === 'FridayEnd') { window.__finished = true; clearInterval(window.__bot); return; }
+      if (name === 'Title') { H.first(weekend ? ['yes', 'saturday'] : friday ? ['yes', 'friday'] : ['go', 'new']); return; }
+      if (name === 'DayEnd' && weekend && game.state.chapter === 3) { window.__sat = JSON.parse(JSON.stringify(game.state)); H.pick('sunday'); return; }
+      if (name === 'Ending' || name === 'DayEnd') { window.__finished = true; clearInterval(window.__bot); return; }
       if (H.item('retry')) { window.__losses = (window.__losses || 0) + 1; H.pick('retry'); return; }
       if (name === 'Battle') {
         if (padMode() === 'battle') {
@@ -94,6 +101,7 @@ function bot(plan) {
         return;
       }
       if (room === 'street' && H.item('on') && plan !== 'quick' && !f.mend) { H.pick(l.items.find((i) => i.id !== 'on').id); return; } // it isn't time for the corner yet
+      if (weekend) { const has = (id) => l.items.some((i) => i.id === id), id = has('door') && has('in') ? visit : has('maybe') && plan === 'quiet' ? 'no' : has('yep') && plan === 'quiet' && !log.includes('yep') ? 'yep' : [...wk, ...always].find(has) || l.items[0].id; note(id); H.pick(id); return; }
       const c = l.items.find((i) => picks[i.id]); if (plan === 'quick' && H.item('off')) { H.pick('off'); return; }
       if (c) { note(c.id); H.pick(c.id); } else H.tap(view.W / 2, view.st + 100); return;
     }
@@ -114,7 +122,7 @@ function bot(plan) {
     if (s.id !== room) { room = s.id; note(room); }
     if (s.asking) { const o = s.asking.options.find((q) => say.includes(q.id)); if (o?.rect) { note('said-' + o.id); H.tap(o.rect[0] + o.rect[2] / 2, o.rect[1] + o.rect[3] / 2); } return; }
     if (s.id === 'street' && f.basket && s.p.y < 200 && Math.abs(s.p.x - 200) < 30 && game.state.hp > 40) rested = true;
-    const w0 = next[room](f), w = room === 'main' && w0[1] < 206 && Math.abs(w0[0] - s.p.x) > 80 ? [w0[0], 206] : w0, pos = `${Math.round(s.p.x)},${Math.round(s.p.y)}`;
+    const w0 = next[room](f), w = (room === 'main' || room === 'smain') && w0[1] < 206 && Math.abs(w0[0] - s.p.x) > 80 ? [w0[0], 206] : w0, pos = `${Math.round(s.p.x)},${Math.round(s.p.y)}`;
     still = pos === last && !s.talkOn ? still + 1 : 0; last = pos;
     if (still > 260) { window.__stuck = `${room} ${pos} heading for ${w}`; clearInterval(window.__bot); return; }
     if (s.goal) return;
@@ -144,8 +152,30 @@ async function friday(plan) {
   if (plan === 'theo') check(r.log.includes('lamps2') && f.wlt === 'n', `arcade. ${all}`); if (plan === 'june') check(r.log.includes('windows'), `tower. ${all}`); await g.ctx.close();
   return `${n} cards, "${f.friday}", ${JSON.stringify(stats)} level ${r.s.level}, losses ${r.losses}, real ${Math.round((Date.now() - t0) / 1000)}s`;
 }
+/** Saturday, Sunday and the Tuesday after, in one go: three people who'd each do it differently. */
+async function weekend(plan) {
+  const fri = { ending: plan === 'wander' ? 'eleven' : 'good', noticed: 9, lamp: 'mercy', basket: 'mercy', porch: 'on', gladys: true, level: 5, xp: 90, keeps: ['mug'], keep: 'mug', with: { wander: 'marcus', linger: 'june', quiet: 'theo' }[plan], card: plan === 'quiet' ? {} : { mom: true, dell: true, friend: true, opal: true }, den: 'wait', wlt: 'y', recipe: plan === 'wander', leaf: false, casserole: plan === 'quiet' ? 'fight' : 'mercy', items: { cocoa: 4, headphones: 1, bar: 1, pop: 1, pie: 1 } };
+  const g = await open({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, { settings: { echo: { plays: 1, ends: ['good'], plates: {}, night: {}, fridays: ['some'], with: [fri.with], fri }, seen: true } });
+  await g.page.evaluate(helpers); await g.page.evaluate(bot, plan); const t0 = Date.now(), seen = new Set(); let shots = 0;
+  for (;;) {
+    await g.page.waitForTimeout(300);
+    const s = await g.page.evaluate(() => { const g = window.__qh.game, s = g.scene, f = g.state.flags; return { done: window.__finished, stuck: window.__stuck, tag: s.constructor.name + (s.id || '') + (s.constructor.name === 'World' && s.busy ? '-busy' : '') + (f.night2 ? '-night' : f.dusk ? '-dusk' : '') + (s.id === 'loop' ? f.loop || 0 : '') + (s.full >= 1 ? '-full' : '') + (s.asking ? '-ask' : '') + (s.dodge ? '-dodge' : '') + (s.phase ? '-p' + s.phase : '') + (s.art ? '-' + s.art : ''), live: document.getElementById('live').textContent, log: window.__log }; });
+    if (process.env.V) console.log(Math.round((Date.now() - t0) / 1000), s.tag, '|', s.live);
+    if (!seen.has(s.tag)) { seen.add(s.tag); await g.shot(`${plan}-${String(++shots).padStart(2, '0')}-${s.tag}`); }
+    check(!g.errors.length, `${plan}: ${g.errors[0]}`); if (s.stuck) await g.shot(`${plan}-stuck`); check(!s.stuck, `${plan}: stuck at ${s.stuck}`); if (s.done) break;
+    if (Date.now() - t0 > 300000) { await g.shot(`${plan}-timeout`); throw new Error(`${plan}: timed out in ${s.tag} after ${s.log}`); }
+  }
+  const r = await g.page.evaluate(() => ({ s: window.__qh.game.state, sat: window.__sat, echo: window.__qh.game.settings.echo, losses: window.__losses || 0, log: window.__log })); await g.page.waitForTimeout(2600); await g.shot(`${plan}-end`);
+  const a = r.sat.flags, f = r.s.flags, all = `${plan}: ${JSON.stringify({ a, f, log: r.log })}`, one = (m) => m[plan];
+  check(a.visit === one({ wander: 'in', linger: 'no', quiet: 'door' }) && a.sign === one({ wander: 'light', linger: 'comma', quiet: 'mind' }) && a.saturday === one({ wander: 'in', linger: 'no', quiet: 'rough' }), `saturday. ${all}`);
+  check(a.talk && a.book2 && a.rewind && a.rested && r.sat.keeps.includes('comma') && !!a.stork === (plan === 'wander'), `saturday's fights. ${all}`); check(plan === 'quiet' ? r.sat.stats.fight > 0 : r.sat.stats.mercy === 3 && !r.sat.stats.fight, `mercy. ${all}`); check(plan === 'quiet' || a.card.rena, `late card. ${all}`);
+  check(f.done && f.last === one({ wander: 'read', linger: 'give', quiet: 'keep' }) && r.echo.lasts.includes(f.last) && f.jar && f.was.sign === a.sign && f.with === fri.with, `sunday. ${all}`); check(r.s.stats.fight + r.s.stats.mercy === 0, `nobody fights on a Sunday. ${all}`);
+  check(['letters', 'after', 'hum', 'wash', 'lighton', ...(plan === 'wander' ? ['knot'] : [])].every((k) => r.log.includes('rub-' + k)), `drawings. ${all}`);
+  await g.page.reload(); await g.page.evaluate(helpers); await g.page.waitForFunction(() => window.__h.item('days')); await g.shot(`${plan}-title`); check(!g.errors.length, `${plan}: ${g.errors[0]}`); await g.ctx.close();
+  return `"${a.saturday}" then "${f.last}", level ${r.s.level}, losses ${r.losses}, real ${Math.round((Date.now() - t0) / 1000)}s`;
+}
 async function jump() { // start a Friday bot from any state: JUMP='{"room":..,"flags":{..}}' PLAN=june
-  const st = JSON.parse(process.env.JUMP), plan = process.env.PLAN || 'june'; const g = await open(notch), pg = g.page; await pg.evaluate(helpers); await pg.evaluate(async (st) => { const { fridayState } = await import('./src/state.js'), { World } = await import('./src/world.js'), core = await import('./src/core.js'), g = __qh.game; const q = fridayState({ lamp: 'mercy', basket: 'mercy', gladys: true }); g.state = { ...q, ...st, flags: { ...q.flags, morning: 1, list: 1, sawTown: 1, ...st.flags } }; core.setScene(new World()); }, st); await pg.evaluate(bot, plan);
+  const st = JSON.parse(process.env.JUMP), plan = process.env.PLAN || 'june'; const g = await open(notch), pg = g.page; await pg.evaluate(helpers); await pg.evaluate(async (st) => { const S = await import('./src/state.js'), { World } = await import('./src/world.js'), core = await import('./src/core.js'), g = __qh.game; const q = S[st.day || 'fridayState']({ lamp: 'mercy', basket: 'mercy', gladys: true, sign: 'light', ...st.was }); g.state = { ...q, ...st, flags: { ...q.flags, morning: 1, list: 1, sawTown: 1, ...st.flags } }; core.setScene(new World()); }, st); await pg.evaluate(bot, plan);
   let last = '', n = 0; const seen = new Set(), t0 = Date.now(); for (;;) { const s = await Promise.race([pg.evaluate(() => { const s = __qh.game.scene; return { d: window.__finished, k: window.__stuck, t: s.constructor.name + (s.id || '') + (__qh.game.state.flags.dusk && s.id === 'main' ? '-dusk' : '') + (s.full >= 1 ? '-full' : '') + (s.asking ? '-ask' : '') + (s.dodge ? '-dodge' : '') + (s.phase ? '-p' + s.phase : '') + (s.n ?? '') + (s.table ? '-table' : ''), live: document.getElementById('live').textContent, pos: s.lamps ? [s.n, s.state, s.time.toFixed(0), s.lamps.filter((l) => l.on).length, s.aim, s.me.x.toFixed(2), s.me.y.toFixed(2)].join() : s.p ? [Math.round(s.p.x), Math.round(s.p.y), s.busy, !!s.goal, __qh.padMode()].join() : '' }; }), new Promise((r) => setTimeout(() => r(null), 6000))]); if (!s) throw new Error('page froze after: ' + last); if ((s.live !== last || process.env.V > 1) && process.env.V) console.log(s.t, '|', s.live, '|', s.pos); last = s.live; if (!seen.has(s.t)) { seen.add(s.t); await g.shot(`jump-${plan}-${String(++n).padStart(2, '0')}-${s.t}`); } check(!g.errors.length, 'jump: ' + g.errors[0]); check(!s.k, 'jump: stuck ' + s.k); if (s.d) break; if (Date.now() - t0 > (+process.env.SEC || 80) * 1000) return 'ran out of time in ' + s.t + ' | ' + s.live; await pg.waitForTimeout(150); } return 'finished'; }
 const WANT = { mercy: 'good', fight: 'long', quick: 'empty', second: 'eleven' };
 async function playthrough(plan) {
@@ -222,7 +252,11 @@ async function pages() {
     const load = (flags, room = 'main') => pg.evaluate(async ([flags, room, was]) => { const { fridayState } = await import('./src/state.js'), { World } = await import('./src/world.js'), core = await import('./src/core.js'), { CARDS } = await import('./src/rules.js'), g = __qh.game; const q = fridayState(was); g.state = { ...q, room, spawn: Object.keys((await import('./src/rooms.js')).ROOMS[room].spawns)[0], pos: null, flags: { ...q.flags, morning: 1, list: 1, sawTown: 1, sawDusk: 1, card: Object.fromEntries(CARDS.map((c) => [c.id || c, 1])), ...flags } }; core.setScene(new World()); }, [flags, room, was]);
     await load({ jacket: 1, urn: 1 }); await pg.waitForTimeout(500); await pg.evaluate(() => { const s = __qh.game.scene; s.run(() => s.bag()); }); await fits('2bag');
     await pg.evaluate(() => { import('./src/phone.js').then((m) => m.openCards()); }); await pg.waitForTimeout(900); await g.shot(`pages-${name}-3cards`); await load({ jacket: 1, urn: 1 }); await pg.waitForTimeout(400); await pg.evaluate(() => { import('./src/phone.js').then((m) => m.openPhone()); }); await pg.waitForTimeout(900); await g.shot(`pages-${name}-4phone`);
-    await load({ with: 'marcus' }); await pg.waitForTimeout(300); await pg.evaluate(() => { import('./src/screens.js').then((m) => m.showFriday()); }); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'FridayEnd'); await pg.waitForTimeout(3200); await fits('5end');
+    await load({ with: 'marcus' }); await pg.waitForTimeout(300); await pg.evaluate(() => { import('./src/screens.js').then((m) => m.showFriday()); }); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'DayEnd'); await pg.waitForTimeout(3200); await fits('5end');
+    const day = async (make, flags, what) => { await pg.evaluate(async ([make, flags, was]) => { const S = await import('./src/state.js'), { World } = await import('./src/world.js'), core = await import('./src/core.js'), { CARDS } = await import('./src/rules.js'), g = __qh.game, q = S[make]({ ...was, with: 'june', sign: 'comma', card: Object.fromEntries(CARDS.map((c) => [c.id || c, 1])) }); g.state = { ...q, flags: { ...q.flags, morning: 1, ...flags } }; core.setScene(new World()); }, [make, flags, was]); await pg.waitForTimeout(500); await pg.evaluate(() => { const s = __qh.game.scene; s.run(() => s.bag()); }); await fits(what + '-bag'); await pg.evaluate(() => { import('./src/phone.js').then((m) => m.openPhone()); }); await pg.waitForTimeout(700); await fits(what + '-phone'); };
+    const end = async (fn, what) => { await pg.evaluate((fn) => { import('./src/screens.js').then((m) => m[fn]()); }, fn); for (let i = 0; i < 400 && await pg.evaluate(() => __qh.game.scene.constructor.name !== 'DayEnd' || __qh.game.trans); i++) { await pg.evaluate(() => { __qh.game.speed = 9; if (__qh.talking()) window.__h.tap(95, 150); }); await pg.waitForTimeout(50); } await pg.evaluate(() => { __qh.game.speed = 1; }); await pg.waitForTimeout(3300); await fits(what); };
+    await day('saturdayState', { visit: 'door', sign: 'light' }, '6sat'); await end('showSaturday', '7satend'); await day('sundayState', { last: 'read', jar: 'bulb', tue: 1, tueIn: 1 }, '8sun'); await end('showFinale', '9finale');
+    await pg.reload(); await pg.evaluate(helpers); await fits('title-after'); await pg.evaluate(() => window.__h.pick('days')); await pg.waitForTimeout(300); await fits('days');
     check(!g.errors.length, `pages: ${name}: ${g.errors[0]}`); await g.ctx.close(); return name;
   };
   const out = []; for (const e of Object.entries(all)) out.push(await run(e)); return out.join(', ');
@@ -230,11 +264,13 @@ async function pages() {
 /** Friday, by room and time of day: everyone and everything can be walked up to and tapped, and every way out can be reached. */
 async function reach() {
   const g = await open({ ...devices['iPhone 13'] }), r = await g.page.evaluate(async () => {
-    const { game } = window.__qh, { fridayState } = await import('./src/state.js'), { World } = await import('./src/world.js'), { ROOMS } = await import('./src/rooms.js'), bad = []; let n = 0; const G = 8;
+    const { game } = window.__qh, { fridayState, saturdayState, sundayState } = await import('./src/state.js'), { World } = await import('./src/world.js'), { ROOMS } = await import('./src/rooms.js'), bad = []; let n = 0; const G = 8;
     const day = { list: 1 }, done = { ...day, jacket: 1, urn: 1, bulb: 1, tag: 1, hand: 'mercy', askedBulb: 1, bulbKey: 1 }, dusk = { ...done, dusk: 1, supper: 1 }, night = { ...dusk, night2: 1, porchBulb: 1 }, late = { ...night, tv: 1, quiz: 1, weather: 'mercy', clock: 'fight' }, times = { start: {}, day, done, fought: { ...done, hand: 'fight', casserole: 'fight', den: 'help' }, dusk, night, late };
     const where = { start: ['fhome'], day: ['fhome', 'fside', 'main', 'diner', 'cleaners', 'hardware', 'arcade', 'lake'], dusk: ['fhome', 'fside', 'main', 'diner', 'cleaners', 'hardware', 'arcade', 'lake', 'with-marcus', 'with-june', 'with-theo'], night: ['fhome', 'channel', 'past', 'pastlake', 'dream'], late: ['fhome', 'channel', 'dream'] }; where.done = where.fought = where.day;
+    const sat = { sat: 1, plan: 'go' }, sat2 = { ...sat, talk: 'mercy', book2: 'mercy' }, satD = { ...sat2, visit: 'in', sign: 'light', dusk: 1 }, sun = { sun: 1 }, tue = { ...sun, tue: 1, tueIn: 1 }, more = { sat0: { sat: 1 }, sat, sat2, satD, satD2: { ...satD, told: 1 }, satN: { ...satD, night2: 1 }, satL: { ...satD, night2: 1, loop: 2 }, sun, sun2: { ...sun, tie: 1, ties: 1, pocket: 1, inside: 1, foodIn: 1 }, tue, tueN: { ...tue, night2: 1, dusk: 1, tnIn: 1 } };
+    Object.assign(times, more); Object.assign(where, { sat0: ['shome'], sat: ['shome', 'sside', 'smain', 'hal'], sat2: ['shome', 'sside', 'smain', 'hal'], satD: ['shome'], satD2: ['shome'], satN: ['shome', 'loop'], satL: ['loop'], sun: ['uhome'], sun2: ['uhome', 'uwalk', 'church', 'ufood'], tue: ['thome'], tueN: ['thome'] });
     for (const [t, fl] of Object.entries(times)) for (const id of where[t]) {
-      game.state = fridayState({ lamp: 'mercy', basket: 'fight', gladys: true }); Object.assign(game.state.flags, { morning: 1, sawTown: 1, sawDusk: 1, nightIn: 1, tvIn: 1, past: 1, dreamIn: 1, with: id.slice(5) }, fl); game.state.room = id; const s = new World(); s.busy = true;
+      game.state = (fl.sat ? saturdayState : fl.sun ? sundayState : fridayState)({ lamp: 'mercy', basket: 'fight', gladys: true, sign: 'light' }); Object.assign(game.state.flags, { morning: 1, sawTown: 1, sawDusk: 1, nightIn: 1, tvIn: 1, past: 1, dreamIn: 1, mainIn: 1, hallIn: 1, loopIn: 1 }, fl.sat || fl.sun ? { with: 'june' } : { with: id.slice(5) }, fl); game.state.room = id; const s = new World(); s.busy = true;
       const cx = document.createElement('canvas').getContext('2d'), ok = new Set(), q = [], key = (i, j) => i + ',' + j; s.update(0.02); s.draw(cx);
       for (const [sp, [x, y]] of Object.entries(ROOMS[id].spawns)) { n++; if (s.blocked(x, y)) bad.push([t, id, sp, 'spawn blocked']); if (s.ents.some((e) => e.touch && x > e.touch[0] && x < e.touch[2] && y > e.touch[1] && y < e.touch[3])) bad.push([t, id, sp, 'spawn inside a trigger']); }
       const sp = Object.values(ROOMS[id].spawns)[0], a = [Math.floor(sp[0] / G), Math.floor(sp[1] / G)]; q.push(a); ok.add(key(...a)); const free = (i, j) => !s.blocked(i * G + 4, j * G + 4); // the same grid a tap walks along
@@ -352,7 +388,7 @@ async function naming() {
   }));
   return out.join(', ');
 }
-const parts = { naming, marks, mercy: () => playthrough('mercy'), fight: () => playthrough('fight'), quick: () => playthrough('quick'), second: () => playthrough('second'), marcus: () => friday('marcus'), june: () => friday('june'), theo: () => friday('theo'), ui, offline, trap, reach, pages, music, ...(process.env.JUMP ? { jump } : {}) };
+const parts = { naming, marks, mercy: () => playthrough('mercy'), fight: () => playthrough('fight'), quick: () => playthrough('quick'), second: () => playthrough('second'), marcus: () => friday('marcus'), june: () => friday('june'), theo: () => friday('theo'), wander: () => weekend('wander'), linger: () => weekend('linger'), quiet: () => weekend('quiet'), ui, offline, trap, reach, pages, music, ...(process.env.JUMP ? { jump } : {}) };
 const want = process.argv.slice(2), names = Object.keys(parts).filter((n) => !want.length || want.includes(n));
 let failed = 0;
 await Promise.all(names.map(async (n) => { try { console.log(`ok   ${n}: ${await parts[n]()}`); } catch (e) { failed++; console.log(`FAIL ${n}: ${e.message} ${(e.stack || "").match(/smoke.mjs:\d+:\d+/g)?.slice(0, 3).join(" < ") || ""}`); } }));

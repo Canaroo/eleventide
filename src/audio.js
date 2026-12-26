@@ -147,6 +147,39 @@ const TRACKS = {
     mel: seq('D5 - A4 D5 - F5 E5 D5 | C5 - A4 - F4 - A4 C5 | Bb4 - D5 - F5 - A5 G5 | E5 - G5 - C5 - - . | D5 D5 . A4 F5 - E5 D5 | C5 - F5 - A5 - G5 F5 | G5 - Bb5 - A5 - G5 F5 | E5 - A5 - C#5 - A4 .'),
     bassline: seq('1 1 8 1 5 1 8 5'), kick: 'x.x.x.x.', hat: 'xxxxxxxx', snare: '..x...x.',
   },
+  /* ---- The weekend ---- */
+  relatives: { // everybody talking at once, and nobody finishing
+    bpm: 112, swing: 0.28, lead: { type: 'triangle', vol: 0.12 }, pad: 0.028, bass: 0.15, drums: 0.45,
+    chords: ['F2 A3 C4 E4', 'D3 F3 A3 C4', 'G2 F3 Bb3 D4', 'C3 E3 G3 Bb3', 'F2 A3 C4 E4', 'D3 F3 A3 C4', 'G2 F3 Bb3 D4', 'C3 E3 G3 Bb3', 'Bb2 D4 F4 A4', 'A2 C4 E4 G4', 'G2 Bb3 D4 F4', 'C3 E4 G4 Bb4'],
+    mel: [...seq('C5 . A4 C5 . . F5 . | E5 . D5 . C5 . . . | D5 . Bb4 D5 . . G5 . | E5 - - . . . . . | F5 F5 . E5 . D5 . C5 | A4 . C5 . F5 . . . | D5 . D5 E5 F5 . D5 . | C5 - - . . . . .'), ...bend(TUNE, { by: 5, short: true }), ...seq('D5 . C5 . . . . .')],
+    bassline: seq('1 . 5 . 8 . 5 .'), kick: 'x...x...', hat: '..x..xx.', snare: '........',
+  },
+  carpet: { // very good carpet. An organ, asked to keep it down
+    bpm: 54, swing: 0, lead: { type: 'sine', vol: 0.1 }, pad: 0.04, bass: 0.06, drums: 0,
+    chords: ['F2 C4 F4 A4', 'C3 C4 E4 G4', 'D3 A3 D4 F4', 'Bb2 Bb3 D4 F4'],
+    mel: seq('A4 - - - - - C5 - | G4 - - - - - . . | F4 - - - - - A4 - | Bb4 - - - - - . .'),
+    bassline: seq('1 . . . . . . .'), kick: '........', hat: '........', snare: '........',
+  },
+  tuesday: { // the song from the house, played on something that keeps going back
+    bpm: 70, swing: 0.1, lead: { type: 'triangle', vol: 0.11 }, pad: 0.03, bass: 0.08, drums: 0.12, hiss: 0.02, wow: 0.8,
+    chords: ['C3 E4 G4 B4', 'A2 E4 G4 C5', 'C3 E4 G4 B4', 'A2 E4 G4 C5', 'F2 E4 A4 C5', 'G2 D4 F4 B4', 'F2 E4 A4 C5', 'G2 D4 F4 B4'],
+    mel: seq('E5 - G5 - B4 - - . | C5 - E5 - . . . . | E5 - G5 - B4 - - . | C5 - E5 - . . . . | A4 - C5 - E5 - D5 - | . . . . . . . . | A4 - C5 - E5 - D5 - | . . . . . . . .'),
+    bassline: seq('1 . . . 1 . . .'), kick: 'x.......', hat: '..x...x.', snare: '........',
+  },
+  rewind: { // four days wide, fourteen seconds long
+    bpm: 142, swing: 0, lead: { type: 'square', vol: 0.05 }, pad: 0.024, bass: 0.18, drums: 1.05, wow: 0.25,
+    chords: ['C3 D#4 G4 C5', 'G#2 C4 D#4 G4', 'F2 C4 D#4 G#4', 'G2 B3 D4 G4', 'C3 D#4 G4 C5', 'G#2 C4 D#4 G4', 'F2 C4 F4 G#4', 'G2 B3 F4 G4'],
+    broken: seq('D5 D5 . D5 D5 . D5 D5 | C5 . D#5 . G4 G4 . G4 | G#4 - C5 - D#5 D5 D5 D5 | D5 . D5 . D5 . . .'),
+    gentle: [...bend(TUNE, { by: 0, minor: true }), ...seq('B4 - - - G4 - - .')],
+    mel: seq('C5 - G4 C5 D#5 - D5 C5 | G#4 - C5 - D#5 - G5 - | F5 D#5 D5 C5 D5 - G#4 - | B4 - D5 - G4 . G4 . | C5 - G4 C5 D#5 - D5 C5 | G#4 - C5 - D#5 - G#5 - | G5 F5 D#5 D5 F5 - C5 - | D5 - B4 - G4 . G4 .'),
+    bassline: seq('1 8 1 8 1 8 5 8'), kick: 'x..x..x.', hat: 'xxxxxxxx', snare: '..x...x.',
+  },
+  sunday: { // a whole town, walking the same way at an ordinary speed
+    bpm: 76, swing: 0.14, lead: { type: 'triangle', vol: 0.13 }, pad: 0.045, bass: 0.13, drums: 0.3,
+    chords: ['C3 E4 G4 B4', 'F2 C4 E4 A4', 'G2 D4 G4 B4', 'C3 E4 G4 C5', 'A2 C4 E4 G4', 'F2 C4 F4 A4', 'D3 F4 A4 C5', 'G2 D4 F4 B4', 'C3 E4 G4 B4', 'A2 E4 G4 C5', 'F2 E4 A4 C5', 'G2 D4 F4 B4'],
+    mel: [...seq('G4 - C5 - E5 - D5 C5 | A4 - - - C5 - - . | B4 - D5 - G5 - F5 D5 | E5 - - - - - . . | E5 - G5 - E5 - C5 - | A4 - C5 - F5 - E5 - | D5 - F5 - A4 - C5 - | B4 - - - - - . .'), ...bend(TUNE, {}), ...seq('D5 - B4 - - - . .')],
+    bassline: seq('1 . . . 5 . . .'), kick: 'x...x...', hat: '..x...x.', snare: '........',
+  },
   finale: {
     bpm: 70, swing: 0.12, lead: { type: 'sine', vol: 0.17 }, pad: 0.04, bass: 0.13, drums: 0.2,
     chords: ['F2 A3 C4 E4', 'C3 G3 C4 E4', 'D3 A3 D4 F4', 'Bb2 F3 Bb3 D4', 'F2 A3 C4 E4', 'A2 G3 C4 E4', 'Bb2 F3 A3 D4', 'C3 G3 Bb3 E4', 'F2 A3 C4 E4', 'D3 F3 A3 D4', 'Bb2 F3 A3 D4', 'C3 G3 Bb3 E4'],

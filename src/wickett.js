@@ -25,11 +25,11 @@ export const SHOPS = [
   { id: 'arcade', x: 634, w: 96, h: 74, wall: '#8a7fae', sign: '#ffe08a', name: 'The Filament', past: 'Lake Billiards', door: 48 },
   { id: 'dime', x: 738, w: 88, h: 78, wall: '#d9a68a', sign: '#f3c9b8', name: 'Five & Dime', past: 'Five & Dime', shut: 1, brick: 1, door: 44 },
 ];
-const dx = (id) => { const s = SHOPS.find((q) => q.id === id); return s.x + s.door; };
+export const dx = (id) => { const s = SHOPS.find((q) => q.id === id); return s.x + s.door; };
 /** Dell changes the marquee every morning. Nobody asked him to. */
 export const MARQUEE = { day: ['FRIDAY', 'STILL HERE, SO ARE YOU'], dusk: ['FRIDAY, LATE', 'IT GETS DARK EARLY. SO CAN YOU'], night: ['NOW SHOWING', 'EVERYBODY'], past: ['TONIGHT', 'A STAR IS LATE FOR SUPPER'] };
 
-function paintMain(mode) {
+export function paintMain(mode) {
   return (p, w, h) => {
     const c = p.c, past = mode === 'past', dream = mode === 'dream', top = dream ? ['#2a2558', '#4b3f86', '#7a5b9a'] : past ? ['#2b3566', '#54508a', '#b0788a'] : ['#9fc4d9', '#b9d4dc', '#e6dccb'];
     top.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, i * 34, w, 36); p.scribble(0, i * 34, w, 36, mix(q, '#ffffff', 0.25), { gap: 5, w: 1.8, alpha: 0.4, angle: -0.6 }); });
@@ -44,8 +44,8 @@ function paintMain(mode) {
     if (mode === 'day') for (const x of [400, 430]) p.line([[x, 226], [x + 12, 240], [x + 6, 258], [x + 20, 280]], '#4b4a5c', 1, { alpha: 0.6 });
   };
 }
-const marquee = (mode) => ({ x: 488, y: 168, z: 1, draw(c) { const m = MARQUEE[mode || hour(F())] || MARQUEE.day; drawText(c, m[0], 488, 137, '#c9483f', 8, 'center'); wrapText(c, m[1], 104, 7).slice(0, 2).forEach((q, i) => drawText(c, q, 488, 145 + i * 5.6, INK, m[1].length > 26 ? 6.4 : 7.2, 'center')); } });
-const lamps = (mode, xs = [136, 230, 430, 632, 834]) => xs.map((x) => ({ x, y: 218, art: 'streetlamp', arg: mode ? 'on' : F().dusk ? 'on' : 'off', solid: [3, 3], light: mode || F().dusk ? [86, mode === 'past' ? '#ffd98a' : '#ffbf5e', 0, -46] : null }));
+export const marquee = (mode, own) => ({ x: 488, y: 168, z: 1, draw(c) { const m = own?.() || MARQUEE[mode || hour(F())] || MARQUEE.day; drawText(c, m[0], 488, 137, '#c9483f', 8, 'center'); wrapText(c, m[1], 104, 7).slice(0, 2).forEach((q, i) => drawText(c, q, 488, 145 + i * 5.6, INK, m[1].length > 26 ? 6.4 : 7.2, 'center')); } });
+export const lamps = (mode, xs = [136, 230, 430, 632, 834]) => xs.map((x) => ({ x, y: 218, art: 'streetlamp', arg: mode ? 'on' : F().dusk ? 'on' : 'off', solid: [3, 3], light: mode || F().dusk ? [86, mode === 'past' ? '#ffd98a' : '#ffbf5e', 0, -46] : null }));
 const mainRoom = (mode, o) => ({ w: MW / 16, h: 26, outside: '#17141f', paint: paintMain(mode), solid: (x, y) => y < 12 || y > 24, ...o });
 
 /* ---------- Main Street, Friday ---------- */

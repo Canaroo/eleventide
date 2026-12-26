@@ -32,6 +32,17 @@ export const CAST = {
   host: { name: 'Your Host', col: '#c9a21f', coat: '#e6c23a', legs: '#c9a21f', hair: '#33262a', skin: '#c9d4e6', style: 'wave', bow: 1, teeth: 1, voice: ['sawtooth', 260, 0.03], tempo: 50 },
   driver: { name: 'The 11', col: '#4f78c4', voice: ['sawtooth', 92, 0.05], tempo: 27, noface: 1 },
   cab: { name: '', col: '#4f9a57', voice: ['square', 660, 0.022], tempo: 26, noface: 1 },
+  /* ---- The weekend ---- */
+  glads: { name: 'Aunt Gladys', col: '#d85f86', coat: '#ff9ab0', hair: '#e6e0ea', skin: S.pale, style: 'bob', skirt: 1, glasses: 1, beads: 1, voice: ['triangle', 372, 0.1], tempo: 34 },
+  ray: { name: 'Uncle Ray', col: '#6a7a3f', coat: '#7f8f4a', legs: '#4d5a7a', hair: '#6d5a4a', skin: S.pale, style: 'bald', beard: 1, plaid: 1, voice: ['triangle', 140, 0.13], tempo: 40 },
+  tess: { name: 'Tess', col: '#5a5f8f', coat: '#4b4f6e', legs: '#2f2b3c', hair: '#33262a', skin: S.pale, style: 'long', voice: ['sine', 300, 0.11], tempo: 30 },
+  hal: { name: 'Ms. Halvorsen', col: '#6b6f7f', coat: '#5a5e70', legs: '#3f4252', hair: '#8f8794', skin: S.tan, style: 'bun', voice: ['sine', 225, 0.12], tempo: 27 },
+  margie: { name: 'Margie', col: '#a8713a', coat: '#c79562', hair: '#c9b8a8', skin: S.pale, style: 'big', skirt: 1, voice: ['triangle', 350, 0.09], tempo: 38 },
+  ames: { name: 'Pastor Ames', col: '#4a6f8f', coat: '#3f4a6a', legs: '#2f3448', hair: '#c9c5d0', skin: S.deep, style: 'crop', glasses: 1, voice: ['sine', 176, 0.15], tempo: 29 },
+  dev: { name: 'Dev', col: '#3f7fa8', coat: '#4f8fb8', legs: '#4b4a55', hair: '#1f1a20', skin: S.brown, style: 'mop', voice: ['triangle', 250, 0.1], tempo: 44 },
+  finn: { name: 'Finn', col: '#a86a3f', coat: '#d9a26a', legs: '#5a5446', hair: '#d9a24a', skin: S.pale, style: 'crop', voice: ['triangle', 275, 0.1], tempo: 42 },
+  tape: { name: 'The Rewind', col: '#8a6a4a', voice: ['sawtooth', 215, 0.04], tempo: 40, noface: 1 },
+  book: { name: 'The Guest Book', col: '#7a4a5a', voice: ['sine', 205, 0.12], tempo: 27, noface: 1 },
   radio: { name: 'Radio', col: '#8d5f42', voice: ['sawtooth', 190, 0.025], tempo: 36, noface: 1 },
 };
 for (const [id, q] of Object.entries(CAST)) { addVoice(id, q.name, q.col, q.tempo, !q.noface); addTone(id, q.voice); }

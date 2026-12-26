@@ -27,3 +27,15 @@ Everything is synthesised in `src/audio.js`; there are no recordings. To write a
 | `lastbus` | The Last Bus | Stuck on it when angry, plays it once calm |
 
 It still stops before the end. The full tune is only in `eleven`.
+
+## The weekend (version 4)
+
+| Track | Where | What it does with the tune |
+| --- | --- | --- |
+| `relatives` | The full house on Saturday | Everybody starts something and nobody finishes |
+| `carpet` | Halvorsen's, and the church before it begins | An organ asked to keep it down |
+| `tuesday` | 7:41, over and over | The song from the house, on something that keeps going back |
+| `rewind` | The Rewind | Fourteen seconds long, however many days it takes |
+| `sunday` | The walk, and downstairs afterwards | A whole town going the same way at an ordinary speed |
+
+The tune is hummed all the way through twice more: in the church, and on Tuesday night when the last person is in. Both lead into `eleven`.

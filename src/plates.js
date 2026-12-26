@@ -7,6 +7,7 @@ import { showPad, setDrag, dir } from './touch.js';
 import { play, sfx, tuneNote, TUNE_NOTES, TUNE_SHORT } from './audio.js';
 import { saveSettings } from './state.js';
 import { fridayPlates } from './plates-friday.js';
+import { weekendPlates } from './plates-weekend.js';
 
 const PW = 200, PH = 420;
 const wash = (p, x, y, w, h, col, o = {}) => { p.c.fillStyle = p.bare ? PAPER : col; p.c.fillRect(x, y, w, h); p.scribble(x, y, w, h, mix(col, INK, 0.3), { gap: 3.2, w: 1.8, alpha: 0.4, ...o }); p.scribble(x, y, w, h, mix(col, '#fff3d0', 0.35), { gap: 5.5, w: 1.5, alpha: 0.3, angle: -0.5 }); };
@@ -18,7 +19,7 @@ const steam = (c, x, y, t, col = '#fff6e6', n = 3) => { c.strokeStyle = col; c.l
 const houseBig = (p, x, y, w, h, col, roof, wins) => { p.rect(x, y - h, w, h, col, { gap: 2.4 }); p.poly([[x - 7, y - h + 1], [x + w / 2, y - h - w * 0.5], [x + w + 7, y - h + 1]], roof, { gap: 2.4 }); for (const [a, b, on] of wins) { p.rect(x + w * a, y - h * b, w * 0.24, h * 0.24, on ? '#ffd375' : '#35325a', { shade: on ? 0.08 : 0.4 }); p.line([[x + w * (a + 0.12), y - h * b], [x + w * (a + 0.12), y - h * (b - 0.24)]], INK, 0.8); } };
 
 export const PLATES = {
-  ...fridayPlates({ wash, sky, glow, shadow, houseBig, PW, PH }),
+  ...fridayPlates({ wash, sky, glow, shadow, houseBig, PW, PH }), ...weekendPlates({ wash, sky, glow, shadow, houseBig, PW, PH }),
   tide: { name: 'Eleventide', draw(p) {
     sky(p, ['#1d1c42', '#26275a', '#3b3876', '#5f4b88', '#93608a', '#d08372'], 250);
     for (let i = 0; i < 90; i++) p.dot(p.r() * PW, p.r() * 170, 0.4 + p.r() * 1.1, '#fff3c8'); p.oval(150, 74, 21, 21, '#ffeeb0', { shade: 0.12, base: 0.1 }); glow(p, 150, 74, 74, '#ffe9a0', 0.4);

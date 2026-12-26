@@ -1,6 +1,6 @@
 # Eleventide
 
-A story RPG drawn in colored pencil, about a fifteen-year-old you name yourself, a cat, a street that won't settle down, and the person who always left the light on. Two chapters so far: Thursday night (four endings) and all of Friday (three evenings to choose from). Plain HTML canvas and JavaScript modules: no build step, no dependencies.
+A story RPG drawn in colored pencil, about a fifteen-year-old you name yourself, a cat, a street that won't settle down, and the person who always left the light on. The whole story, in four days: Thursday night (four endings), Friday (three evenings to choose from), Saturday, and Sunday through to the Tuesday after. Plain HTML canvas and JavaScript modules: no build step, no dependencies.
 
 ## Run it
 
@@ -20,7 +20,7 @@ You name the hero and his little sister when you start (Sam and Nell are filled 
 
 For testing on a computer, a mouse works the same way, and so do the arrow keys with Z and X.
 
-The town, its people and the plan for the weekend (spoilers) are in `docs/TOWN.md`. The design notes, including the hidden story and how to reach every ending (spoilers), are in `docs/OMORI-VIBE.md`. How the music works is in `docs/MUSIC.md`.
+The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The design notes, including the hidden story and how to reach every ending (spoilers), are in `docs/OMORI-VIBE.md`. How the music works is in `docs/MUSIC.md`.
 
 ## Change it
 
@@ -38,10 +38,13 @@ The town, its people and the plan for the weekend (spoilers) are in `docs/TOWN.m
 | Channel 11 and the last stop | `src/night2.js` |
 | LAMPLIGHTER | `src/arcade.js` |
 | The radio and the lit windows | `src/toys.js` |
-| Friday's foes | `src/foes-friday.js` |
+| Saturday: the relatives, Halvorsen's, Dell's sign, 7:41 | `src/saturday.js` |
+| Sunday, and the Tuesday after | `src/sunday.js` |
+| The end cards, choosing a day, the last pages | `src/screens.js` |
+| Friday's and Saturday's foes | `src/foes-friday.js`, `src/foes-weekend.js` |
 | Townspeople: looks and voices | `src/cast.js` |
 | Index cards, talking to people | `src/town.js` |
-| Big story drawings | `src/plates.js`, `src/plates-friday.js` |
+| Big story drawings | `src/plates.js`, `src/plates-friday.js`, `src/plates-weekend.js` |
 | The phone and the sketchbook | `src/phone.js` |
 | Which ending you get, small things, keepsakes | `src/rules.js` |
 | Quiet paper pages | `src/interlude.js` |
@@ -57,7 +60,7 @@ After any change run `npm run stamp`, so installed copies pick up the new versio
 ## Test it
 
 - `npm test`: rules, plus a simulation of every dodge pattern that fails if one is unfair or harmless.
-- `npm run e2e`: a bot plays Thursday four times (once for each ending) and Friday three times (once with each friend), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june` or `theo` to run one part.
+- `npm run e2e`: a bot plays Thursday four times (once for each ending) Friday three times (once with each friend) and the weekend three times (each kind of Saturday and Sunday), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june`, `theo`, `wander`, `linger` or `quiet` to run one part.
 
 ## Credits
 

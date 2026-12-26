@@ -97,6 +97,25 @@ export const FRIDAYS = {
   some: { name: 'Friday, More Or Less', hint: 'There were eleven people with something to say. You found some of them.' },
 };
 export const fridayFor = (f, stats) => (harsh(stats) ? 'rough' : cards(f) >= 8 ? 'asked' : 'some');
+/* ---------- The weekend ----------
+   Each day hands the next one everything it needs. `was` always holds the days before it, laid flat. */
+const kept = (s) => ({ keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
+export const carryFriday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), with: f.with, den: f.den, wlt: f.wlt, recipe: !!f.recipe, leaf: !!f.leaf, tag: !!f.tag, friday: f.friday, casserole: f.casserole, hand: f.hand, harsh: harsh(s.stats) }; };
+export const carrySaturday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), visit: f.visit, sign: f.sign, saturday: f.saturday, stork: !!f.stork, redleaf: !!f.redleaf, rewind: f.rewind, harsh: harsh(s.stats) }; };
+/** Going in, going as far as the door, or not going: all three are Saturday done properly. */
+export const SATURDAYS = {
+  in: { name: 'The Banister Knot', hint: 'You went in. You stayed for about as long as one song.' },
+  door: { name: 'As Far As The Door', hint: 'You went as far as you could go. That\'s a place, too.' },
+  no: { name: 'Fresh Air', hint: 'You didn\'t go in. Somebody came and sat on the step with you.' },
+  rough: { name: 'A Firm Grip', hint: 'You got through Saturday by holding on much too tight.' },
+};
+export const saturdayFor = (f, stats) => (harsh(stats) ? 'rough' : f.visit || 'no');
+/** What you did with the card. None of them is the right one, because all of them are. */
+export const LASTS = {
+  read: { name: 'One True Thing', hint: 'You stood up, you said it, and then you sat down.' },
+  give: { name: 'In Good Hands', hint: 'You gave it to somebody who could carry it.' },
+  keep: { name: 'Kept', hint: 'It\'s in your pocket. It doesn\'t have to be anywhere else.' },
+};
 export const noticed = (f) => f.was ? Math.max(f.was.noticed || 0, Math.round(cards(f) * 0.8)) : SMALL_THINGS.filter((k) => (f.seen?.[k] || 0) > 1).length + DEEDS.filter((k) => f[k]).length;
 /** How much of him has been coloured in, 0 to 3. */
 export const coloured = (n) => (n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0);
@@ -132,6 +151,7 @@ export const KEEPSAKES = {
   badge: { label: 'Route Badge', sub: 'Start with 50 Focus' },
   button: { label: 'Cuff Button', sub: 'Acts calm a little more' },
   timecard: { label: 'Time Card', sub: 'Hits land 2 softer' },
+  comma: { label: 'The Comma', sub: 'Everything takes a small pause' },
 };
 
 export function formatTime(sec) {
