@@ -1,0 +1,4 @@
+# Publishes only the game itself, not the docs (spoilers) or tests.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -r index.html manifest.json styles.css sw.js src fonts icons dist/"
+  publish = "dist"
