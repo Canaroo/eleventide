@@ -305,7 +305,7 @@ export const trackNames = Object.keys(TRACKS);
 export const melodies = () => Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, [t.mel, t.gentle, t.broken].filter(Boolean)]));
 
 const VOICES = {
-  none: null, sam: ['triangle', 235, 0.11], nell: ['triangle', 520, 0.09], dot: ['sine', 330, 0.14], gerald: ['square', 170, 0.035],
+  none: null, me: ['triangle', 235, 0.11], sis: ['triangle', 520, 0.09], dot: ['sine', 330, 0.14], gerald: ['square', 170, 0.035],
   lamp: ['square', 620, 0.022], basket: ['triangle', 200, 0.12], sock: ['sine', 700, 0.08], static: ['sawtooth', 110, 0.04], wall: ['sine', 128, 0.1], him: ['sine', 146, 0.15], steep: ['triangle', 300, 0.1], level: ['square', 420, 0.028],
 };
 export const addTone = (who, v) => { VOICES[who] = v; };

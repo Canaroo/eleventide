@@ -7,12 +7,12 @@
 Wickett sits on Lake Wickett, somewhere in the Midwest. *We Leave a Light On.* Population 4,112, with the last digit repainted on Wednesday.
 
 - **The Works** (Wickett Lamp & Electric) made streetlamps and light bulbs. The second shift ended at eleven. Every house left its porch light on so four hundred people could see to walk home. **Eleventide** is the old town word for that hour, and the tune is what the shift hummed on the way. It stops where it stops because everyone had reached their own front door.
-- The Works closed before Sam was born. The sign comes down Monday.
+- The Works closed before the hero was born. The sign comes down Monday.
 - What's left: Bev's Diner, Pruitt Hardware, Crisp & Clean, the Filament arcade. What's shut: the bank, the Regal, Ostrander Shoes, the Five & Dime, Channel 11, and the number 11 bus.
 
 ## Friday's one idea
 
-The town calls him **Walt**. Sam has never heard anyone say it. Friday is the day he finds out that somebody he saw every morning had a whole life he never asked about.
+The town calls him **Walt**. The hero has never heard anyone say it. Friday is the day he finds out that somebody he saw every morning had a whole life he never asked about.
 
 Nobody says the word for what happened. Nobody says "Grandpa" on Friday either: that belongs to the end of Thursday.
 
@@ -41,12 +41,12 @@ Also about: Ed and Also Ed, Pim (leaves, five cents), Wayne (just the sign guy).
 1. **Morning.** Mom's list: jacket, coffee urn, porch bulb. Eleven dollars nobody will take. Eleven blank index cards.
 2. **Town.** The Handshake blocks Main Street because it can't finish its sentence.
 3. **Dusk.** Everything is dropped off. New lines for everybody. One evening to spend: the drained pool, the water tower, or street three.
-4. **Night.** Channel 11 with Nell; the radio in the back room; Main Street when Walt was fifteen; Main Street asleep; the Last Bus.
+4. **Night.** Channel 11 with his sister; the radio in the back room; Main Street when Walt was fifteen; Main Street asleep; the Last Bus.
 
 ## The four side worlds
 
-- **Walt at fifteen.** You carry supper to his father at the Works. "That's a *job?*" is what Sam once said to Walt.
-- **Channel 11.** Nell's world: a weatherman who won't say Sunday, a kitchen with the lost cocoa recipe, and a quiz with one question nobody has a card for.
+- **Walt at fifteen.** You carry supper to his father at the Works. "That's a *job?*" is what the hero once said to Walt.
+- **Channel 11.** His sister's world: a weatherman who won't say Sunday, a kitchen with the lost cocoa recipe, and a quiz with one question nobody has a card for.
 - **LAMPLIGHTER.** The arcade game the Works made in 1983. Every score is WLT.
 - **The town asleep.** What closed places remember.
 

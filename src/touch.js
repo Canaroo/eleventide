@@ -5,6 +5,9 @@ import { unlock, sfx } from './audio.js';
 let cv, mode = 'none', list = null, serial = 0;
 let onPress = () => {}, onDrag = () => {}, onTap = () => {};
 const keys = new Set();
+/** While a name is being written, letters are letters. fn(key) returns true if it used it. */
+let typing = null;
+export const setTyping = (fn) => { typing = fn; };
 /** The finger that is down: start, current and an anchor that trails behind it (logical units). */
 let g = null;
 const TAP = 5, FULL = 20;
@@ -67,6 +70,7 @@ export function initTouch(canvas) {
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   addEventListener('keydown', (e) => {
+    if (typing && !e.ctrlKey && !e.metaKey && !e.altKey && typing(e.key)) { e.preventDefault(); return; }
     const k = KEYMAP[e.key]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault(); unlock(); if (e.repeat) return;
     keyboard = true; keys.add(k); if (list) navigate(k); else onPress(k);

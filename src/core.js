@@ -1,6 +1,7 @@
 // Shared game object: state, settings, current scene and transitions.
 import { loadSettings, saveSettings, saveState, newState } from './state.js';
 import { setAudio, setTension, duck } from './audio.js';
+import { setNames } from './names.js';
 import { view } from './gfx.js';
 
 export const game = { state: newState(), settings: loadSettings(), scene: null, trans: null, installPrompt: null, playing: false };
@@ -27,6 +28,6 @@ export function goQuiet(sec = 0.5) { hush.t = sec; duck(sec); }
 export function save() { saveState(game.state); }
 export function applySettings() {
   const s = game.settings;
-  setAudio(s); view.still = s.lessFlash; setTension(game.state.tension); saveSettings(s);
+  setNames(s.names); setAudio(s); view.still = s.lessFlash; setTension(game.state.tension); saveSettings(s);
 }
 export function changeTension(d) { game.state.tension = Math.max(0, Math.min(100, game.state.tension + d)); setTension(game.state.tension); }

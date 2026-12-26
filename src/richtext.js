@@ -1,8 +1,10 @@
 // Dialogue lettering: rhythm and feeling. Pure layout and timing, so it can be unit-tested.
 // ~wavers~   *trembles*   _trails off_   ^stands out^   and a leading ":mood:" picks the portrait.
+import { fill } from './names.js';
 const FX = { '~': 'wave', '*': 'shake', _: 'soft', '^': 'bold' };
-export const plain = (s) => s.replace(/^:\w+:/, '').replace(/[~*_^]/g, '');
+export const plain = (s) => fill(s).replace(/^:\w+:/, '').replace(/[~*_^]/g, '');
 export function parse(s) {
+  s = fill(s);
   const m = /^:(\w+):/.exec(s), mood = m ? m[1] : null, chars = [];
   let fx = null;
   for (const ch of m ? s.slice(m[0].length) : s) { if (FX[ch]) fx = fx === FX[ch] ? null : FX[ch]; else chars.push({ ch, fx }); }

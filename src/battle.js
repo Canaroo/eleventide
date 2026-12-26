@@ -129,7 +129,7 @@ class Battle {
       { cols: 2, cancel: true, inNote: true, title: best ? `It's ${MOOD[this.foeMood].name}. ${MOOD[best].name} beats that.` : 'What do you do?' });
     if (!id) return 'back';
     const act = this.def.acts.find((a) => a.id === id), n = this.used[id] || 0; this.used[id] = n + 1;
-    const r = act.run(this, n); if (r.hum) { await this.cutIn('sam', act.label, 'soft'); humTune('boy'); }
+    const r = act.run(this, n); if (r.hum) { await this.cutIn('me', act.label, 'soft'); humTune('boy'); }
     if (r.me) this.setMood(r.me);
     this.hop.boy = 1;
     const edge = advantage(this.mood, this.foeMood), gain = calmGain(r.calm, n, this.mood, this.foeMood, this.deep);
@@ -258,7 +258,7 @@ class Battle {
     s.hp = Math.max(1, Math.ceil(this.meter.shown));
     if (up) { s.hp = Math.min(maxHpFor(lv), s.hp + 12); s.level = lv; this.meter.max = maxHpFor(lv); this.meter.target = s.hp; }
     await say('narrator', quiet ? this.def.after : how === 'mercy' ? 'Peace and quiet. You did it the kind way.' : 'You won. It\'s quiet now, but not the good sort.');
-    if (up) { sfx('item'); await say('narrator', `Sam's Nerve grew to level ${lv}! Max HP is now ${maxHpFor(lv)}.`); }
+    if (up) { sfx('item'); await say('narrator', `{me}'s Nerve grew to level ${lv}! Max HP is now ${maxHpFor(lv)}.`); }
     s.hp = Math.min(maxHpFor(s.level), Math.max(s.hp, Math.round(maxHpFor(s.level) * 0.6)));
     return how;
   }
@@ -376,7 +376,7 @@ class Battle {
   drawScreen(c, x, y, s) { // the picture on the Midnight Static's screen
     c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.rect(-34, -62, 54, 48); c.clip();
     const still = game.settings.lessFlash, r = rng(Math.floor(this.t * (still ? 2.5 : 10)) + 1), noise = 1 - this.clear;
-    if (this.clear > 0) { c.globalAlpha = this.clear; c.fillStyle = '#ffcf73'; c.fillRect(-36, -66, 60, 60); put(c, 'nell', -7, -15, { sx: 1.35, sy: 1.35, alpha: this.clear }); c.globalAlpha = 1; }
+    if (this.clear > 0) { c.globalAlpha = this.clear; c.fillStyle = '#ffcf73'; c.fillRect(-36, -66, 60, 60); put(c, 'sis', -7, -15, { sx: 1.35, sy: 1.35, alpha: this.clear }); c.globalAlpha = 1; }
     c.globalAlpha = noise * (still ? 0.45 : 0.75);
     const cols = ['#e9ecff', '#8c86ad', MOOD[this.foeMood].color];
     for (let i = 0; i < 150; i++) { c.fillStyle = cols[Math.floor(r() * 3)]; c.fillRect(-34 + r() * 54, -62 + r() * 48, 1 + r() * 3.4, 0.9); }
@@ -440,7 +440,7 @@ class Battle {
     put(c, 'face-' + k.who, W * (left ? 0.34 : 0.64) + dx + k.t * (left ? 7 : -7), y + 66, { arg: k.mood, sx: 2.5, sy: 2.5, q: 2.5 }); c.restore();
     for (const [col2, lw] of [[INK, 3.4], [PAPER, 1.4]]) { c.strokeStyle = col2; c.lineWidth = lw; for (const o of [-h / 2, h / 2]) { c.beginPath(); c.moveTo(-9, y + o + 10); c.lineTo(W + 9, y + o - 10); c.stroke(); } } if (z >= 1) inked(c, k.text, W * (left ? 0.7 : 0.3) - dx, y + 8, 21, '#ffe58a'); c.restore();
   }
-  /** Sam, Crouton and the props they carry, big in the foreground. These are the battle controls. */
+  /** The hero, Crouton and the props they carry, big in the foreground. These are the battle controls. */
   drawParty(c, W, L, menu) {
     const y = L.party + this.away * 140, hop = (k) => -Math.sin(this.hop[k] * Math.PI) * 12, S = 2.1, list = currentList(), sel = menu && showFocus() ? list.items[list.i].id : null, down = menu && list.down >= 0 ? list.items[list.down].id : null;
     const breathe = view.still ? 0 : Math.sin(this.t * 2.2) * 0.012, wag = (id) => (down === id ? 1.07 : 1), ready = this.calm >= 100, purr = this.meter.mortal && this.focus >= PURR;
@@ -450,7 +450,7 @@ class Battle {
       const dim = menu ? 1 : 0.55;
       put(c, 'flashlight', W * 0.115, y + 1, { sx: wag('fight'), sy: wag('fight'), alpha: dim });
       if (ready) halo(W * 0.885, y - 20, 34, '#ffe58a'); put(c, 'paperheart', W * 0.885, y + 1 - (ready && !view.still ? 3 + Math.sin(this.t * 4) * 3 : 0), { arg: ready ? 'ready' : '', sx: wag('spare'), sy: wag('spare'), alpha: dim, rot: ready ? Math.sin(this.t * 2) * 0.08 : 0 });
-      put(c, 'sam', W * 0.36, y + hop('boy'), { arg: 'up' + (this.hop.boy > 0 ? 1 : 0), sx: S * wag('item'), sy: S * (1 + breathe) * wag('item'), q: S });
+      put(c, 'me', W * 0.36, y + hop('boy'), { arg: 'up' + (this.hop.boy > 0 ? 1 : 0), sx: S * wag('item'), sy: S * (1 + breathe) * wag('item'), q: S });
       if (purr) halo(W * 0.645, y - 24, 46, '#ff9fb4');
       if (!this.catX) put(c, 'crouton', W * 0.645, y + hop('cat'), { arg: this.hop.cat > 0 ? 'up1' : 'back', sx: S * wag('cat'), sy: S * (1 - breathe) * wag('cat'), q: S });
     }
@@ -476,7 +476,7 @@ class Battle {
     if (!this.def.boss) { c.fillStyle = '#e0604c'; c.fillRect(11, L.top + 19.2, (W - 78) * (this.foeHp / this.def.hp), 0.9); }
     const y = L.hud, m = MOOD[this.mood], lw = Math.round(W * 0.54), mortal = this.meter.mortal;
     panel(c, 4, y, lw, 34, mortal ? '#ff6f86' : m.color);
-    drawText(c, 'Sam', 10, y + 2.6, INK, 11.5); this.chip(c, lw, y + 3.4, this.mood, 'right', this.feels); this.drawFeeling(c, 4, y + 37);
+    drawText(c, '{me}', 10, y + 2.6, INK, 11.5); this.chip(c, lw, y + 3.4, this.mood, 'right', this.feels); this.drawFeeling(c, 4, y + 37);
     drawText(c, 'HP', 10, y + 18, INK, 11); this.odometer(c, 25, y + 17.5, this.meter.shown, mortal);
     drawText(c, `/${this.meter.max}`, 47, y + 18, INK, 10.5);
     meter(c, 65, y + 21, lw - 72, 6, this.meter.shown / this.meter.max, mortal ? '#ff6f86' : '#ef8b6d');
@@ -492,7 +492,7 @@ class Battle {
       panel(c, W - tw - 4, y + 36, tw, 14, e > 0 ? '#93dd9c' : '#ff9072', '#fffaf0'); drawText(c, text, W - tw + 1, y + 38, INK, 10);
     }
   }
-  /** How Sam feels, on his face: the drawing behind him changes as much as he does. */
+  /** How he feels, on his face: the drawing behind him changes as much as he does. */
   drawFeeling(c, x, y) {
     if (this.won || this.dark) return;
     const m = MOOD[this.mood], S = 40, mortal = this.meter.mortal, still = game.settings.lessFlash, ow = this.shake > 0.05, f = Math.floor(this.t * 12), j = still ? 0 : ow || mortal ? 1.5 : this.deep && this.mood === 'rattled' ? 0.9 : 0;
@@ -500,7 +500,7 @@ class Battle {
     panel(c, x, y, S, S, mortal ? '#ff6f86' : m.color);
     c.save(); c.beginPath(); c.rect(x + 2.5, y + 2.5, S - 5, S - 5); c.clip();
     put(c, 'feeling', x + S / 2, y + S / 2, { arg: this.mood + (this.deep ? '-deep' : '') });
-    put(c, 'face-sam', x + S / 2 + Math.sin(f * 12.9) * j, y + S + 1 + Math.sin(f * 7.7) * j + drift, { arg: face, sx: 0.76, sy: 0.76 });
+    put(c, 'face-me', x + S / 2 + Math.sin(f * 12.9) * j, y + S + 1 + Math.sin(f * 7.7) * j + drift, { arg: face, sx: 0.76, sy: 0.76 });
     c.restore();
   }
   /** Mechanical digits that roll past each other. */

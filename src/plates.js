@@ -26,14 +26,14 @@ export const PLATES = {
     p.poly([[0, 420], [0, 330], [88, 248], [112, 248], [200, 330], [200, 420]], '#6a6d92', { gap: 3 }); p.poly([[0, 330], [88, 248], [76, 248], [0, 306]], '#a59fb8', { gap: 2.2 }); p.poly([[200, 330], [112, 248], [124, 248], [200, 306]], '#a59fb8', { gap: 2.2 });
     for (const [y, w, h] of [[258, 1.6, 6], [272, 2.4, 9], [292, 3.6, 13], [320, 5.4, 20]]) p.poly([[100 - w, y + h], [100 - w * 0.7, y], [100 + w * 0.7, y], [100 + w, y + h]], '#f5d57a', { edge: null, shade: 0 });
     for (const [x, y, s] of [[22, 322, 2.5], [178, 322, 2.5], [54, 284, 1.4], [146, 284, 1.4], [73, 264, 0.8], [127, 264, 0.8]]) { stamp(p, 'streetlamp', x, y, s, ''); glow(p, x, y - 47 * s, 42 * s, '#ffc266', 0.55); }
-    stamp(p, 'sam', 92, 352, 1.9, 'up0'); stamp(p, 'crouton', 120, 354, 1.8, 'back'); shadow(p, [[82, 352], [102, 352], [106, 396], [76, 396]], 0.25);
+    stamp(p, 'me', 92, 352, 1.9, 'up0'); stamp(p, 'crouton', 120, 354, 1.8, 'back'); shadow(p, [[82, 352], [102, 352], [106, 396], [76, 396]], 0.25);
   }, live(c, t) { for (let i = 0; i < 6; i++) { const x = 22 + Math.sin(t * 1.1 + i * 2) * 15 + (i % 2) * 156, y = 204 + Math.cos(t * 1.7 + i) * 12; c.fillStyle = '#ffe9a8'; c.globalAlpha = 0.7; c.beginPath(); c.arc(x, y, 1, 0, 7); c.fill(); } c.globalAlpha = 1; } },
 
   screens: { name: 'The end of the street', draw(p) {
     sky(p, ['#120f24', '#1a1634', '#241d48', '#2b2355'], PH);
     let r = 0; for (let y = 30; y < 280; y += 41) { for (let x = -18 - (r % 2) * 22; x < PW; x += 48) { const w = 44, h = 36, c = ['#6a5478', '#5f6f86', '#7a5b6e', '#5c6a5a'][Math.floor(p.r() * 4)]; p.rect(x, y, w, h, c, { gap: 2 }); p.rect(x + 4, y + 4, w - 15, h - 9, p.r() < 0.16 ? '#2b2744' : '#b9cbe4', { shade: 0.05 }); if (!p.bare) for (let i = 0; i < 26; i++) p.dot(x + 5 + p.r() * (w - 18), y + 5 + p.r() * (h - 12), 0.8, p.r() < 0.5 ? INK : '#fff'); p.dot(x + w - 6, y + 9, 1.6, '#ecb877'); p.dot(x + w - 6, y + 16, 1.6, '#ecb877'); } r++; }
     wash(p, 0, 276, PW, 144, '#3a3560', { angle: 0.05 }); p.line([[0, 277], [PW, 277]], INK, 1.5); glow(p, 100, 250, 140, '#a9c4ff', 0.7);
-    shadow(p, [[88, 318], [112, 318], [130, 400], [70, 400]], 0.5); stamp(p, 'nell', 100, 318, 2.7, 'up0');
+    shadow(p, [[88, 318], [112, 318], [130, 400], [70, 400]], 0.5); stamp(p, 'sis', 100, 318, 2.7, 'up0');
   }, live(c, t) { for (let i = 0; i < 9; i++) { const k = Math.floor(t * 5 + i * 3); c.globalAlpha = 0.12 + 0.14 * Math.abs(Math.sin(k * 4.7)); c.fillStyle = '#dfe9ff'; c.fillRect((i * 48) % 200 - 14, 34 + Math.floor(i / 3) * 82, 29, 27); } c.globalAlpha = 1; } },
 
   sea: { name: 'Ten past five', notes: TUNE_SHORT, draw(p) {
@@ -70,7 +70,7 @@ export const PLATES = {
     const long = (x0, x1, w, h, head) => shadow(p, [[x0 - w, 262], [x0 + w, 262], [x1 + w * 1.7, 262 + h], [x1 + head, 262 + h + head * 1.4], [x1, 262 + h + head * 2.3], [x1 - head, 262 + h + head * 1.4], [x1 - w * 1.7, 262 + h]], 0.62);
     long(66, 38, 5, 62, 8); long(94, 86, 7, 84, 10); long(118, 118, 5, 26, 7); long(140, 158, 8, 106, 11);
     if (!p.bare) { const c = p.c; c.save(); c.globalAlpha = 0.62; c.fillStyle = '#16132a'; c.fill(p.path([[142, 384], [146, 376], [160, 372], [172, 378], [184, 388]], { wob: 0.4 })); c.restore(); }
-    stamp(p, 'nell', 66, 264, 1.7, 'down0'); stamp(p, 'sam', 94, 264, 1.8, 'down0'); stamp(p, 'crouton', 120, 265, 1.6, 'sit');
+    stamp(p, 'sis', 66, 264, 1.7, 'down0'); stamp(p, 'me', 94, 264, 1.8, 'down0'); stamp(p, 'crouton', 120, 265, 1.6, 'sit');
   }, live(c, t) { for (let i = 0; i < 5; i++) { const a = t * (0.9 + i * 0.13) + i * 1.3; c.fillStyle = '#ffe9a8'; c.globalAlpha = 0.8; c.beginPath(); c.arc(100 + Math.cos(a) * (18 + i * 5), 98 + Math.sin(a * 1.3) * 13, 1.1, 0, 7); c.fill(); } c.globalAlpha = 1; } },
 
   'end-good': { name: 'The Good Quiet', draw(p) {
@@ -80,7 +80,7 @@ export const PLATES = {
     wash(p, 0, 278, PW, 142, '#b9815a', { angle: 0.02 }); p.line([[0, 278], [PW, 278]], '#7a4f3e', 5); p.oval(100, 356, 96, 34, '#4a7f8c', { gap: 2.4 }); p.oval(100, 356, 78, 25, '#d9b266', { gap: 2.4 });
     p.shape([[14, 246], [18, 196], [100, 188], [182, 196], [186, 246], [186, 296], [14, 296]], '#b0564f', { gap: 2.6 }); p.rect(26, 250, 74, 34, '#c96a5d', { gap: 2.4 }); p.rect(100, 254, 74, 30, '#c96a5d', { gap: 2.4 }); p.oval(14, 266, 13, 28, '#b0564f', { gap: 2.4 }); p.oval(186, 266, 13, 28, '#b0564f', { gap: 2.4 });
     p.line([[118, 252], [138, 259], [160, 252]], '#7d3833', 2.4); // the older dent, kept free
-    p.poly([[36, 290], [98, 290], [92, 258], [42, 258]], '#5b83c9', { gap: 2.2 }); stamp(p, 'sam', 84, 288, 2.7, 'down0'); stamp(p, 'nell', 50, 290, 2.3, ''); p.shape([[28, 296], [32, 264], [66, 256], [104, 266], [110, 296]], '#5b83c9', { gap: 2.4 }); p.line([[34, 274], [66, 266], [102, 276]], '#f3ead8', 2.2);
+    p.poly([[36, 290], [98, 290], [92, 258], [42, 258]], '#5b83c9', { gap: 2.2 }); stamp(p, 'me', 84, 288, 2.7, 'down0'); stamp(p, 'sis', 50, 290, 2.3, ''); p.shape([[28, 296], [32, 264], [66, 256], [104, 266], [110, 296]], '#5b83c9', { gap: 2.4 }); p.line([[34, 274], [66, 266], [102, 276]], '#f3ead8', 2.2);
     stamp(p, 'crouton', 138, 270, 2.2, 'loaf'); for (const x of [58, 88]) { p.rect(x - 6, 262, 12, 11, '#f3ead8'); p.line([[x - 6, 265], [x + 6, 265]], '#4f78c4', 1.6); }
     p.oval(168, 246, 1, 1, null); glow(p, 170, 170, 130, '#ffc266', 0.45); p.line([[176, 278], [176, 176]], INK, 3); p.shape([[160, 176], [166, 150], [186, 150], [192, 176]], '#ffd982', { shade: 0.08 });
   }, live(c, t) { steam(c, 58, 258, t, '#fff6e6', 2); steam(c, 88, 258, t + 1.7, '#fff6e6', 2); } },
@@ -92,7 +92,7 @@ export const PLATES = {
     // Only the edges of him
     const c = p.c; c.save(); c.setLineDash([4, 4]); c.strokeStyle = '#8a7a6a'; c.lineWidth = 1.8; c.globalAlpha = 0.9; c.beginPath(); c.ellipse(153, 196, 14, 16, 0, 0, 7); c.moveTo(134, 330); c.lineTo(130, 246); c.quadraticCurveTo(132, 222, 146, 219); c.moveTo(172, 330); c.lineTo(176, 246); c.quadraticCurveTo(174, 222, 160, 219); c.moveTo(136, 192); c.lineTo(172, 190); c.stroke(); c.restore();
     for (let i = 0; i < 6; i++) { const y = 420 - i * 32, w = 104 - i * 9; p.poly([[-4, y - 32], [w, y - 32], [w, y], [-4, y]], i % 2 ? '#474a70' : '#3d3f62', { gap: 2.6 }); } p.line([[106, 420], [62, 190]], '#8a6a5a', 5); for (let i = 0; i < 6; i++) p.line([[98 - i * 8, 380 - i * 34], [98 - i * 8, 340 - i * 34]], '#8a6a5a', 2);
-    stamp(p, 'sam', 42, 296, 2.8, 'side0'); stamp(p, 'crouton', 76, 326, 2, 'back'); glow(p, 150, 240, 120, '#ffce7a', 0.4);
+    stamp(p, 'me', 42, 296, 2.8, 'side0'); stamp(p, 'crouton', 76, 326, 2, 'back'); glow(p, 150, 240, 120, '#ffce7a', 0.4);
   }, live(c, t) { c.globalAlpha = 0.05 + 0.05 * Math.sin(t * 1.3); c.fillStyle = '#ffe9b0'; c.fillRect(122, 118, 62, 212); c.globalAlpha = 1; } },
 
   'end-long': { name: 'The Long Night', draw(p) {
@@ -108,7 +108,7 @@ export const PLATES = {
     wash(p, 0, 174, PW, 58, '#4f97ac', { angle: 0.02 }); for (let i = 0; i < 14; i++) { const x = p.r() * PW, y = 180 + p.r() * 46; p.line([[x, y], [x + 9, y - 2], [x + 18, y]], '#e9f6f2', 1.3); } p.poly([[112, 176], [112, 146], [136, 172]], '#fbf6ea'); p.shape([[96, 176], [128, 176], [122, 184], [102, 184]], '#c9483f');
     wash(p, 0, 230, PW, 190, '#edcf96', { angle: -0.3 }); p.line([[0, 232], [60, 228], [130, 233], [PW, 229]], '#fbf6ea', 3); for (let i = 0; i < 70; i++) p.dot(p.r() * PW, 240 + p.r() * 176, 0.7, '#b98f58');
     const big = (x, y, s, coat, hair, skirt) => { stamp(p, 'blank0', x, y, s, [coat, hair, skirt].join()); };
-    big(44, 316, 2.35, '#5c8a6a', '#5a3f38', ''); big(82, 316, 2.3, '#a884d6', '#87583a', 'y'); stamp(p, 'grandpa', 136, 320, 2.55, 'face'); stamp(p, 'sam', 102, 342, 1.9, 'down0'); stamp(p, 'nell', 164, 342, 1.75, 'wave'); stamp(p, 'crouton', 132, 352, 1.7, 'blink');
+    big(44, 316, 2.35, '#5c8a6a', '#5a3f38', ''); big(82, 316, 2.3, '#a884d6', '#87583a', 'y'); stamp(p, 'grandpa', 136, 320, 2.55, 'face'); stamp(p, 'me', 102, 342, 1.9, 'down0'); stamp(p, 'sis', 164, 342, 1.75, 'wave'); stamp(p, 'crouton', 132, 352, 1.7, 'blink');
     p.line([[10, 384], [22, 380], [38, 386]], '#fbf6ea', 2); stamp(p, 'mugboat', 28, 402, 0.9);
   }, live(c, t) { for (let i = 0; i < 2; i++) { const x = ((t * 9 + i * 90) % 240) - 20, y = 96 + i * 18 + Math.sin(t + i) * 6, f = Math.sin(t * 6 + i) * 3; c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 6, y - f); c.quadraticCurveTo(x - 2, y - 3, x, y); c.quadraticCurveTo(x + 2, y - 3, x + 6, y - f); c.stroke(); } } },
 };

@@ -7,7 +7,7 @@ export const C = {
 };
 export const soft = { wob: 0.18, gap: 1.1 };
 
-/* ---------- Sam: arg = direction + step (0..3) ---------- */
+/* ---------- The boy: arg = direction + step (0..3) ---------- */
 const boy = (p, arg) => {
   const dir = arg.slice(0, -1), f = +arg.slice(-1);
   const L = f === 1 ? -2 : 0, R = f === 3 ? -2 : 0;
@@ -48,7 +48,7 @@ const boy = (p, arg) => {
   p.line([[-4.2, -17.2], [0, -15.6], [4.2, -17.2]], C.coral, 1.8);
   p.oval(-4.6, -16.6, 1.7, 2.1, C.coral, soft); p.oval(4.6, -16.6, 1.7, 2.1, C.coral, soft);
 };
-defineArt('sam', [-11, -33, 22, 35], boy, 3);
+defineArt('me', [-11, -33, 22, 35], boy, 3);
 /** The same boy's drawing in somebody else's clothes. */
 export function boyAs(p, arg, cols) { const was = { ...C }; Object.assign(C, cols); try { boy(p, arg); } finally { Object.assign(C, was); } }
 
@@ -91,8 +91,8 @@ defineArt('crouton', [-14, -22, 28, 24], (p, arg) => {
   catHead(p, 0, -13, back ? 'back' : arg === 'blink' ? 'blink' : 'open');
 }, 3);
 
-/* ---------- Nell, Dot, Gerald ---------- */
-defineArt('nell', [-11, -29, 22, 31], (p, arg) => {
+/* ---------- His sister, Dot, Gerald ---------- */
+defineArt('sis', [-11, -29, 22, 31], (p, arg) => {
   if (/^(up|side|down)\d/.test(arg)) {
     const f = +arg.slice(-1), side = arg.startsWith('side'), s = f === 1 ? 2 : f === 3 ? -2 : 0, back = arg.startsWith('up');
     if (side) { p.rect(-1.6 - s, -4, 3.2, 3.6, mix(C.coral, INK, 0.2), soft); p.rect(-1.4 + s, -4, 3.2, 3.6, C.coral, soft); } else { p.rect(-3.4, -4, 2.8, 3.4 - Math.max(0, s) * 0.7, C.coral, soft); p.rect(0.6, -4, 2.8, 3.4 + Math.min(0, s) * 0.7, C.coral, soft); }
@@ -374,7 +374,7 @@ defineArt('photo', [-9, -12, 18, 16], (p, arg) => { // everyone, squinting. Look
   for (const [x, h, col] of [[-3.4, 5.4, '#5c8a6a'], [-0.6, 5, '#a884d6'], [2, 3.4, C.teal], [4.2, 2.4, C.yellow]]) { p.line([[x, 0], [x, -h + 1.4]], col, 1.8); p.dot(x, -h, 1, C.skin); }
   if (arg === 'thumb') p.oval(4.6, -8, 2.6, 2.2, '#e8a27c', { shade: 0.1, ew: 0.5 });
 });
-/** A person-shaped place nobody coloured in. arg 0..3 = how much of him Sam has noticed. */
+/** A person-shaped place nobody coloured in. arg 0..3 = how much of him has been noticed. */
 defineArt('blank', [-13, -52, 26, 54], (p, arg) => {
   const n = +arg || 0, o = { shade: 0, hatch: 0, base: 1, edge: null, wob: 0.5 }, col = '#f3ead8', t = { wob: 0.3, gap: 1.3 };
   p.shape([[-7, 0], [-8, -14], [-10, -30], [-7, -36], [7, -36], [10, -30], [8, -14], [7, 0]], col, o); p.oval(0, -41, 6, 6.6, col, o);
@@ -422,7 +422,7 @@ export const brows = (p, y, gap, mood) => { const t = { worry: -1.7, firm: 1.6, 
 export const lips = (p, y, mood) => p.line({ happy: [[-3.4, y - 1], [0, y + 1.8], [3.4, y - 1]], soft: [[-2.4, y - 0.4], [0, y + 0.8], [2.4, y - 0.4]], worry: [[-2.4, y + 0.6], [-0.8, y - 0.6], [0.8, y + 0.5], [2.4, y - 0.5]], sad: [[-2.6, y + 0.8], [0, y - 0.8], [2.6, y + 0.8]], firm: [[-2.6, y], [2.6, y - 0.3]] }[mood] || [[-2, y], [2, y + 0.2]], INK, 1);
 export const blush = (p, y, gap, on) => { if (on) for (const s of [-1, 1]) p.scribble(s * gap - 2.6, y, 5.2, 2.8, '#e8795f', { alpha: 0.55, gap: 1 }); };
 const sweat = (p, x, y) => p.shape([[x, y - 3], [x + 1.6, y + 0.4], [x, y + 1.8], [x - 1.6, y + 0.4]], '#9fd4ee', { ...look2, shade: 0, ew: 0.6 });
-/* What each feeling looks like behind Sam's face. Drawn three times, so it never sits still. */
+/* What each feeling looks like behind the hero's face. Drawn three times, so it never sits still. */
 defineArt('feeling', [-20, -20, 40, 40], (p, arg) => {
   const m = arg.split('-')[0], d = arg.endsWith('-deep'), M = MOOD[m], hi = M.color;
   p.c.fillStyle = mix(M.b, d ? INK : M.b, d ? 0.35 : 0); p.c.fillRect(-20, -20, 40, 40); p.scribble(-20, -20, 40, 40, mix(M.b, INK, 0.4), { gap: 2.4, w: 1.3, alpha: 0.5 });
@@ -442,13 +442,13 @@ defineArt('face-him', FACE, (p, m) => {
 }, 3);
 defineArt('face-steep', FACE, (p, m) => { p.line([[0, -46], [4, -54]], INK, 1.2); p.shape([[-19, 2], [-18, -30], [-9, -44], [9, -44], [18, -30], [19, 2]], '#ead9b8', look2); p.shape([[-18, 2], [-17.6, -12], [-6, -15], [7, -11], [17.6, -14], [18, 2]], '#a9713d', { ...look2, edge: null }); brows(p, -30, 6, m); eyes(p, -25, 6, m, 2); lips(p, -18, m === 'calm' ? 'soft' : m); blush(p, -22, 10, true); }, 3);
 defineArt('face-level', FACE, (p, m) => { p.rect(-26, -34, 52, 30, '#e6c23a', look2); p.rect(-14, -46, 28, 13, '#c9f0a0', look2); p.oval(m === 'worry' || m === 'sad' ? 6 : 0, -39.6, 5, 4, '#f4ffe2', { ...look2, shade: 0 }); p.line([[-6.4, -46], [-6.4, -33]], INK, 0.8); p.line([[6.4, -46], [6.4, -33]], INK, 0.8); brows(p, -28, 9, m === 'calm' ? 'firm' : m); eyes(p, -22, 9, m, 2.1); lips(p, -12.6, m === 'calm' ? 'firm' : m); }, 3);
-defineArt('face-sam', FACE, (p, m) => {
+defineArt('face-me', FACE, (p, m) => {
   p.shape([[-22, 2], [-19, -8], [-9, -13], [9, -13], [19, -8], [22, 2]], C.teal, look2); p.line([[-3, -10], [-3.6, -2]], C.white, 1); p.line([[3, -10], [3.6, -3]], C.white, 1);
   p.oval(0, -26, 13.4, 13.4, C.skin, look2); p.line([[-10, -12], [0, -8.6], [10, -12]], C.coral, 3.2); p.oval(-11, -12.6, 3.4, 4.4, C.coral, look2); p.oval(11, -12.6, 3.4, 4.4, C.coral, look2);
   p.shape([[-15, -21], [-16.5, -34], [-8, -45], [5, -46.5], [15, -38], [15.4, -21], [12.4, -30], [7, -34], [3, -29.5], [-1.5, -35], [-6, -30], [-11, -29]], C.hair, look2);
   brows(p, -28.6, 5.6, m); eyes(p, -24, 5.6, m); lips(p, -17.6, m); blush(p, -21.4, 9, m === 'soft' || m === 'happy'); if (m === 'worry') sweat(p, 14.6, -30);
 }, 3);
-defineArt('face-nell', FACE, (p, m) => {
+defineArt('face-sis', FACE, (p, m) => {
   p.shape([[-20, 2], [-17, -8], [0, -13], [17, -8], [20, 2]], C.yellow, look2); p.dot(0, -5, 1.1, C.brown);
   p.oval(0, -26, 18, 18.6, C.yellow, look2); p.oval(0, -24, 13, 13, C.skin, look2);
   p.shape([[-13.4, -18], [-13, -31], [-6, -37], [6, -37], [13, -31], [13.4, -18], [9, -28], [2, -31.5], [-5, -28]], C.brown, look2);

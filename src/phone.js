@@ -1,4 +1,4 @@
-// Sam's phone and sketchbook. Both are ordinary things that are saying more than he is.
+// The hero's phone and sketchbook. Both are ordinary things that are saying more than he is.
 import { game, setScene, transition } from './core.js';
 import { view, put, panel, canvas, Pencil, PAPER, INK, drawText, wrapText, clamp } from './gfx.js';
 import { say, choose, inked } from './ui.js';
@@ -11,23 +11,23 @@ import { cardFor } from './town.js';
 export const THREADS = {
   lads: { name: 'swim guys (muted)', stages: [
     ['u coming sat', 'dude', 'hes prob busy', { me: 'maybe' }, 'say if u need anything ok', 'yeah just say', 'anyway did u see the raccoon video'],
-    ['coach says no rush', 'he said it in his nice voice. was horrible', 'chris??', 'its weird without u doing the bad dives'],
+    ['coach says no rush', 'he said it in his nice voice. was horrible', '{m}??', 'its weird without u doing the bad dives'],
     ['we r all coming sunday btw', 'my mom is making me wear a tie', 'we WANT to come. it just came out like that', { me: 'ok' }, { draft: 'thanks. actually can you stand near me' }],
   ] },
   grown: { name: '4 numbers you don\'t know', stages: [
     ['So proud of how you are holding it all together!!', 'You\'re the one they\'ll lean on now, big guy.', 'Look after your sister!!', { draft: 'who\'s looking after' }],
     ['Be strong for everybody. xo', { draft: 'how' }],
-    ['You\'re being SO grown up about it.', { draft: 'I put my phone in the wash. This is Nell\'s old one' }],
+    ['You\'re being SO grown up about it.', { draft: 'I put my phone in the wash. This is {sis}\'s old one' }],
   ] },
   landline: { name: 'Landline', key: 'landline', stages: [
-    ['DEAR SAM. YOUR SUPPER IS ON THE STOVE UNDER A PLATE. REGARDS.', { me: 'k' }, 'DEAR SAM. RAIN AT FOUR. COAT IS ON THE HOOK. REGARDS.', { me: 'k' }, 'DEAR SAM. WHAT IS THE TELEVISION PASSWORD. REGARDS.', { me: 'its password' }, 'IT SAYS THAT IS WRONG. REGARDS.', { me: 'capital P' }, 'WE ARE IN. NICE WORK. REGARDS.'],
+    ['DEAR {ME}. YOUR SUPPER IS ON THE STOVE UNDER A PLATE. REGARDS.', { me: 'k' }, 'DEAR {ME}. RAIN AT FOUR. COAT IS ON THE HOOK. REGARDS.', { me: 'k' }, 'DEAR {ME}. WHAT IS THE TELEVISION PASSWORD. REGARDS.', { me: 'its password' }, 'IT SAYS THAT IS WRONG. REGARDS.', { me: 'capital P' }, 'WE ARE IN. NICE WORK. REGARDS.'],
   ] },
 };
 /** Friday's messages. */
 const FRIDAY = {
   lads: { name: 'swim guys (muted)', stages: [['marcus saw u in town!!', 'dont make it weird', 'im not', 'u said "saw him in town" like hes a deer', { me: 'im not a deer' }, 'HE LIVES'], ['who has a tie. asking for me', 'my dad has nine', 'can u tie a tie', 'no one can tie a tie. its a myth', { me: 'i can' }, 'WHAT', { draft: 'he taught me on the banister' }]] },
   grown: { name: '9 numbers you don\'t know', stages: [['Thinking of you Sunday!!', 'Will there be parking?', 'Let me know if you need ANYTHING. Anything at all.', { draft: 'can you come and do the dishes' }], ['Such a comfort to your mother.', 'Do you know if it\'s the big church or the small church?', { me: 'small one' }, 'xo']] },
-  landline: { name: 'Landline', key: 'landline', stages: [['DEAR SAM. PLEASE NOTE I HAVE LEARNED TO SEND A PICTURE. REGARDS.', '[a picture of a thumb]', { me: 'thats your thumb' }, 'CORRECT. REGARDS.', 'DEAR SAM. YOU LEFT YOUR LUNCH. I AM ON THE 11 BUS WITH IT. DO NOT WORRY. REGARDS.', { me: 'k' }]] },
+  landline: { name: 'Landline', key: 'landline', stages: [['DEAR {ME}. PLEASE NOTE I HAVE LEARNED TO SEND A PICTURE. REGARDS.', '[a picture of a thumb]', { me: 'thats your thumb' }, 'CORRECT. REGARDS.', 'DEAR {ME}. YOU LEFT YOUR LUNCH. I AM ON THE 11 BUS WITH IT. DO NOT WORRY. REGARDS.', { me: 'k' }]] },
 };
 const stage = () => { const f = game.state.flags; if (game.state.chapter === 2) return f.dusk ? 1 : 0; return f.met ? 2 : f.lamp || f.basket ? 1 : 0; };
 export async function openPhone() {

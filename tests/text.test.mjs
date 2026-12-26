@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fill, setNames, names, reply, DEFAULTS } from '../src/names.js';
 import { parse, plain, layout, schedule } from '../src/richtext.js';
 import { allLines } from '../src/enemies.js';
 const w = (s) => s.length * 5;
@@ -28,4 +29,9 @@ test('nobody spells it out, and only the end of the night says who he is', () =>
   const src = (f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), all = ['rooms', 'dreams', 'home', 'phone', 'enemies', 'battle', 'interlude', 'screens', 'plates', 'friday', 'wickett', 'friends', 'night2', 'arcade', 'toys', 'town', 'foes-friday', 'plates-friday'];
   for (const f of all) { assert.ok(!/\b(funeral|died|dead|death|grave|cemetery|passed away|grandad|granddad|grandfather)\b/i.test(src(f).replace(/dead television|stops dead/g, '')), f); if (f !== 'home') assert.ok(!/'[^'\n]*Grandpa[^'\n]*'/.test(src(f)), f); }
   assert.equal(src('home').match(/Grandpa/g).length, 2); // once in the good ending, once in the hidden one
+});
+test('names go in where they belong, whatever they are', () => {
+  setNames({ me: 'zoë', sis: "o'dette" }); assert.equal(fill('{me} {ME} {m} {M} {TAG} / {sis} {SIS} {S} {other}'), "Zoë ZOË zoë Z ZOË / O'Dette O'DETTE O {other}"); assert.equal(plain('_{me}._'), 'Zoë.');
+  assert.equal(parse('{me}!').chars.length, 4); setNames({ me: '<b>*_~1', sis: '' }); assert.deepEqual(names(), { me: 'B', sis: 'Nell' }); setNames(); assert.deepEqual(names(), DEFAULTS); assert.equal(fill('{TAG}'), 'SAM'); setNames({ me: 'Al' }); assert.equal(fill('{TAG}'), 'AL.'); setNames();
+  for (const n of ['Crouton', 'walt', 'Mom', '', 'Grandpa']) assert.ok(!reply('me', n).ok, n); assert.ok(!reply('sis', 'sam', 'Sam').ok); for (const n of ['Sam', 'June', 'Zoë', 'Gladys']) assert.ok(reply('me', n).ok, n);
 });

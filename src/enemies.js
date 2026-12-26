@@ -126,7 +126,7 @@ export const FOES = {
       { id: 'listen', label: 'Listen', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', calm: 21, text: by([['You stop trying to hear past the noise, and just hear it.', 'There\'s a weather report in there. A laugh track. _Someone laughing along, a little late._'], ['_"...and that\'s all we have time for,"_ it whispers. It has been whispering that for years.'], ['You nod along. It turns itself down one notch, to be polite.']])(n) }) },
       { id: 'tune', need: 'sea', label: 'Hum The Tune', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', hum: true, calm: n ? 20 : 30, ease: true, text: by([['You hum the dishes tune, as far as it goes.', 'The static hums it back. It stops in the same place you do. _Neither of you knows the end._'], ['You hum it again. This time it comes in on the second bar, very quietly, like somebody through a wall.']])(n) }) },
       { id: 'mend', need: 'mend', label: 'Fix The Antenna', sub: 'You: Focused', run: (b, n) => ({ me: 'focused', calm: n ? 18 : 30, text: by([['You hold the bent antenna straight and tape it, neatly, twice around.', '"He did that," says the static. "He always did it ^just like that.^"'], ['You press the tape down again with your thumb. It didn\'t need it. It likes it.']])(n) }) },
-      { id: 'call', label: 'Call Nell', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 21, text: by([['*"NELL!"* Your voice cracks in the middle. You leave it that way.', 'Behind the snow, something yellow turns around.'], ['"Nell, it\'s me! I brought the cat!"', 'From very far away: _"...you brought CROUTON?"_'], ['You call again. The static flinches and lets a little more of her through.']])(n) }) },
+      { id: 'call', label: 'Call {sis}', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 21, text: by([['*"{SIS}!"* Your voice cracks in the middle. You leave it that way.', 'Behind the snow, something yellow turns around.'], ['"{sis}, it\'s me! I brought the cat!"', 'From very far away: _"...you brought CROUTON?"_'], ['You call again. The static flinches and lets a little more of her through.']])(n) }) },
     ],
     cat: {
       bat: ['Crouton hooks a cable out of the back and is thrilled with it.', 'Half the picture drops out.'],
@@ -138,8 +138,8 @@ export const FOES = {
       await say('narrator', ['Before you can say anything, Crouton stands up.', 'He walks straight through the noise like it\'s tall grass.']);
       b.catX = { t: 0 }; while (b.catX.t < 1) await wait(0.03);
       await say('static', '*dont.* please. if you turn me off its just. _quiet._'); sfx('meow'); await say('crouton', ':soft:Mrow.');
-      await say('sam', [':soft:He says quiet isn\'t the same as ^alone.^', 'He\'s mostly right. He\'s a cat. He\'s quiet at people all day.']);
-      await say('static', ['...', '_will someone be here in the morning?_']); await say('sam', ':worry:...', ':soft:It\'s our street. We\'re always here in the morning.');
+      await say('me', [':soft:He says quiet isn\'t the same as ^alone.^', 'He\'s mostly right. He\'s a cat. He\'s quiet at people all day.']);
+      await say('static', ['...', '_will someone be here in the morning?_']); await say('me', ':worry:...', ':soft:It\'s our street. We\'re always here in the morning.');
       await say('narrator', 'Crouton sits down in front of the screen, tucks in his paws, and starts to purr.'); sfx('purr'); await wait(0.9);
       await say('narrator', 'Then he reaches out one gray paw, and very gently, presses the button.');
       sfx('off'); b.setFoeMood('mellow'); b.clearing = true; while (b.clear < 1) await wait(0.03); await wait(0.7);

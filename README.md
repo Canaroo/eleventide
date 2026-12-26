@@ -1,6 +1,6 @@
 # Eleventide
 
-A story RPG drawn in colored pencil, about a fifteen-year-old, a cat, a street that won't settle down, and the person who always left the light on. Two chapters so far: Thursday night (four endings) and all of Friday (three evenings to choose from). Plain HTML canvas and JavaScript modules: no build step, no dependencies.
+A story RPG drawn in colored pencil, about a fifteen-year-old you name yourself, a cat, a street that won't settle down, and the person who always left the light on. Two chapters so far: Thursday night (four endings) and all of Friday (three evenings to choose from). Plain HTML canvas and JavaScript modules: no build step, no dependencies.
 
 ## Run it
 
@@ -10,11 +10,13 @@ It's made for a phone and played entirely by touch, with no buttons on screen:
 
 - Drag anywhere to walk, or tap a spot to go there. Tap people and things to talk or look.
 - Marks over things: a gold star moves the story on, dots are unread, a question mark has more to say, and a gray check is finished.
-- Tap Crouton to pet him. Tap Sam for his bag, notes and settings.
-- In battle, tap the foe (ACT), Sam (ITEM), Crouton (CAT), the flashlight (FIGHT) or the paper heart (SPARE). Tap the picture to back out of the cards.
+- Tap Crouton to pet him. Tap yourself for the bag, notes and settings.
+- In battle, tap the foe (ACT), yourself (ITEM), Crouton (CAT), the flashlight (FIGHT) or the paper heart (SPARE). Tap the picture to back out of the cards.
 - While dodging, drag anywhere.
 - On the walk home people talk while you walk. Tap an answer, or let the moment pass.
 - When a drawing has no color, rub it in with a finger.
+
+You name the hero and his little sister when you start (Sam and Nell are filled in). Change them any time in Settings.
 
 For testing on a computer, a mouse works the same way, and so do the arrow keys with Z and X.
 
@@ -45,6 +47,7 @@ The town, its people and the plan for the weekend (spoilers) are in `docs/TOWN.m
 | Quiet paper pages | `src/interlude.js` |
 | How text appears: speed, pauses, wavering and trembling words | `src/richtext.js` (markup), `src/ui.js` (drawing) |
 | Touch input | `src/touch.js` |
+| Who the hero and his sister are called: `{me}` and `{sis}` in any line, taken names, the naming page | `src/names.js`, `src/naming.js` |
 | Drawings | `src/art.js`, `src/props.js` (the pencil itself is `src/gfx.js`) |
 | Music and sounds | `src/audio.js` |
 | Battle flow, Crouton's moves, items | `src/battle.js` |
@@ -54,7 +57,7 @@ After any change run `npm run stamp`, so installed copies pick up the new versio
 ## Test it
 
 - `npm test`: rules, plus a simulation of every dodge pattern that fails if one is unfair or harmless.
-- `npm run e2e`: a bot plays Thursday four times (once for each ending) and Friday three times (once with each friend), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june` or `theo` to run one part.
+- `npm run e2e`: a bot plays Thursday four times (once for each ending) and Friday three times (once with each friend), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june` or `theo` to run one part.
 
 ## Credits
 

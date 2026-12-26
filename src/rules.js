@@ -76,7 +76,7 @@ export class RollingMeter {
   get empty() { return this.shown <= 0; }
 }
 
-/** The small things somebody used to do. Each counts once Sam has really looked. */
+/** The small things somebody used to do. Each counts once you have really looked. */
 export const SMALL_THINGS = ['photo', 'rack', 'tv128', 'couch128', 'fridge212', 'mailbox44', 'shoes88'];
 const DEEDS = ['bowl', 'books', 'dot2', 'gerald2', 'sea', 'mend', 'gladysHome', 'envelope', 'landline'];
 export const SMALL_TOTAL = SMALL_THINGS.length + DEEDS.length;
@@ -103,8 +103,8 @@ export const coloured = (n) => (n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0);
 
 /* ---------- Endings ----------
    long:   you fought your way there
-   eleven: a second night, both memories, honest with Nell, and you opened the door that sticks
-   good:   you looked twice at things and told Nell the truth
+   eleven: a second night, both memories, honest with {sis}, and you opened the door that sticks
+   good:   you looked twice at things and told {sis} the truth
    empty:  you got everyone home, and never quite asked */
 export const ENDINGS = {
   empty: { name: 'The Other Kind', plate: 'end-empty', hint: 'Some things only show if you look at them twice.' },
@@ -124,7 +124,7 @@ export function doorNeeds(f, stats, plays) {
 }
 export const endingFor = (f, stats) => (f.eleven ? 'eleven' : harsh(stats) ? 'long' : honest(f) && noticed(f) >= 5 ? 'good' : 'empty');
 
-/** One of these can be carried in Sam's pocket. Each changes how a battle feels. */
+/** One of these can be carried in your pocket. Each changes how a battle feels. */
 export const KEEPSAKES = {
   mug: { label: 'Enamel Mug', sub: 'Cocoa heals 12 more' },
   tape: { label: 'Blue Tape', sub: 'HP rolls down slower' },

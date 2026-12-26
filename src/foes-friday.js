@@ -48,11 +48,11 @@ export const FRIDAY_FOES = {
       check('THE EXTENDED FORECAST. Seven days, six of them filled in.', 'He\'s Focused, on anything except the last box. Mellow gets under that.'),
       { id: 'window', label: 'Look Outside', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', calm: 26, ease: true, text: by([['You point past the map. There\'s no studio there, just weather.', '"Oh," he says. _"It does that by itself?"_'], ['You both watch a cloud. It doesn\'t need presenting.'], ['It\'s raining a little. Neither of you mentions it.']])(n) }) },
       { id: 'sunday', label: 'Ask About Sunday', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 21, foe: n ? 'mellow' : 'neutral', text: by([['"What\'s Sunday going to be like?"', 'He opens his mouth. For the first time in his life there\'s no music under him.'], ['"Nobody\'ll tell me either," you say.'], ['"Bring a jacket," he says finally. "That\'s all I\'ve got. Bring a jacket."']])(n) }) },
-      { id: 'fern', label: 'Read It To Him', sub: 'You: Focused', run: (b, n) => ({ me: 'focused', calm: 24, focus: 8, text: by([['Nell reads him the weather the way she reads it to her fern, slowly, so it won\'t be surprised.', 'He takes off his hat to listen. The hat was a cloud.'], ['"Sunday," Nell reads. "Some of everything."', 'He writes it down.'], ['"And then Monday," says Nell. "There\'s always a Monday, even when it\'s rude."']])(n) }) },
+      { id: 'fern', label: 'Read It To Him', sub: 'You: Focused', run: (b, n) => ({ me: 'focused', calm: 24, focus: 8, text: by([['{sis} reads him the weather the way she reads it to her fern, slowly, so it won\'t be surprised.', 'He takes off his hat to listen. The hat was a cloud.'], ['"Sunday," {sis} reads. "Some of everything."', 'He writes it down.'], ['"And then Monday," says {sis}. "There\'s always a Monday, even when it\'s rude."']])(n) }) },
     ],
-    cat: { bat: ['Crouton bats a paper lightning bolt off its string and eats a corner of it.', 'Visibility improves.'], knock: ['Crouton walks through the map. There is now a cat-shaped hole over the lake.', 'He\'s lost his place.'], combo: ['Nell holds the umbrella. You hold Nell. Crouton holds still, which is his part.', 'It stops raining in about a four-foot circle.'] },
-    spare: ['He peels the blank card off SUNDAY and hands it to Nell. "You do it," he says. "You\'ll be nicer."', 'She draws a small yellow umbrella and sticks it up.'],
-    notYet: 'He isn\'t ready to go off script.', beaten: ['The cardboard folds. The map falls on top of it.', 'Nell picks up the card that says SUNDAY. _She doesn\'t say anything._'],
+    cat: { bat: ['Crouton bats a paper lightning bolt off its string and eats a corner of it.', 'Visibility improves.'], knock: ['Crouton walks through the map. There is now a cat-shaped hole over the lake.', 'He\'s lost his place.'], combo: ['{sis} holds the umbrella. You hold {sis}. Crouton holds still, which is his part.', 'It stops raining in about a four-foot circle.'] },
+    spare: ['He peels the blank card off SUNDAY and hands it to {sis}. "You do it," he says. "You\'ll be nicer."', 'She draws a small yellow umbrella and sticks it up.'],
+    notYet: 'He isn\'t ready to go off script.', beaten: ['The cardboard folds. The map falls on top of it.', '{sis} picks up the card that says SUNDAY. _She doesn\'t say anything._'],
   },
   clock: {
     name: 'The Punch Clock', art: 'foe-clock', fit: 0.9, level: 4, xp: 20, hp: 116, mood: 'focused', music: 'battle',
@@ -98,8 +98,8 @@ export const FRIDAY_FOES = {
     async finale(b, { say, wait, sfx }) {
       await say('narrator', ['You stop running. You stand at the bus stop, like a person waiting for a bus.', 'Crouton sits down next to you, like a cat waiting for a bus.']); sfx('door'); await wait(0.6);
       await say('driver', ['*IF I OPEN THE DOORS...*', '_...then that\'s the last time i open the doors._']);
-      await say('sam', [':soft:Yeah.', ':sad:But everybody in there wants to go home.']); await wait(0.7);
-      await say('driver', '...', '_would you ride it with me? just to the end._'); await say('sam', ':soft:Yeah. Okay.');
+      await say('me', [':soft:Yeah.', ':sad:But everybody in there wants to go home.']); await wait(0.7);
+      await say('driver', '...', '_would you ride it with me? just to the end._'); await say('me', ':soft:Yeah. Okay.');
       sfx('off'); b.setFoeMood('mellow'); b.clearing = true; while (b.clear < 1) await wait(0.03);
       await say('narrator', 'The doors fold open. It kneels down at the curb with a long, long sigh, the way buses do for old people and for you.');
     },

@@ -1,6 +1,6 @@
 // Title, pause menu, settings, help and the chapter-complete screen.
 import { game, setScene, transition, applySettings, save } from './core.js';
-import { view, put, panel, drawText, wrapText, canvas, Pencil, mix, INK, PAPER, clamp } from './gfx.js';
+import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, INK, PAPER, clamp } from './gfx.js';
 import { say, choose, setTextBox, wait, worldBox, inked } from './ui.js';
 import { showPad, currentList } from './touch.js';
 import { play, sfx, setHum } from './audio.js';
@@ -10,16 +10,17 @@ import { plate } from './plates.js';
 import { formatTime, maxHpFor, noticed, coloured, carry, cards, fridayFor, FRIDAYS, CARDS, SMALL_TOTAL, ENDINGS, KEEPSAKES } from './rules.js';
 import { ITEMS } from './battle.js';
 import { World } from './world.js';
+import { nameThem } from './naming.js';
 
 /** Where Friday's save says you are. */
 const PLACES = { fhome: 'Home, Friday', fside: 'Alder Street', main: 'Main Street', diner: 'Bev\'s Diner', cleaners: 'Crisp & Clean', hardware: 'Pruitt\'s', arcade: 'The Filament', lake: 'The Lakefront', channel: 'Channel Eleven', past: 'Another Friday', pastlake: 'The Works', dream: 'Main Street, Asleep', 'with-marcus': 'The Pool', 'with-june': 'The Lake Path', 'with-theo': 'The Alley' };
 const COL = ['#ffd66e', '#8fd0f0', '#9fdc9c', '#ff9a7e', '#c9c5da', '#b9b2d6'];
 
 const HELP = [
-  'Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look. Tap Sam for his bag, and Crouton for reasons of your own.',
+  'Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look. Tap {me} for his bag, and Crouton for reasons of your own.',
   'A gold star moves the story on. Dots mean something you haven\'t looked at. A question mark means there\'s more to it, so look again. A gray check means you\'ve heard everything it has to say.',
   'In a battle, tap the foe to ACT until it\'s calm, then tap the paper heart to SPARE it. The flashlight is there if you must FIGHT, but the street remembers.',
-  'Tap Crouton for his moves and Sam for the bag. Changed your mind? Tap the picture above the cards.',
+  'Tap Crouton for his moves and {me} for the bag. Changed your mind? Tap the picture above the cards.',
   'Moods: Focused beats Rattled, Rattled beats Mellow, Mellow beats Focused. Acts and items change yours. Feel the same thing twice and it deepens: stronger, but it costs you.',
   'When you\'re hit, HP rolls down like an old meter. You\'re only out if it reaches zero, so heal fast, or let Crouton purr.',
   'While dodging, drag anywhere and the heart follows your thumb. Skimming close to things earns Focus, which powers Crouton\'s moves.',
@@ -37,13 +38,14 @@ export async function settingsMenu() {
       { id: 'cozy', label: `Cozy mode: ${on(s.cozy)}`, sub: 'Slower bullets, softer hits', color: COL[2] },
       { id: 'autoWin', label: `Skip weak foes: ${on(s.autoWin)}`, sub: 'They wander off on contact', color: COL[0] },
       { id: 'music', label: `Music: ${on(s.music)}`, color: COL[1] }, { id: 'sfx', label: `Sounds: ${on(s.sfx)}`, color: COL[1] },
-      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'done', label: 'Done', color: COL[5] },
+      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
     ], { cols: 2, cancel: true, start: at });
-    if (!id || id === 'done') return;
+    if (!id || id === 'done') return false;
+    if (id === 'names') { await nameThem(); if (game.scene instanceof Title) return true; continue; } // coming back to the title opens its own menu
     at = id; s[id] = !s[id]; applySettings();
   }
 }
-/** Sam's bag: food, notes, settings. The game saves itself. */
+/** Your bag: food, notes, settings. The game saves itself. */
 export async function openMenu(world) {
   const s = game.state, two = s.chapter === 2;
   for (;;) {
@@ -90,6 +92,9 @@ class Backdrop {
   glow(c, x, y, r) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#ffcf7a99'); g.addColorStop(1, '#ffcf7a00'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
 }
 
+/** Into the game, by way of the naming page if nobody has been named yet. */
+const begin = () => (game.settings.names ? transition(() => setScene(new World())) : nameThem(() => setScene(new World())));
+
 export class Title extends Backdrop {
   enter() { this.t = 0; play('home'); setHum(game.settings.shade || 0); setTextBox(worldBox); this.menu(); }
   async menu() {
@@ -105,7 +110,7 @@ export class Title extends Backdrop {
       const id = await choose(items, { cols: 2 });
       if (id === null) continue; // the install card has just become available
       if (id === 'install') { const p = game.installPrompt; game.installPrompt = null; p.prompt(); await p.userChoice; continue; }
-      if (id === 'settings') { await settingsMenu(); continue; }
+      if (id === 'settings') { if (await settingsMenu()) return; continue; }
       if (id === 'ends') { await endingsMenu(); continue; }
       if (id === 'help') {
         await say('narrator', HELP);
@@ -116,9 +121,7 @@ export class Title extends Backdrop {
       if (id === 'friday') { if (can || !ready) { const ok = await choose([{ id: 'yes', label: 'Start Friday', sub: can ? 'Replaces your save' : 'Thursday comes first, really', color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: ready ? 'Begin Friday?' : 'You haven\'t finished Thursday.' }); if (ok !== 'yes') continue; } await startFriday(s?.flags.done && s.chapter !== 2 ? carry(s) : e.night || {}); return; }
       if (id === 'new' && can) { const ok = await choose([{ id: 'yes', label: 'Start again', sub: 'Replaces your save', color: COL[3] }, { id: 'no', label: 'Keep my save', sub: 'Never mind', color: COL[2] }], { cols: 2, cancel: true, title: 'Begin a new night?' }); if (ok !== 'yes') continue; }
       if (id === 'new') { clearState(); game.state = newState(); } else game.state = s;
-      applySettings();
-      await transition(() => setScene(new World()));
-      return;
+      applySettings(); await begin(); return;
     }
   }
   update(dt) { this.t += dt; const l = currentList(); if (!!game.installPrompt !== this.hadPrompt && l?.items[0] && ['go', 'new'].includes(l.items[0].id)) { this.hadPrompt = !!game.installPrompt; l.done(null); } }
@@ -126,15 +129,15 @@ export class Title extends Backdrop {
     const W = view.W, H = this.horizon, y = H * 0.9, t = this.t, seen = game.settings.seen, slip = seen && t % 11 > 7 && t % 11 < 7.45; this.backdrop(c);
     if (seen) put(c, 'blank', W * 0.93, y - 12, { arg: String(game.settings.shade || 0), alpha: clamp((t - 5) / 6, 0, 0.6) }); // still there after the story ends
     this.glow(c, W * 0.24, y - 50, 74); put(c, 'streetlamp', W * 0.24, y - 4, { arg: seen ? 'nap' : 'face' });
-    put(c, 'sam', W * 0.52, y + 8, { arg: 'down0', sx: 1.9, sy: 1.9, q: 1.9 });
+    put(c, 'me', W * 0.52, y + 8, { arg: 'down0', sx: 1.9, sy: 1.9, q: 1.9 });
     put(c, 'crouton', W * 0.76, y + 10, { arg: (t % 4) < 0.2 ? 'blink' : 'sit', sx: 1.9, sy: 1.9, q: 1.9 });
     const b = view.still ? 0 : Math.sin(t * 1.4) * 1.2;
-    inked(c, 'Eleventide', W / 2, view.st + 16 + b, 43, '#f8f1e2'); inked(c, slip ? 'it is always eleven' : 'a night with Sam & Crouton', W / 2, view.st + 64 + b, 14, '#ffd66e');
+    inked(c, 'Eleventide', W / 2, view.st + 16 + b, 43, '#f8f1e2'); const sub = slip ? 'it is always eleven' : 'a night with {me} & Crouton'; inked(c, sub, W / 2, view.st + 64 + b, Math.min(14, 14 * (W - 12) / textWidth(c, sub, 14)), '#ffd66e');
   }
 }
 
 /** Friday picks up wherever Thursday left the house. */
-async function startFriday(was) { clearState(); game.state = fridayState(was); applySettings(); await transition(() => setScene(new World())); }
+async function startFriday(was) { clearState(); game.state = fridayState(was); applySettings(); await begin(); }
 
 async function endingsMenu() {
   const e = game.settings.echo;
@@ -160,7 +163,7 @@ class Ending extends Backdrop {
     const W = view.W, H = this.horizon, top = view.st, s = game.state.stats, t = this.t, y = H * 0.97; this.backdrop(c, 1);
     this.glow(c, W * 0.12, y - 52, 70); put(c, 'streetlamp', W * 0.12, y - 6, { arg: s.fight ? '' : 'nap' });
     const step = view.still ? 0 : Math.floor(t * 4) % 4, sway = clamp(t / 6, 0, 1) * 10;
-    put(c, 'nell', W * 0.42 + sway, y + 4, { sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'sam', W * 0.6 + sway, y + 5, { arg: 'side' + step, sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'crouton', W * 0.79 + sway, y + 6, { arg: 'side' + step, sx: 1.5, sy: 1.5, q: 1.5 });
+    put(c, 'sis', W * 0.42 + sway, y + 4, { sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'me', W * 0.6 + sway, y + 5, { arg: 'side' + step, sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'crouton', W * 0.79 + sway, y + 6, { arg: 'side' + step, sx: 1.5, sy: 1.5, q: 1.5 });
     inked(c, this.end.name, W / 2, top + 8, 25, '#ffd66e');
     if (this.id === 'eleven') put(c, 'grandpa', W * 0.24, y + 4, { arg: 'face', alpha: clamp((t - 3) / 3, 0, 1), sx: 1.4, sy: 1.4, q: 1.4 }); else if (t > 9) put(c, 'blank', W * 0.25, y + 4, { arg: String(game.settings.shade || 0), alpha: clamp((t - 9) / 5, 0, 0.6), sx: 1.4, sy: 1.4, q: 1.4 });
     const pw = Math.min(168, W - 14), x = (W - pw) / 2; panel(c, x, top + 42, pw, 128, '#d9a21f', PAPER, true);
@@ -184,7 +187,7 @@ class FridayEnd extends Backdrop {
   update(dt) { this.t += dt; }
   draw(c) {
     const W = view.W, H = this.horizon, top = view.st, s = game.state, f = s.flags, t = this.t, y = H * 0.97; this.backdrop(c, 1); this.glow(c, W * 0.12, y - 52, 70); put(c, 'streetlamp', W * 0.12, y - 6, { arg: 'nap' });
-    put(c, 'folk', W * 0.36, y + 4, { arg: `${f.with || 'theo'}:down0`, sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'sam', W * 0.58, y + 5, { arg: 'down0', sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'crouton', W * 0.78, y + 6, { arg: t % 4 < 0.2 ? 'blink' : 'sit', sx: 1.5, sy: 1.5, q: 1.5 });
+    put(c, 'folk', W * 0.36, y + 4, { arg: `${f.with || 'theo'}:down0`, sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'me', W * 0.58, y + 5, { arg: 'down0', sx: 1.5, sy: 1.5, q: 1.5 }); put(c, 'crouton', W * 0.78, y + 6, { arg: t % 4 < 0.2 ? 'blink' : 'sit', sx: 1.5, sy: 1.5, q: 1.5 });
     inked(c, FRIDAYS[f.friday || 'some'].name, W / 2, top + 10, 21, '#ffd66e'); const pw = Math.min(172, W - 14), x = (W - pw) / 2; const hint = wrapText(c, FRIDAYS[f.friday || 'some'].hint, pw - 20, 10); panel(c, x, top + 42, pw, 108 + hint.length * 11, '#d9a21f', PAPER, true);
     const rows = [['Cards written', `${cards(f)} of ${CARDS.length}`], ['Evening', WITH[f.with] || '-'], ['Mercy', s.stats.mercy], ['Fights won by force', s.stats.fight], ['Time', formatTime(s.stats.time)], ['Tomorrow', 'Saturday']];
     rows.forEach(([a, b], i) => { if (t < 0.5 + i * 0.28) return; drawText(c, a, x + 12, top + 50 + i * 16.4, INK, 12); drawText(c, String(b), x + pw - 12, top + 50 + i * 16.4, i === 5 ? '#c9483f' : '#2f6f8f', i === 1 ? 10.5 : 12, 'right'); });

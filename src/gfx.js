@@ -1,4 +1,5 @@
 // The coloured-pencil renderer: hatched fills, wobbly outlines and paper grain, cached as sprites.
+import { fill } from './names.js';
 export const INK = '#1a1824';
 export const PAPER = '#f3ead8';
 export const FONT = '"Patrick Hand", "Chalkboard SE", "Comic Sans MS", cursive';
@@ -189,13 +190,13 @@ export function put(c, name, x, y, { arg = '', flip = false, rot = 0, sx = 1, sy
 export function setFont(c, size = 11.5) { c.font = `${size}px ${FONT}`; }
 export function drawText(c, s, x, y, color = INK, size = 11.5, align = 'left') {
   setFont(c, size); c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = color;
-  c.fillText(s, x, y + size * 0.8);
+  c.fillText(fill(s), x, y + size * 0.8);
 }
-export function textWidth(c, s, size = 11.5) { setFont(c, size); return c.measureText(s).width; }
+export function textWidth(c, s, size = 11.5) { setFont(c, size); return c.measureText(fill(s)).width; }
 export function wrapText(c, s, maxW, size = 11.5) {
   setFont(c, size);
   const out = [];
-  for (const para of String(s).split('\n')) {
+  for (const para of fill(String(s)).split('\n')) {
     let row = '';
     for (const word of para.split(' ')) {
       const next = row ? row + ' ' + word : word;

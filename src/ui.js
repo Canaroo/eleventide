@@ -2,11 +2,12 @@
 import { view, panel, mix, put, drawText, wrapText, textWidth, INK, PAPER } from './gfx.js';
 import { showPad, padMode, currentList, showFocus } from './touch.js';
 import { voice, sfx } from './audio.js';
+import { fill } from './names.js';
 import { parse, plain, layout, schedule } from './richtext.js';
 
 export const ABORT = Symbol('abort');
 const WHO = {
-  narrator: ['', '#8f86b8'], sam: ['Sam', '#2fa79c'], crouton: ['Crouton', '#8b8a9c'], nell: ['Nell', '#d9a21f'],
+  narrator: ['', '#8f86b8'], me: ['{me}', '#2fa79c'], crouton: ['Crouton', '#8b8a9c'], sis: ['{sis}', '#d9a21f'],
   dot: ['Mrs. Dot', '#a884d6'], gerald: ['Gerald', '#4f78c4'], lamp: ['Streetlamp', '#d99a2b'], basket: ['Laundry Basket', '#c98746'],
   sock: ['Stray Sock', '#ee8fa6'], static: ['The Midnight Static', '#7a5b8e'], wall: ['Through the wall', '#77727e'],
   him: ['', '#8a6a4a'], steep: ['Steep', '#b5793f'], level: ['Level', '#c9a21f'],
@@ -16,8 +17,8 @@ export function addVoice(id, name, col, tempo = 34, face = true) { WHO[id] = [na
 export const voiceColor = (id) => (WHO[id] || WHO.narrator)[1];
 const PAGE = 3, SIZE = 12.5, LH = 13.2;
 // How fast each voice talks, in letters per second.
-const TEMPO = { narrator: 40, sam: 38, crouton: 34, nell: 30, dot: 32, gerald: 46, lamp: 52, basket: 30, sock: 50, static: 44, page: 17, wall: 21, him: 24, steep: 27, level: 42 };
-const PORTRAITS = new Set(['sam', 'crouton', 'nell', 'dot', 'gerald', 'him', 'steep', 'level']);
+const TEMPO = { narrator: 40, me: 38, crouton: 34, sis: 30, dot: 32, gerald: 46, lamp: 52, basket: 30, sock: 50, static: 44, page: 17, wall: 21, him: 24, steep: 27, level: 42 };
+const PORTRAITS = new Set(['me', 'crouton', 'sis', 'dot', 'gerald', 'him', 'steep', 'level']);
 let talk = null, waits = [], pending = new Set();
 
 function defer() {
@@ -46,7 +47,7 @@ export async function say(who, ...lines) {
   for (const text of lines.flat()) {
     const b = boxFn(), page = who === 'page', size = page ? 15 : SIZE, { mood, chars } = parse(text);
     const rows = layout(chars, page ? view.W - 36 : b.w - 20, (s) => textWidth(measure, s, size));
-    document.getElementById('live').textContent = (WHO[who]?.[0] ? WHO[who][0] + ': ' : '') + plain(text);
+    document.getElementById('live').textContent = (WHO[who]?.[0] ? fill(WHO[who][0]) + ': ' : '') + plain(text);
     for (let i = 0; i < rows.length; i += PAGE) {
       const [p, o] = defer(), part = rows.slice(i, i + PAGE), same = talk?.who === who;
       talk = { who, mood: mood || 'calm', rows: part, end: schedule(part, TEMPO[who] || 40), t: 0, heard: 0, size, slide: same ? 1 : 0, squash: same && talk.mood !== mood ? 1 : 0, o };
@@ -111,14 +112,14 @@ export function drawUi(c, dt) {
   const face = PORTRAITS.has(talk.who), P = 54;
   c.save(); c.globalAlpha = s; c.translate(0, (1 - s) * 7);
   if (face) { // a taped-in portrait that bobs while they talk
-    const bob = ready || view.still ? 0 : Math.abs(Math.sin(blink * 9)) * 1.1, left = talk.who === 'sam' || talk.who === 'crouton', x = left ? b.x + 2 : b.x + b.w - P - 2, y = b.y - P + 5;
+    const bob = ready || view.still ? 0 : Math.abs(Math.sin(blink * 9)) * 1.1, left = talk.who === 'me' || talk.who === 'crouton', x = left ? b.x + 2 : b.x + b.w - P - 2, y = b.y - P + 5;
     panel(c, x, y, P, P, col, mix(col, PAPER, 0.7));
     c.save(); c.beginPath(); c.rect(x + 3, y + 3, P - 6, P - 6); c.clip();
     put(c, 'face-' + talk.who, x + P / 2, y + P - 3 - bob, { arg: talk.mood, sy: 1 - talk.squash * 0.08, sx: 1 + talk.squash * 0.05 }); c.restore();
   }
   panel(c, b.x, b.y, b.w, b.h, col, PAPER, true);
   if (name) {
-    const left = !face || talk.who === 'sam' || talk.who === 'crouton', w = textWidth(c, name, 11.5) + 14, x = left ? b.x + (face ? P + 5 : 6) : b.x + b.w - P - 5 - w;
+    const left = !face || talk.who === 'me' || talk.who === 'crouton', w = textWidth(c, name, 11.5) + 14, x = left ? b.x + (face ? P + 5 : 6) : b.x + b.w - P - 5 - w;
     panel(c, x, b.y - 12, w, 17, col, '#fffaf0'); drawText(c, name, x + 7, b.y - 9.6, INK, 11.5);
   }
   talk.rows.forEach((r, i) => drawRow(c, r, b.x + 10, b.y + 7.5 + i * LH, talk.size, col));
@@ -168,5 +169,5 @@ export function drawCards(c, dt) {
 }
 /** Lettering with a dark edge, readable over anything. */
 export function inked(c, s, x, y, size, col, align = 'center') {
-  drawText(c, s, x, y, INK, size, align); c.strokeStyle = INK; c.lineWidth = Math.max(2.4, size * 0.24); c.lineJoin = 'round'; c.strokeText(s, x, y + size * 0.8); drawText(c, s, x, y, col, size, align);
+  drawText(c, s, x, y, INK, size, align); c.strokeStyle = INK; c.lineWidth = Math.max(2.4, size * 0.24); c.lineJoin = 'round'; c.strokeText(fill(s), x, y + size * 0.8); drawText(c, s, x, y, col, size, align);
 }

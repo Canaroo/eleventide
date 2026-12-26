@@ -20,7 +20,8 @@ const base = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch();
 const check = (ok, msg) => { if (!ok) throw new Error(msg); };
 
-async function open(device, { save, settings, query = '?debug' } = {}) {
+async function open(device, { save, settings, query = '?debug', named = true } = {}) {
+  if (named) settings = { names: { me: 'Sam', sis: 'Nell' }, ...settings };
   const ctx = await browser.newContext(device), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.stack)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (save) await page.addInitScript((s) => { if (!localStorage.getItem('quiet-hours.save')) localStorage.setItem('quiet-hours.save', JSON.stringify(s)); }, save);
@@ -92,6 +93,7 @@ function bot(plan) {
         else { if (H.item('tune')) note('tune'); const best = { rattled: ['shade', 'heat', 'mend', 'breathe', 'fold'], mellow: ['joke', 'call', 'wobble', 'pet'], focused: ['tune', 'listen', 'wait', 'sit', 'hum', 'pet'] }[s.foeMood] || ['fold']; const word = { rattled: 'Focused', mellow: 'Rattled', focused: 'Mellow' }[s.foeMood], fits = l.items.filter((i) => i.id !== 'check' && i.sub?.includes(word)), rest = l.items.filter((i) => i.id !== 'check').sort((p, q) => (s.used[p.id] || 0) - (s.used[q.id] || 0)); if (friday) { H.first([...fits.filter((i) => (s.used[i.id] || 0) < 3), ...rest].map((i) => i.id)); return; } const it = best.filter((b) => (s.used[b] || 0) < 3); H.first([...it, ...best, l.items[1].id]); }
         return;
       }
+      if (room === 'street' && H.item('on') && plan !== 'quick' && !f.mend) { H.pick(l.items.find((i) => i.id !== 'on').id); return; } // it isn't time for the corner yet
       const c = l.items.find((i) => picks[i.id]); if (plan === 'quick' && H.item('off')) { H.pick('off'); return; }
       if (c) { note(c.id); H.pick(c.id); } else H.tap(view.W / 2, view.st + 100); return;
     }
@@ -204,7 +206,7 @@ async function trap() {
     }
     // Every room opens and draws from every spot you can arrive at, before and after things happen in it
     const { ROOMS } = await import('./src/rooms.js'), all = { dot: 1, lamp: 'mercy', basket: 'mercy', gerald: 1, kettle: 'mercy', chair: 'mercy', sea: 1, mend: 1, gladys: 1, gladysHome: 1, letter: 1, badge: 1, met: 1, envelope: 'kept', night: 1, open: 3 };
-    for (const fl of [{}, all, { ...all, lamp: 'fight', basket: 'fight', kettle: 'fight', chair: 'fight', shadows: 1, porch: 'on', blank: 'named', nellDown: 1, tvOff: 1, eleven: 1 }]) { for (const k in f) delete f[k]; Object.assign(f, { keys: true, cat: true, intro: true, prologue: true, socks: [], was: { lamp: fl.lamp, basket: fl.basket, noticed: 5 }, card: {} }, fl); for (const [id, r] of Object.entries(ROOMS)) for (const sp of Object.keys(r.spawns)) { s.load(id, sp); s.busy = true; s.update(0.02); s.draw(document.createElement('canvas').getContext('2d')); n++; if (s.blocked(s.p.x, s.p.y)) bad.push([id, sp, 'spawn is blocked']); } }
+    for (const fl of [{}, all, { ...all, lamp: 'fight', basket: 'fight', kettle: 'fight', chair: 'fight', shadows: 1, porch: 'on', blank: 'named', sisDown: 1, tvOff: 1, eleven: 1 }]) { for (const k in f) delete f[k]; Object.assign(f, { keys: true, cat: true, intro: true, prologue: true, socks: [], was: { lamp: fl.lamp, basket: fl.basket, noticed: 5 }, card: {} }, fl); for (const [id, r] of Object.entries(ROOMS)) for (const sp of Object.keys(r.spawns)) { s.load(id, sp); s.busy = true; s.update(0.02); s.draw(document.createElement('canvas').getContext('2d')); n++; if (s.blocked(s.p.x, s.p.y)) bad.push([id, sp, 'spawn is blocked']); } }
     return { n, bad };
   });
   check(!more.bad.length, `trap: dreams: ${JSON.stringify(more.bad.slice(0, 6))}`);
@@ -269,7 +271,7 @@ async function ui() {
     // Tap Mrs. Dot: walk over and talk
     await pg.waitForTimeout(350); const dot = await state('({ x: 72 - s.cam.x, y: 620 - s.cam.y })'); await tap(dot.x, dot.y); await pg.waitForFunction(() => __qh.talking(), null, { timeout: 6000 }); await pg.waitForTimeout(500); await g.shot(`ui-${name}-3talk`);
     for (let i = 0; i < 60 && await go(() => __qh.game.scene.busy); i++) { if (await go(() => __qh.talking())) await tap(95, 240); await pg.waitForTimeout(60); }
-    // Tap Sam: his bag opens
+    // Tap yourself: his bag opens
     const me = await state('({ x: s.p.x - s.cam.x, y: s.p.y - 16 - s.cam.y })'); await tap(me.x, me.y); await pg.waitForFunction(() => window.__h.item('help')); await fits('bag'); await g.shot(`ui-${name}-4bag`); await pick('settings'); await pg.waitForFunction(() => window.__h.item('cozy')); await fits('settings'); await pick('done'); await pg.waitForFunction(() => window.__h.item('help')); await pg.waitForTimeout(280); await tap(95, 90); await pg.waitForFunction(() => __qh.padMode() === 'world');
     // Into the lamp
     await go(() => { Object.assign(__qh.game.scene.p, { x: 128, y: 575 }); __qh.game.scene.goTo(128, 545); }); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'Battle', null, { timeout: 9000 });
@@ -324,13 +326,34 @@ async function marks() {
   check(seen.join() === 'new,more,done', `marks: photo went ${seen}`);
   const stars = await pg.evaluate((F) => { const s = __qh.game.scene, f = __qh.game.state.flags, out = {}, at = (name, room, fl) => { for (const k in f) delete f[k]; Object.assign(f, { socks: [] }, fl); __qh.game.settings.echo.plays = name === 'door' ? 1 : 0; s.load(room); s.busy = true; out[name] = s.ents.filter((e) => s.markOf(e) === 'star').map((e) => e.art).join(); };
     const a = { ...F, tide: 1, dot: 1 }, b = { ...a, lamp: 'mercy', basket: 'mercy' }, d = { ...b, sea: 1, mend: 1 };
-    at('start', 'home', {}); at('keys', 'home', F); at('street', 'street', { ...F, tide: 1 }); at('lamp', 'street', a); at('doors', 'street', b); at('boss', 'street', d); at('kettle', 'sea', b); at('stove', 'sea', { ...b, kettle: 'mercy', gladys: 1 }); at('chair', 'shed', b); at('bench', 'shed', { ...b, chair: 'fight' }); at('nell', 'corner', { ...d, boss: 'mercy' }); at('night', 'night', { ...d, night: 1 }); at('door', 'night', { ...d, night: 1, open: 3 }); at('back', 'back', { ...d, night: 1 }); return out; }, F);
-  const want = { start: 'table', keys: 'door', street: 'dot,streetlamp,basket,door-odd,door-odd,foe-static', lamp: 'streetlamp,basket,door-odd,door-odd,foe-static', doors: 'door-odd,door-odd,foe-static', boss: 'foe-static', kettle: 'flamingo,foe-kettle,stove', stove: 'stove', chair: 'foe-chair,workbench', bench: 'workbench', nell: 'nell', night: 'tv', door: 'backdoor', back: 'armchair' };
+    at('start', 'home', {}); at('keys', 'home', F); at('street', 'street', { ...F, tide: 1 }); at('lamp', 'street', a); at('doors', 'street', b); at('boss', 'street', d); at('kettle', 'sea', b); at('stove', 'sea', { ...b, kettle: 'mercy', gladys: 1 }); at('chair', 'shed', b); at('bench', 'shed', { ...b, chair: 'fight' }); at('sis', 'corner', { ...d, boss: 'mercy' }); at('night', 'night', { ...d, night: 1 }); at('door', 'night', { ...d, night: 1, open: 3 }); at('back', 'back', { ...d, night: 1 }); return out; }, F);
+  const want = { start: 'table', keys: 'door', street: 'dot,streetlamp,basket,door-odd,door-odd,foe-static', lamp: 'streetlamp,basket,door-odd,door-odd,foe-static', doors: 'door-odd,door-odd,foe-static', boss: 'foe-static', kettle: 'flamingo,foe-kettle,stove', stove: 'stove', chair: 'foe-chair,workbench', bench: 'workbench', sis: 'sis', night: 'tv', door: 'backdoor', back: 'armchair' };
   for (const k in want) check(stars[k] === want[k], `marks: ${k} stars ${stars[k]}, wanted ${want[k]}`);
   check(!g.errors.length, `marks: ${g.errors[0]}`); await g.ctx.close(); return `photo ${seen.join(' > ')}, a star at all ${Object.keys(want).length} stages`;
 }
-const parts = { marks, mercy: () => playthrough('mercy'), fight: () => playthrough('fight'), quick: () => playthrough('quick'), second: () => playthrough('second'), marcus: () => friday('marcus'), june: () => friday('june'), theo: () => friday('theo'), ui, offline, trap, reach, pages, music, ...(process.env.JUMP ? { jump } : {}) };
+/** The naming page: tapping, typing, names that are taken, names that are long, and an old save that never had any. */
+async function naming() {
+  const save = { v: 1, room: 'street', spawn: 'home', pos: { x: 128, y: 660, dir: 'up' }, flags: { keys: true, cat: true, intro: true, prologue: true } }, out = [];
+  await Promise.all([['iphone', notch, 1], ['se', devices['iPhone SE'], 1], ['side', devices['iPhone 13 landscape'], 0], ['tablet', devices['iPad Mini'], 0]].map(async ([name, dev, old]) => {
+    const g = await open(dev, { named: false, ...(old ? { save } : {}) }), pg = g.page; await pg.evaluate(helpers); await pg.waitForTimeout(300);
+    const at = (f, a) => pg.evaluate(f, a), on = (who) => pg.waitForFunction((who) => __qh.game.scene.who === who && !__qh.game.trans && !__qh.game.scene.busy && __qh.currentList(), who), pick = async (id) => { await pg.waitForFunction((id) => window.__h.item(id), id); await pg.waitForTimeout(220); check(await at((id) => window.__h.pick(id), id), `naming: ${name}: no ${id}`); };
+    const letters = async (s) => { for (const ch of s) { const l = await at((c) => { const s = __qh.game.scene; if (!window.__h.item('k' + c)) return 0; window.__h.pick('k' + c); return 1; }, ch); check(l, `naming: ${name}: no letter ${ch}`); await pg.waitForTimeout(25); } }, word = () => at(() => __qh.game.scene.word), hush = async () => { for (let i = 0; i < 40; i++) { if (await at(() => __qh.talking())) await at(() => window.__h.tap(95, 60)); else if (i > 3) return; await pg.waitForTimeout(70); } };
+    await pick(old ? 'go' : 'new'); await on('me'); await pg.waitForTimeout(400); await g.shot(`naming-${name}-1`);
+    const bad = await at(() => { const v = __qh.view, r = []; for (const i of __qh.currentList().items) for (const [x, y, w, h] of i.rects) if (x < -1 || y < v.st || x + w > v.W + 1 || y + h > v.H + 1 || (v.css > 1.2 && (w * v.css < 40 || h * v.css < 40))) r.push(`${i.id} ${[x, y, w, h].map(Math.round)}`); return r; }); check(!bad.length, `naming: ${name}: ${bad}`);
+    check(await word() === 'Sam', 'naming: Sam is not filled in'); await letters('WALT'); check(await word() === 'Walt', `naming: ${await word()}`); await pick('done'); await hush(); await on('me'); // taken
+    for (let i = 0; i < 4; i++) { await pick('rub'); } check(await word() === '', 'naming: rubbing out'); await pick('done'); await hush(); await on('me');
+    if (name === 'iphone') { await letters('ZO'); await pick('page'); await pg.waitForTimeout(150); await g.shot('naming-iphone-2marks'); await letters('Ë'); check(await word() === 'Zoë', `naming: ${await word()}`); } else if (name === 'se') { await pg.keyboard.type('maximiliano'); check(await word() === 'Maximiliano', `naming: typed ${await word()}`); } else await letters('ALEXANDRA');
+    const me = await word(); await pick('done'); await hush(); await pick('yes'); await on('sis'); await pg.waitForTimeout(300); await g.shot(`naming-${name}-3sis`); if (name === 'se') { await pg.keyboard.type('maximiliano'); await pg.keyboard.press('Enter'); await hush(); await on('sis'); for (let i = 0; i < 11; i++) await pg.keyboard.press('Backspace'); await pg.keyboard.type("o'dette"); check(await word() === "O'Dette", `naming: ${await word()}`); }
+    await pick('done'); await hush(); await pick('yes'); await pg.waitForFunction(() => __qh.game.scene.constructor.name !== 'Naming' && !__qh.game.trans);
+    const r = await at(async () => { const { fill } = await import('./src/names.js'); return [__qh.game.settings.names.me, fill('{me} {sis} {ME} {TAG}'), JSON.parse(localStorage.getItem('quiet-hours.settings')).names.me, __qh.game.state.room]; }); check(r[0] === me && r[2] === me && r[1].startsWith(me) && r[3] === (old ? 'street' : 'home'), `naming: ${name}: ${r}`);
+    if (old) { await at(async () => { const { startBattle } = await import('./src/battle.js'); startBattle('lamp'); }); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'Battle' && !__qh.game.trans); await hush(); await pg.waitForTimeout(700); await g.shot(`naming-${name}-4battle`); }
+    await pg.reload(); await pg.waitForFunction(() => __qh?.currentList()?.items[0]?.rects); await pg.evaluate(helpers); await pg.waitForTimeout(300); await g.shot(`naming-${name}-5title`); await pick('settings'); await pick('names'); await on('me'); check(await word() === me, 'naming: old name is not offered'); await pick('done'); await hush(); await pick('yes'); await on('sis'); await pick('done'); await hush(); await pick('yes'); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'Title' && !__qh.game.trans); await pick('settings'); await pick('done'); await pg.waitForFunction(() => window.__h.item('new'));
+    check(!g.errors.length, `naming: ${name}: ${g.errors[0]}`); await g.ctx.close(); out.push(`${name} ${me}`);
+  }));
+  return out.join(', ');
+}
+const parts = { naming, marks, mercy: () => playthrough('mercy'), fight: () => playthrough('fight'), quick: () => playthrough('quick'), second: () => playthrough('second'), marcus: () => friday('marcus'), june: () => friday('june'), theo: () => friday('theo'), ui, offline, trap, reach, pages, music, ...(process.env.JUMP ? { jump } : {}) };
 const want = process.argv.slice(2), names = Object.keys(parts).filter((n) => !want.length || want.includes(n));
 let failed = 0;
-await Promise.all(names.map(async (n) => { try { console.log(`ok   ${n}: ${await parts[n]()}`); } catch (e) { failed++; console.log(`FAIL ${n}: ${e.message}`); } }));
+await Promise.all(names.map(async (n) => { try { console.log(`ok   ${n}: ${await parts[n]()}`); } catch (e) { failed++; console.log(`FAIL ${n}: ${e.message} ${(e.stack || "").match(/smoke.mjs:\d+:\d+/g)?.slice(0, 3).join(" < ") || ""}`); } }));
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

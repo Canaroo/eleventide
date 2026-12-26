@@ -119,7 +119,7 @@ export class World {
       c.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
     } else { c.moving = false; c.idle += dt; }
   }
-  /** Nell walks beside Sam, half a step behind, on whichever side she's been given. */
+  /** Your sister walks beside you, half a step behind, on whichever side she's been given. */
   updatePal(dt) {
     const k = this.pal; if (!k) return;
     const goal = this.trail[Math.max(0, this.trail.length - 1 - 12)]; let gx = goal[0] + 17 * this.palSide; if (this.blocked(gx, goal[1])) gx = goal[0];
@@ -135,15 +135,15 @@ export class World {
   updateTalk(dt) {
     for (const e of this.emotes) e.t += dt; this.emotes = this.emotes.filter((e) => e.t < 1.5);
     if (this.busy || game.trans) return;
-    for (const b of this.balloons) { b.t += dt; const n = Math.min(b.text.length, Math.floor(b.t * 34)); if (n > b.heard && n % 2) voice(b.who === 'boy' ? this.hero || 'sam' : b.who, b.text[n - 1]); b.heard = n; if (b.t > b.dur && !b.over) { b.over = true; b.done(); } }
+    for (const b of this.balloons) { b.t += dt; const n = Math.min(b.text.length, Math.floor(b.t * 34)); if (n > b.heard && n % 2) voice(b.who === 'boy' ? this.hero || 'me' : b.who, b.text[n - 1]); b.heard = n; if (b.t > b.dur && !b.over) { b.over = true; b.done(); } }
     this.balloons = this.balloons.filter((b) => b.t < b.dur + 0.5);
     const a = this.asking; if (a && (a.t += dt) > a.dur) this.answer(null);
   }
-  headOf(who) { const k = who === 'cat' ? this.cat : who === 'boy' ? this.p : who === this.palWho && this.pal ? this.pal : this.ents.find((e) => e.art === who || e.who === who) || this.p; return k && [k.x, k.y - (who === 'cat' ? 24 : who === 'nell' ? 31 : 37)]; }
+  headOf(who) { const k = who === 'cat' ? this.cat : who === 'boy' ? this.p : who === this.palWho && this.pal ? this.pal : this.ents.find((e) => e.art === who || e.who === who) || this.p; return k && [k.x, k.y - (who === 'cat' ? 24 : who === 'sis' ? 31 : 37)]; }
   drawTalk(c, X, Y, W, H) {
     for (const e of this.emotes) { const h = this.headOf(e.who); if (!h) continue; const k = Math.min(1, e.t * 6), y = h[1] - Y - 3 - Math.sin(Math.min(1, e.t * 3) * Math.PI) * 5; c.globalAlpha = Math.min(1, (1.5 - e.t) * 4); panel(c, h[0] - X - 8, y - 13 * k, 16, 14, '#d9a21f', '#fffaf0'); drawText(c, e.kind, h[0] - X, y - 13, INK, 12, 'center'); c.globalAlpha = 1; }
     if (this.busy || game.trans) return;
-    // Nell's words go on one side, his on the other, so they never cover each other
+    // Her words go on one side, his on the other, so they never cover each other
     let floor = 1e9;
     for (const b of [...this.balloons].reverse()) {
       const h = this.headOf(b.who); if (!h) continue;
@@ -305,9 +305,9 @@ export class World {
     c.save(); c.translate(-X, -Y);
     c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t);
     const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95);
-    list.push({ y: p.y, draw: () => { this.shadow(c, p.x, p.y, 6); const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = (side ? 'side' : p.dir) + f; put(c, this.hero ? 'folk' : 'sam', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
+    list.push({ y: p.y, draw: () => { this.shadow(c, p.x, p.y, 6); const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = (side ? 'side' : p.dir) + f; put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
     if (game.state.flags.cat || this.catHop) list.push({ y: this.catHop ? this.catHop.y1 + 1 : this.cat.y, draw: () => this.drawCat(c) });
-    if (this.pal) list.push({ y: this.pal.y, draw: () => { const k = this.pal; this.shadow(c, k.x, k.y, 6); const side = k.dir === 'left' || k.dir === 'right'; const pose = (side ? 'side' : k.dir) + (k.idle > 0.1 ? 0 : Math.floor(k.step / 6) % 4), who = this.palWho; put(c, who === 'nell' ? 'nell' : 'folk', k.x, k.y, { arg: who === 'nell' ? pose : who + ':' + pose, flip: k.dir === 'left' }); } });
+    if (this.pal) list.push({ y: this.pal.y, draw: () => { const k = this.pal; this.shadow(c, k.x, k.y, 6); const side = k.dir === 'left' || k.dir === 'right'; const pose = (side ? 'side' : k.dir) + (k.idle > 0.1 ? 0 : Math.floor(k.step / 6) % 4), who = this.palWho; put(c, who === 'sis' ? 'sis' : 'folk', k.x, k.y, { arg: who === 'sis' ? pose : who + ':' + pose, flip: k.dir === 'left' }); } });
     list.sort((a, b) => (a.z ?? a.y) - (b.z ?? b.y));
     for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { if (e.shadow) this.shadow(c, e.x, e.y, e.shadow); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: e.rot || 0, sx: e.scale || 1, sy: e.scale || 1 }); }
     c.restore();
@@ -323,7 +323,7 @@ export class World {
     }
     this.drawTalk(c, X, Y, W, H); this.drawHints(c, W, H);
     if (this.busy && !this.settings && padMode() === 'list' && !talking()) {
-      const s = game.state; drawNote(c, `Nerve ${s.level}   HP ${s.hp}/${maxHpFor(s.level)}\n${this.room.task ? this.room.task(s.flags) : this.id === 'night' || this.id === 'back' ? 'Turn the television off. Go to bed.' : this.id === 'walk' ? 'Walk Nell home.' : this.room.dream ? 'Look around. Something here is for you.' : s.flags.keys ? 'Find Nell. She went looking for the good quiet.' : 'Get your keys. Get your cat. Find Nell.'}`, '#d9a21f', { x: 6, y: view.st + 8, w: W - 12, h: 56 });
+      const s = game.state; drawNote(c, `Nerve ${s.level}   HP ${s.hp}/${maxHpFor(s.level)}\n${this.room.task ? this.room.task(s.flags) : this.id === 'night' || this.id === 'back' ? 'Turn the television off. Go to bed.' : this.id === 'walk' ? 'Walk {sis} home.' : this.room.dream ? 'Look around. Something here is for you.' : s.flags.keys ? 'Find {sis}. She went looking for the good quiet.' : 'Get your keys. Get your cat. Find {sis}.'}`, '#d9a21f', { x: 6, y: view.st + 8, w: W - 12, h: 56 });
     }
   }
   drawHints(c, W, H) {
@@ -332,7 +332,7 @@ export class World {
       c.lineCap = 'round'; c.globalAlpha = 0.55; c.strokeStyle = '#fff3d6'; c.lineWidth = 1.2; c.beginPath(); c.arc(st.ax, st.ay, 11, 0.3, 6.4); c.stroke(); c.beginPath(); c.moveTo(st.ax, st.ay); c.lineTo(st.x, st.y); c.stroke(); c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(st.x, st.y, 5, 0, 7); c.fill(); c.globalAlpha = 1;
     }
     if (this.busy || game.trans) return;
-    const l = game.state.learned || {}, hint = !l.drag ? 'Drag anywhere to walk' : !l.tap ? 'Tap things to look or talk' : !l.star && this.id === 'home' && !game.state.flags.keys ? 'The star moves the story on' : !l.bag && game.state.flags.cat && !this.room.pocket ? 'Tap Sam to open his bag' : '';
+    const l = game.state.learned || {}, hint = !l.drag ? 'Drag anywhere to walk' : !l.tap ? 'Tap things to look or talk' : !l.star && this.id === 'home' && !game.state.flags.keys ? 'The star moves the story on' : !l.bag && game.state.flags.cat && !this.room.pocket ? 'Tap {me} to open his bag' : '';
     if (hint) { c.globalAlpha = 0.75 + Math.sin(this.t * 3) * 0.25; inked(c, hint, W / 2, H - view.sb - 34, 16, '#ffe9a8'); c.globalAlpha = 1; }
   }
   shadow(c, x, y, r) { c.fillStyle = '#1a182455'; c.beginPath(); c.ellipse(x, y, r, r * 0.36, 0, 0, 7); c.fill(); }

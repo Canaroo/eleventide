@@ -1,4 +1,5 @@
 // LAMPLIGHTER, (C) 1983 Wickett Lamp & Electric. One finger, one little man, one street that has to be lit before eleven.
+import { fill } from './names.js';
 import { game, setScene, transition } from './core.js';
 import { view, clamp, rng } from './gfx.js';
 import { say, wait, choose, setTextBox, worldBox } from './ui.js';
@@ -23,7 +24,7 @@ class Lamplighter {
       if (this.state === 'late') { sfx('off'); await say('cab', i === 2 ? 'THE WHISTLE GOES. THEY WALK HOME IN THE DARK. THEY KNOW THE WAY. THEY DO NOT MIND.' : 'THE WHISTLE GOES. SOME OF THEM TRIP A LITTLE. IT IS OK.'); const a = await choose([{ id: 'more', label: 'Try again', color: '#9fdc9c' }, { id: 'quit', label: 'Let it be', color: '#c9c5da' }], { cols: 2 }); if (a === 'quit') { this.finish('quit'); return; } continue; }
       sfx('win'); await wait(0.7);
       if (i === 0) await say('cab', ['STREET ONE IS LIT. GOOD WORK, LAMPLIGHTER.', 'NOTE: THE DARK WALKS AROUND ON STREET TWO. IT ISN\'T MEAN. IT JUST LEANS ON THINGS.']);
-      else if (i === 1) await say('cab', this.levels > 2 ? ['STREET TWO IS LIT.', 'YOU\'RE UP LATE, _C._'] : ['STREET TWO IS LIT.', 'THERE IS A STREET THREE. IT ONLY COMES OUT AT NIGHT.']);
+      else if (i === 1) await say('cab', this.levels > 2 ? ['STREET TWO IS LIT.', 'YOU\'RE UP LATE, _{M}._'] : ['STREET TWO IS LIT.', 'THERE IS A STREET THREE. IT ONLY COMES OUT AT NIGHT.']);
       i++;
     }
     this.state = 'over'; this.finish('done');
@@ -43,7 +44,7 @@ class Lamplighter {
   }
   stop(s) { this.state = s; showPad('none'); this.end(); }
   draw(c) {
-    const W = view.W, H = view.H, b = this.box, u = 1.7; c.fillStyle = '#101513'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'top'; const txt = (s, x, y, z = 12, col = G) => { c.font = `${z}px "Patrick Hand"`; c.fillStyle = col; c.fillText(s, x, y); };
+    const W = view.W, H = view.H, b = this.box, u = 1.7; c.fillStyle = '#101513'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'top'; const txt = (s, x, y, z = 12, col = G) => { c.font = `${z}px "Patrick Hand"`; c.fillStyle = col; c.fillText(fill(s), x, y); };
     c.textAlign = 'center'; txt('LAMPLIGHTER', W / 2, view.st + 8, 21, A); const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
     if (this.lamps) {
       const k = clamp(this.time / this.sec, 0, 1), mins = Math.floor(k * 60); txt(k >= 1 ? '11:00' : `10:${String(mins).padStart(2, '0')}`, W / 2, view.st + 32, 17, k > 0.8 ? '#ff9072' : G);

@@ -7,7 +7,7 @@ import { cards, hour, CARDS } from './rules.js';
 import { CAST } from './cast.js';
 import { T, ground } from './roomkit.js';
 
-/** What goes on each index card, in Sam's handwriting. */
+/** What goes on each index card, in your handwriting. */
 export const CARD_TEXT = {
   mom: ['Mom', 'He ironed my uniform every night of my first job. I thought it just hung flat.'],
   dad: ['Dad', 'First time I came to dinner he handed me a wrench. That was the whole interview.'],
