@@ -2,6 +2,7 @@
 // and every bit of colour is another note of the tune.
 import { game, setScene, transition } from './core.js';
 import { view, canvas, Pencil, PAPER, INK, clamp, mix, stamp, put } from './gfx.js';
+import { flowSky } from './storybook.js';
 import { say, wait, setTextBox, worldBox, inked } from './ui.js';
 import { showPad, setDrag, dir } from './touch.js';
 import { play, sfx, tuneNote, TUNE_NOTES, TUNE_SHORT } from './audio.js';
@@ -10,9 +11,9 @@ import { fridayPlates } from './plates-friday.js';
 import { weekendPlates } from './plates-weekend.js';
 
 const PW = 200, PH = 420;
-const wash = (p, x, y, w, h, col, o = {}) => { p.c.fillStyle = p.bare ? PAPER : col; p.c.fillRect(x, y, w, h); p.scribble(x, y, w, h, mix(col, INK, 0.3), { gap: 3.2, w: 1.8, alpha: 0.4, ...o }); p.scribble(x, y, w, h, mix(col, '#fff3d0', 0.35), { gap: 5.5, w: 1.5, alpha: 0.3, angle: -0.5 }); };
-/** Bands of pencil sky, top to bottom. */
-const sky = (p, cols, y1) => { const h = y1 / cols.length; cols.forEach((c, i) => wash(p, 0, i * h - 1, PW, h + 2, c, { angle: -0.8 + i * 0.06 })); };
+const wash = (p, x, y, w, h, col, { angle = -0.5 } = {}) => { const c = p.c; c.fillStyle = p.bare ? PAPER : mix(col, '#efdfc6', 0.14); c.fillRect(x, y, w, h); if (p.bare) return; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const a = p.r() * 9; p.lay(x, y, x + w, y + h, col, { gap: 1.9, angle, len: 13, alpha: 0.7, cover: 2, spread: 0.17, light: (u, v, X, Y) => 0.54 + Math.sin(X * 0.03 + a) * Math.sin(Y * 0.04 + a) * 0.13 }); c.restore(); };
+/** The sky, top to bottom, in one piece. */
+const sky = (p, cols, y1) => { const night = parseInt(cols[0].slice(1, 3), 16) < 90; flowSky(p, 0, 0, PW, y1 + 1, cols.map((q, i) => [i / (cols.length - 1), q]), { swirl: 1.3, clouds: night ? [] : [[50, y1 * 0.45, 0.9], [150, y1 * 0.7, 0.7]], cloud: ['#8fb0cc', '#f3dcc0', '#fffaf0'] }); };
 const glow = (p, x, y, r, col, a = 0.6) => { if (p.bare) return; const c = p.c, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col + '00'); c.globalCompositeOperation = 'screen'; c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; };
 const shadow = (p, pts, a = 0.4) => { if (p.bare) return; const c = p.c; c.save(); c.globalAlpha = a; c.fillStyle = '#16132a'; c.fill(p.path(pts, { wob: 0.6 })); c.restore(); };
 const steam = (c, x, y, t, col = '#fff6e6', n = 3) => { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < n; i++) { const k = (t * 0.22 + i / n) % 1; c.globalAlpha *= 1; c.save(); c.globalAlpha *= Math.sin(k * Math.PI) * 0.6; c.lineWidth = 2.4; c.beginPath(); for (let s = 0; s <= 8; s++) { const yy = y - k * 34 - s * 2.6, xx = x + (i - 1) * 5 + Math.sin(s * 0.8 + t * 1.8 + i) * 2.6; s ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); c.restore(); } };

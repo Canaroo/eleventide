@@ -327,22 +327,6 @@ defineArt('basket', [-16, -28, 32, 30], (p, arg) => {
   p.line([[-12, -10], [12, -10]], '#8d5d34', 0.7); p.line([[-11, -5], [11, -5]], '#8d5d34', 0.7);
   if (arg === 'nap') { p.line([[-5, -8], [-3.4, -7], [-2, -8]], INK, 0.8); p.line([[2, -8], [3.4, -7], [5, -8]], INK, 0.8); } else if (arg !== 'empty') { p.dot(-3.6, -8, 1.1); p.dot(3.6, -8, 1.1); p.line([[-2, -3.4], [0, -4.4], [2, -3.4]], INK, 0.7); }
 }, 2);
-defineArt('house', [-34, -84, 68, 88], (p, arg) => {
-  const [wall, roof, lit] = { a: ['#b9886a', '#6c4a66', 1], b: ['#8d9bb0', '#4c5a86', 1], c: ['#c7a86a', '#8a4f4a', 0], d: ['#8a7fae', '#4d3f6e', 1], tilt: ['#7d74a8', '#3f3766', 1] }[arg];
-  p.rect(-26, -46, 52, 46, wall, { gap: 1.9 });
-  for (let y = -40; y < 0; y += 6) p.line([[-25, y], [25, y]], mix(wall, INK, 0.4), 0.4, { alpha: 0.6 });
-  p.rect(12, -78, 7, 20, '#9a5c4e'); p.poly([[-32, -45], [0, -76], [32, -45]], roof, { gap: 1.8 });
-  const win = lit ? '#ffd375' : '#3b3856';
-  for (const x of [-20, 8]) { p.rect(x, -34, 12, 13, win, { shade: lit ? 0.1 : 0.5 }); p.line([[x + 6, -34], [x + 6, -21]], INK, 0.8); p.line([[x, -28], [x + 12, -28]], INK, 0.8); }
-  p.rect(-5, -20, 10, 20, '#7a4a3a'); p.dot(3, -10, 0.8, C.yellow); p.oval(0, -56, 4, 4, win, { shade: 0.1 });
-});
-defineArt('tree', [-24, -58, 48, 61], (p, arg) => {
-  p.shape([[-4, 0], [-3, -22], [3, -22], [4, 0]], '#7a5240');
-  const g = arg === 'odd' ? '#7a6ab4' : '#54805a';
-  p.shape([[-20, -26], [-19, -40], [-9, -52], [6, -55], [18, -43], [20, -28], [8, -19], [-8, -19]], g, { gap: 1.6, wob: 0.7 });
-  const c = p.c; for (let i = 0; i < 46; i++) { const a = p.r() * 6.3, q = Math.sqrt(p.r()), x = Math.cos(a) * q * 18, y = -37 + Math.sin(a) * q * 15, l = clamp(0.5 - (x * 0.6 + (y + 37)) / 26, 0, 1); p.oval(x, y, 2.6 + p.r() * 1.6, 1.8 + p.r(), l > 0.5 ? mix(g, '#ffe9a0', (l - 0.5) * 0.95) : mix(g, '#2a2152', (0.5 - l) * 0.75), { edge: null, shade: 0, base: 0, gap: 1, hatch: 0.4 }); } // clumps of leaves, lit from the upper left
-});
-defineArt('bush', [-13, -15, 26, 18], (p) => p.shape([[-10, 0], [-11, -7], [-4, -12], [5, -12], [11, -6], [10, 0]], '#5d8f58', { wob: 0.6 }));
 defineArt('flamingo', [-9, -24, 18, 26], (p) => {
   p.line([[0, -9], [0.4, 0]], INK, 0.9); p.oval(0, -11, 5.4, 3.4, '#ff86a2');
   p.line([[4, -12], [6, -17], [3, -20]], INK, 2.8); p.line([[4, -12], [6, -17], [3, -20]], '#ff86a2', 1.7); p.oval(2.4, -20, 2, 1.7, '#ff86a2'); p.line([[0.6, -20], [-1.6, -18.6]], INK, 1.2); p.dot(2, -20.4, 0.5);
@@ -408,7 +392,6 @@ defineArt('tvpile', [-46, -44, 92, 47], (p) => {
     p.dot(x + w - 3.6, y + 6, 1.1, C.cream);
   }
 }, 3);
-defineArt('hedge', [-9, -17, 18, 20], (p, arg) => p.shape([[-8.6, 1], [-8.6, -11], [-3, -14 - p.r() * 2], [3, -14 + p.r()], [8.6, -11], [8.6, 1]], arg === 'odd' ? '#6a5fa8' : '#4f7f55', { wob: 0.7, gap: 1.5 }));
 defineArt('paperplane', [-7, -5, 14, 10], (p) => p.poly([[-6, 1], [6, -3], [-1, 4], [-1.4, 1.4]], C.white, tiny), 2);
 defineArt('sparkle', [-5, -5, 10, 10], (p) => { p.line([[0, -4], [0, 4]], '#ffe58a', 0.9); p.line([[-4, 0], [4, 0]], '#ffe58a', 0.9); }, 3);
 defineArt('note', [-4, -8, 9, 10], (p) => { p.oval(-1, 0, 1.8, 1.4, '#ffe58a', tiny); p.line([[0.8, 0], [0.8, -6], [3.4, -4.6]], INK, 0.8); }, 2);

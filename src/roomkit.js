@@ -21,14 +21,17 @@ export const blank = (id, x, y) => ({ x, y, a: 0, update(e, dt, W) {
   const d = Math.hypot(W.p.x - x, W.p.y - y), gone = (game.state.flags.left ||= {}); if (d < 78) gone[id] = true;
   e.a = Math.max(0, Math.min(1, e.a + (gone[id] ? -dt * 5 : d < 170 ? dt * 0.5 : -dt)));
 }, draw(c, t, e) { if (e.a > 0) put(c, 'blank', x, y, { arg: shade(), alpha: e.a * 0.72 }); } });
-export const ground = (p, x, y, w, h, col, o = {}) => {
-  p.c.fillStyle = mix(col, '#f3ead8', 0.12); p.c.fillRect(x, y, w, h);
-  p.scribble(x, y, w, h, mix(col, INK, 0.14), { gap: 2.4, w: 1.3, alpha: 0.3, angle: -0.9, ...o });
-  p.scribble(x, y, w, h, mix(col, '#fff3d0', 0.35), { gap: 4.4, w: 1.2, alpha: 0.28, angle: -0.6 });
-  // Worn and shaded patches, so a big stretch of one colour doesn't lie flat
-  if (w * h > 5000) { const c = p.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (let i = 0, n = Math.min(60, w * h / 2600); i < n; i++) { const a = x + p.r() * w, b = y + p.r() * h, R = 14 + p.r() * 26, q = p.r() < 0.55 ? mix(col, '#2a2350', 0.42) : mix(col, '#fff0c4', 0.6), g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, q + '40'); g.addColorStop(1, q + '00'); c.save(); c.translate(a, b); c.scale(1.5, 0.6); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); } c.restore(); }
+/** A stretch of ground, coloured in the way it lies: `angle` is the way it runs, `sway` how much it wanders. */
+export const ground = (p, x, y, w, h, col, { angle = -0.5, gap = 2, sway = 0.25, len = 9, tone = 0.12 } = {}) => {
+  const c = p.c, a = p.r() * 9; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = mix(col, '#efdfc6', 0.26); c.fillRect(x, y, w, h);
+  p.lay(x, y, x + w, y + h, col, { gap: Math.min(gap, 2), angle, len, alpha: 0.7, cover: 2.1, spread: 0.14, light: (u, v, X, Y) => 0.54 + Math.sin(X * 0.045 + a) * Math.sin(Y * 0.06 + a * 2) * tone + Math.sin((X + Y) * 0.021 + a) * tone * 0.7 });
+  if (sway && w * h > 3000) p.lay(x, y, x + w, y + h, col, { gap: 1.5, angle: angle + sway, len: len * 1.2, alpha: 0.16, cover: 1.2, spread: 0.3 }); c.restore();
 };
-export const tufts = (p, x, y, w, h, n, col) => { for (let i = 0; i < n; i++) { const a = x + p.r() * w, b = y + p.r() * h; p.line([[a - 1.6, b - 2.6], [a, b]], col, 0.7); p.line([[a + 1.6, b - 3], [a, b]], col, 0.7); } };
+export const tufts = (p, x, y, w, h, n, col) => {
+  const c = p.c, tones = [col, mix(col, '#d9c26a', 0.45), mix(col, '#2f2560', 0.35), mix(col, '#b8d08a', 0.4)], paths = tones.map(() => new Path2D());
+  for (let i = 0; i < n * 5; i++) { const a = x + p.r() * w, b = y + p.r() * h, q = paths[i % 4], L = 2 + p.r() * 4.4, d = p.j(1.7); q.moveTo(a, b); q.quadraticCurveTo(a + d * 0.2, b - L * 0.6, a + d, b - L); }
+  c.save(); c.beginPath(); c.rect(x - 2, y - 8, w + 4, h + 9); c.clip(); paths.forEach((q, i) => { c.strokeStyle = tones[i]; c.lineWidth = 0.65; c.globalAlpha = 0.8; c.stroke(q); }); c.restore(); c.globalAlpha = 1;
+};
 export const lit = [92, '#ffb347', 0, -30];
 export const hedgeRow = (row, odd, gap = [7, 8]) => Array.from({ length: 16 }, (_, i) => i).filter((i) => !gap.includes(i)).map((i) => ({ x: i * T + 8, y: row * T + 15, art: 'hedge', arg: odd ? 'odd' : '' }));
 /** A place drawn as text: '.' is floor, anything else is not. */

@@ -14,10 +14,10 @@ export function strokes(p, pts, col, { light = () => 0.6, angle = () => -0.9, le
   c.restore(); c.globalAlpha = 1; if (edge) line(p, path, mix(col, '#1c1530', 0.78), edge);
 }
 function line(p, path, col, w) { const c = p.c; c.strokeStyle = col; c.globalAlpha = 0.85; c.lineWidth = w * 0.75; c.stroke(path); c.save(); c.translate(w * 0.4, w * 0.45); c.globalAlpha = 0.55; c.stroke(path); c.restore(); c.globalAlpha = 1; }
-const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-const slab = (p, x, y, w, h, col, o) => strokes(p, box(x, y, w, h), col, o);
-const round = (x, y, rx, ry, n = 14) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * rx, y + Math.sin(i / n * TAU) * ry]);
-const flat = () => 0.03;
+export const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+export const slab = (p, x, y, w, h, col, o) => strokes(p, box(x, y, w, h), col, o);
+export const round = (x, y, rx, ry, n = 14) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * rx, y + Math.sin(i / n * TAU) * ry]);
+export const flat = () => 0.03;
 
 /* ---------- Sky ---------- */
 const TONES = { day: { sky: [[0, '#4f93c4'], [0.3, '#86bdd6'], [0.6, '#cfe0cf'], [0.8, '#f8dba6'], [1, '#f4b581']], cloud: ['#fffaf0', '#f6d3b0', '#8fa9c4'], hill: ['#a9bfc0', '#8ba79a'], roof: '#8795a0' }, dusk: { sky: [[0, '#2c2f6c'], [0.26, '#5b4a92'], [0.46, '#a85c93'], [0.64, '#ea7f6e'], [0.8, '#fdb066'], [1, '#ffe29a']], cloud: ['#ffd9a0', '#f58f7c', '#60488c'], hill: ['#9b6a92', '#6d4f86'], roof: '#54437a' } };
@@ -33,7 +33,7 @@ function skyPage(p, w, h, T, hour) {
   for (const [x, y, s] of [[0.56, 40, 2.6], [0.6, 36, 2.2], [0.635, 41, 2.3], [0.67, 35, 1.8], [0.7, 39, 1.6]]) p.line([[w * x - s, y - s * 0.5], [w * x - s * 0.4, y - s * 0.8], [w * x, y], [w * x + s * 0.5, y - s * 0.8], [w * x + s, y - s * 0.4]], '#2c2350', 0.7);
 }
 /** A round-headed tree a long way off, one leaf-stroke at a time. */
-function tuft(p, x, y, r, col, l0 = 0.5) { const c = p.c; for (let i = 0, n = r * r * 1.5; i < n; i++) { const a = p.r() * TAU, q = Math.sqrt(p.r()) * r, u = x + Math.cos(a) * q * 0.86, v = y + Math.sin(a) * q, l = clamp(l0 - Math.cos(a) * q / r * 0.32 - Math.sin(a) * q / r * 0.42 + p.j(0.24), 0, 1); c.strokeStyle = l < 0.5 ? mix(col, COOL, (0.5 - l) * 1.3) : mix(col, WARM, (l - 0.5) * 1.1); c.globalAlpha = 0.72; c.lineWidth = 0.9; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 1.2 + p.j(1), v - 1.4 + p.j(1)); c.stroke(); } c.globalAlpha = 1; }
+export function tuft(p, x, y, r, col, l0 = 0.5) { const c = p.c; for (let i = 0, n = r * r * 1.5; i < n; i++) { const a = p.r() * TAU, q = Math.sqrt(p.r()) * r, u = x + Math.cos(a) * q * 0.86, v = y + Math.sin(a) * q, l = clamp(l0 - Math.cos(a) * q / r * 0.32 - Math.sin(a) * q / r * 0.42 + p.j(0.24), 0, 1); c.strokeStyle = l < 0.5 ? mix(col, COOL, (0.5 - l) * 1.3) : mix(col, WARM, (l - 0.5) * 1.1); c.globalAlpha = 0.72; c.lineWidth = 0.9; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 1.2 + p.j(1), v - 1.4 + p.j(1)); c.stroke(); } c.globalAlpha = 1; }
 export const farRich = (hour) => {
   const T = TONES[hour === 'day' ? 'day' : 'dusk'], dusk = hour !== 'day';
   return [
@@ -52,13 +52,13 @@ export const farRich = (hour) => {
 /* ---------- Shopfronts ---------- */
 export const TALL = { bev: 84, pruitt: 121, okafor: 82, bank: 112, regal: 112, shoe: 82, arcade: 94, dime: 92 };
 const HUE = { bev: '#ecc48f', pruitt: '#b5583f', okafor: '#7fb8ad', bank: '#c8b69a', regal: '#c46f80', shoe: '#a9a078', arcade: '#8672b4', dime: '#d8946c' };
-function sashed(p, x, y, w, h, lit, curtain) {
+export function sashed(p, x, y, w, h, lit, curtain) {
   slab(p, x - 2, y - 2, w + 4, h + 4, '#efe0c4', { dens: 0.8, len: 4, edge: 0.7 }); slab(p, x, y, w, h, lit ? '#ffcf74' : '#4a5684', { light: lit ? (u, v) => 0.9 - v * 0.4 : (u, v) => 0.75 - u * 0.4 - v * 0.3, len: 5, dens: 1, edge: 0.6 });
   if (curtain) for (const s of [0, 1]) strokes(p, s ? [[x + w, y], [x + w * 0.55, y], [x + w * 0.8, y + h * 0.6], [x + w, y + h]] : [[x, y], [x + w * 0.45, y], [x + w * 0.2, y + h * 0.6], [x, y + h]], curtain, { angle: () => 1.4, len: 4, dens: 1.2, edge: 0.4 });
   p.line([[x + w / 2, y], [x + w / 2, y + h]], '#efe0c4', 1.1); p.line([[x, y + h * 0.48], [x + w, y + h * 0.48]], '#efe0c4', 1.1); slab(p, x - 3.4, y + h + 1.6, w + 6.8, 2.6, '#d9c3a0', { len: 4, dens: 1, edge: 0.6, angle: flat });
 }
 function ivy(p, x, y0, y1, w) { for (let i = 0, n = (y1 - y0) * w * 0.34; i < n; i++) { const y = y0 + p.r() ** 0.8 * (y1 - y0), k = (y - y0) / (y1 - y0), a = x + Math.sin(y * 0.16) * 2 + p.j(w * (0.25 + k * 0.6)); p.oval(a, y, 1.3 + p.r(), 1 + p.r() * 0.7, ['#4f7a4a', '#6d8f4c', '#a8553a', '#c98a3f'][Math.floor(p.r() * 4)], { edge: '#2a2540', ew: 0.25, shade: 0, base: 0.05, gap: 0.8 }); } }
-function planter(p, x, y, w) { for (let i = 0; i < w * 1.6; i++) { const a = x + p.r() * w, h = 2 + p.r() * 4.4; p.line([[a, y], [a + p.j(1), y - h]], ['#4f7a4a', '#6d8f4c'][i % 2], 0.7); if (i % 2) p.dot(a + p.j(0.8), y - h, 0.8 + p.r() * 0.6, ['#e0604c', '#ffd66e', '#e88aa6', '#fbf6ea'][i % 4]); } slab(p, x - 1, y, w + 2, 4, '#8a5a40', { len: 4, dens: 1.2, edge: 0.6, angle: flat }); }
+export function planter(p, x, y, w) { for (let i = 0; i < w * 1.6; i++) { const a = x + p.r() * w, h = 2 + p.r() * 4.4; p.line([[a, y], [a + p.j(1), y - h]], ['#4f7a4a', '#6d8f4c'][i % 2], 0.7); if (i % 2) p.dot(a + p.j(0.8), y - h, 0.8 + p.r() * 0.6, ['#e0604c', '#ffd66e', '#e88aa6', '#fbf6ea'][i % 4]); } slab(p, x - 1, y, w + 2, 4, '#8a5a40', { len: 4, dens: 1.2, edge: 0.6, angle: flat }); }
 /** A sign on an iron arm, with a picture on it instead of a word. */
 function hung(p, x, y, col, draw) { p.line([[x, y - 4], [x + 13, y - 4]], INK, 1.3); p.line([[x, y + 1], [x + 7, y - 4]], INK, 0.8); p.line([[x + 4, y - 4], [x + 4, y]], INK, 0.5); p.line([[x + 11, y - 4], [x + 11, y]], INK, 0.5); strokes(p, round(x + 7.5, y + 6, 7, 6.4), col, { smooth: true, len: 4, dens: 1.2, light: (u, v) => 0.9 - u * 0.5 - v * 0.3 }); draw(x + 7.5, y + 6); }
 function shopfront(p, s, base, dusk) {
@@ -89,6 +89,9 @@ function shopfront(p, s, base, dusk) {
   if (shut) { ivy(p, x + w - 6, y + 14, base, 10); for (let i = 0; i < 22; i++) { const a = x + p.r() * w; p.line([[a, base + 1], [a + p.j(2), base - 2 - p.r() * 4]], '#6d8f4c', 0.7); } }
 }
 
+/** One fallen leaf. */
+export const leafAt = (p, x, y, s = 1) => { const a = p.r() * TAU, q = ['#e8953a', '#d15a3f', '#e0b84a', '#a8453f'][Math.floor(p.r() * 4)], X = Math.cos(a) * 2.3 * s, Y = Math.sin(a) * 1.5 * s; p.shape([[x - X, y - Y], [x - Y * 0.7, y + X * 0.4], [x + X, y + Y], [x + Y * 0.7, y - X * 0.4]], q, { ew: 0.3, shade: 0, gap: 0.8, wob: 0.1 }); p.line([[x - X, y - Y], [x + X * 1.3, y + Y * 1.3]], '#5a2f3a', 0.3); };
+
 /* ---------- The ground ---------- */
 export function paintRich(p, w, h, SHOPS, BASE, dusk) {
   const c = p.c; c.clearRect(0, 0, w, h);
@@ -105,7 +108,7 @@ export function paintRich(p, w, h, SHOPS, BASE, dusk) {
   slab(p, 0, 319, w, h - 319, dusk ? '#5f7f58' : '#7fa05a', { angle: (x, y) => 1.45 + Math.sin(x * 0.04 + y * 0.05) * 0.4, len: 7, dens: 0.4, light: (u, v, x, y) => 0.52 + Math.sin(x * 0.03 + y * 0.06) * 0.16 - v * 0.1, edge: 0.6, spread: 0.28, glow: '#ffe08a' });
   for (let i = 0; i < 900; i++) { const x = p.r() * w, y = 322 + p.r() * (h - 324), L = 2.5 + p.r() * 3.6; p.line([[x, y], [x + p.j(1.6), y - L]], ['#3f6348', '#a3b464', '#d9c26a', '#4f5f7a'][i % 4], 0.6, { alpha: 0.75 }); }
   for (let i = 0; i < 70; i++) { const x = p.r() * w, y = 326 + p.r() * (h - 330); p.dot(x, y, 0.9, ['#fbf6ea', '#e8b0d0', '#ffd66e'][i % 3]); }
-  c.globalAlpha = 1; const leaf = (x, y, s = 1) => { const a = p.r() * TAU, q = ['#e8953a', '#d15a3f', '#e0b84a', '#a8453f'][Math.floor(p.r() * 4)], X = Math.cos(a) * 2.3 * s, Y = Math.sin(a) * 1.5 * s; p.shape([[x - X, y - Y], [x - Y * 0.7, y + X * 0.4], [x + X, y + Y], [x + Y * 0.7, y - X * 0.4]], q, { ew: 0.3, shade: 0, gap: 0.8, wob: 0.1 }); p.line([[x - X, y - Y], [x + X * 1.3, y + Y * 1.3]], '#5a2f3a', 0.3); };
+  c.globalAlpha = 1; const leaf = (x, y) => leafAt(p, x, y);
   for (let i = 0; i < 330; i++) { const x = p.r() * w, k = p.r(); leaf(x, k < 0.42 ? 287 + p.r() * 5 : k < 0.62 ? 225 + p.r() * 5 : 296 + p.r() * (h - 300)); } for (const x of [196, 236, 646]) for (let i = 0; i < 40; i++) { const a = p.r() * Math.PI, q = Math.sqrt(p.r()); leaf(x + Math.cos(a) * q * 13, 350 - Math.sin(a) * q * 7); } // raked, for sale
   for (const s of SHOPS) shopfront(p, s, BASE, dusk);
   { const g = c.createLinearGradient(0, BASE, 0, BASE + 12); g.addColorStop(0, '#2a1f5290'); g.addColorStop(1, '#2a1f5200'); c.fillStyle = g; c.fillRect(0, BASE, w, 12); }
@@ -154,10 +157,13 @@ defineArt('bough', [-8, -10, 170, 84], (p) => {
 
 /* ---------- The page itself ---------- */
 let frame = null, frameKey = '';
-/** The drawing stops before the paper does: loose strokes run out into a thin bare edge. */
-export function drawPage(c, tint) {
-  const W = view.W, H = view.H, key = [W, H, view.k, tint].join();
-  if (key !== frameKey) { frameKey = key; const k = view.k; frame = canvas(W * k, H * k); const q = frame.getContext('2d'); q.scale(k, k); const p = new Pencil(q, 5); q.fillStyle = tint; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; q.fillStyle = '#000'; q.fill(p.path([[5, 5.4], [W / 2, 4.8], [W - 5, 5.4], [W - 4.6, H / 2], [W - 5, H - 5], [W / 2, H - 4.6], [5, H - 5], [4.6, H / 2]], { smooth: false, wob: 0.8 })); q.strokeStyle = '#000';
-    for (let i = 0; i < (W + H) * 3.4; i++) { const u = p.r() * (W + H) * 2, [x, y] = u < W ? [u, 5] : u < W * 2 ? [u - W, H - 5] : u < W * 2 + H ? [5, u - W * 2] : [W - 5, u - W * 2 - H], L = 2.5 + p.r() * 5, a = -0.9 + p.j(0.12); q.globalAlpha = 0.5 + p.r() * 0.5; q.lineWidth = 0.6 + p.r() * 0.9; q.beginPath(); q.moveTo(x - Math.cos(a) * L / 2, y - Math.sin(a) * L / 2); q.lineTo(x + Math.cos(a) * L / 2, y + Math.sin(a) * L / 2); q.stroke(); } }
+/** The drawing stops before the paper does: loose strokes run out into a thin bare edge. A small room sits in the middle of its page. */
+export function drawPage(c, tint, top = 0, bottom = view.H, left = 0, right = view.W) {
+  const W = view.W, H = view.H; top = Math.max(0, Math.round(top)); bottom = Math.min(H, Math.round(bottom)); left = Math.max(0, Math.round(left)); right = Math.min(W, Math.round(right));
+  const key = [W, H, view.k, tint, top, bottom, left, right].join();
+  if (key !== frameKey) { frameKey = key; const k = view.k, w = right - left, h = bottom - top; frame = canvas(W * k, H * k); const q = frame.getContext('2d'); q.scale(k, k); const p = new Pencil(q, 5); q.fillStyle = tint; q.fillRect(0, 0, W, H);
+    if (top > 12 || left > 12) { const dark = mix(tint, '#1b1640', 0.3); for (let i = 0; i < 260; i++) { const x = p.r() * W, y = p.r() * H, L = 10 + p.r() * 30; p.line([[x, y], [x + L * 0.58, y - L * 0.8]], p.r() < 0.5 ? dark : mix(tint, '#ffffff', 0.12), 0.6, { alpha: 0.16 }); } }
+    q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; q.fillStyle = '#000'; q.fill(p.path([[5, 5.4], [w / 2, 4.8], [w - 5, 5.4], [w - 4.6, h / 2], [w - 5, h - 5], [w / 2, h - 4.6], [5, h - 5], [4.6, h / 2]].map(([x, y]) => [x + left, y + top]), { smooth: false, wob: 0.8 })); q.strokeStyle = '#000';
+    for (let i = 0; i < (w + h) * 3.4; i++) { const u = p.r() * (w + h) * 2, [x, y] = u < w ? [u, 5] : u < w * 2 ? [u - w, h - 5] : u < w * 2 + h ? [5, u - w * 2] : [w - 5, u - w * 2 - h], L = 2.5 + p.r() * 5, a = -0.9 + p.j(0.12); q.globalAlpha = 0.5 + p.r() * 0.5; q.lineWidth = 0.6 + p.r() * 0.9; q.beginPath(); q.moveTo(left + x - Math.cos(a) * L / 2, top + y - Math.sin(a) * L / 2); q.lineTo(left + x + Math.cos(a) * L / 2, top + y + Math.sin(a) * L / 2); q.stroke(); } }
   c.drawImage(frame, 0, 0, W, H);
 }

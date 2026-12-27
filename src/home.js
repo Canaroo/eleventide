@@ -1,5 +1,6 @@
 // The end of the night: the walk home with your sister, the house without its colours, the door that sticks, and four ways it can go.
 // This is the only file that says who he is.
+import { paintBack } from './thursday-art.js';
 import { put } from './gfx.js';
 import { say, wait, choose } from './ui.js';
 import { game, transition, plays, goQuiet } from './core.js';
@@ -134,13 +135,7 @@ export const makeNight = (home) => ({
 export const back = {
   name: 'The Back Room', w: 13, h: 11, music: 'still', ambient: ['#cbb49c', '#a88f96'], outside: '#0d0c12', air: 'dust',
   spawns: { in: [104, 146, 'up'] }, lights: [[104, 80, 100, '#ffd9a0']], solid: (x, y) => y < 3 || y > 9 || x < 1 || x > 11,
-  paint(p) {
-    p.c.fillStyle = '#7f9a86'; p.c.fillRect(0, 0, 208, 48); p.scribble(0, 0, 208, 48, '#5f7c68', { gap: 3, w: 1.5, alpha: 0.5, angle: 1.57 }); for (let x = 20; x < 200; x += 16) for (let y = 8; y < 40; y += 14) p.dot(x + (y % 28 ? 8 : 0), y, 1.3, '#d8e2c8');
-    p.c.fillStyle = '#b9815a'; p.c.fillRect(0, 48, 208, 128); p.scribble(0, 48, 208, 128, '#8a5a40', { gap: 3, w: 1.5, alpha: 0.4, angle: 0.02 }); for (let y = 58; y < 176; y += 11) p.line([[16, y], [192, y]], '#7a4f38', 0.7, { smooth: false });
-    p.rect(16, 42, 176, 6, '#7a4f3e', { shade: 0 }); p.rect(0, 0, 16, 176, '#5b4860', { shade: 0 }); p.rect(192, 0, 16, 176, '#5b4860', { shade: 0 }); p.rect(0, 160, 84, 16, '#5b4860', { shade: 0 }); p.rect(124, 160, 84, 16, '#5b4860', { shade: 0 });
-    p.rect(60, 88, 88, 50, '#a8553f', { gap: 1.8, shade: 0.2 }); p.rect(66, 93, 76, 40, '#d9b266', { gap: 1.8, shade: 0.1 }); put(p.c, 'window', 104, 24);
-    for (const [x, y, a] of [[70, 26, -0.05], [140, 22, 0.06], [156, 30, -0.03]]) { p.c.save(); p.c.translate(x, y); p.c.rotate(a); p.rect(-8, -7, 16, 13, '#fbf6ea'); p.line([[-5, 3], [0, -3], [5, 3]], '#f7c63c', 1.6); p.dot(-3, -3, 1.4, '#ea604a'); p.c.restore(); }
-  },
+  paint: paintBack,
   ents: (f, W) => [
     { x: 104, y: 172, touch: [84, 158, 124, 180], onTouch: (W2) => { W2.goto('night', 'back'); } },
     look(42, 96, 'bed', [['narrator', 'The bed\'s made. The corners are perfect.', 'He made {sis}\'s this morning, too. No. _Somebody_ did. Somebody\'s been doing it like him.']], { solid: [16, 34], reach: [22, 24], tall: 40 }),

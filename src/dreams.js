@@ -5,7 +5,8 @@ import { game, goQuiet, plays } from './core.js';
 import { sfx, humTune } from './audio.js';
 import { startBattle } from './battle.js';
 import { plate } from './plates.js';
-import { T, look, blank, ground, plan, giveKeep } from './roomkit.js';
+import { paintSea, paintShedBack, paintShedFloor } from './thursday-art.js';
+import { T, look, blank, plan, giveKeep } from './roomkit.js';
 
 const gate = (id, room, spawn, after) => async (W) => {
   const r = await startBattle(id);
@@ -23,24 +24,10 @@ const S = plan([
   '#######..#######', '#######..#######', '#######..#######',
   '###.......######', '##............##', '##............##', '###....#.....###', '#########...####',
   '######......####', '#####........###', '#####........###', '######......####', '#######..#######', '###.......######']);
-const tiles = (p, M, a, b, edge) => {
-  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.floor(x, y)) { const X = x * T, Y = y * T; ground(p, X, Y, T, T, (x + y) % 2 ? a : b, { gap: 2.2 }); }
-  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.floor(x, y)) {
-    const X = x * T, Y = y * T, o = { smooth: false, wob: 0.5 };
-    if (!M.floor(x, y + 1)) { p.rect(X, Y + T, T, 7, edge, { gap: 1.8, ew: 0.6 }); p.line([[X, Y + T], [X + T, Y + T]], INK, 1.2, o); }
-    if (!M.floor(x, y - 1)) p.line([[X, Y], [X + T, Y]], INK, 1.2, o); if (!M.floor(x - 1, y)) p.line([[X, Y], [X, Y + T]], INK, 1.2, o); if (!M.floor(x + 1, y)) p.line([[X + T, Y], [X + T, Y + T]], INK, 1.2, o);
-  }
-};
 export const sea = {
   name: 'The Warm Sea, 5:10 AM', w: S.w, h: S.h, music: 'sea', ambient: ['#d9a88f', '#a98098'], outside: '#5a3626', air: 'steam', dream: true,
   spawns: { door: [128, 486, 'up'], top: [128, 120, 'up'] }, solid: S.solid, map: S,
-  paint(p, w, h) {
-    ground(p, 0, 0, w, h, '#a9653c', { gap: 3.4, angle: 0.08 });
-    for (let i = 0; i < 150; i++) { const x = p.r() * w, y = p.r() * h, n = 7 + p.r() * 10; p.line([[x, y], [x + n * 0.5, y - 2.4], [x + n, y]], p.r() < 0.35 ? '#ffe0b0' : '#7c4527', 1, { alpha: 0.6 }); }
-    for (let i = 0; i < 40; i++) p.dot(p.r() * w, p.r() * 70, 0.5 + p.r(), '#fff0c4');
-    for (const [x, y, r] of [[26, 100, 13], [232, 180, 16], [18, 330, 11], [238, 440, 13], [30, 480, 17]]) { p.oval(x, y, r, r * 0.5, '#fbeed6', { gap: 1.6, shade: 0.1 }); p.oval(x + r * 0.7, y + 4, r * 0.6, r * 0.32, '#fbeed6', { gap: 1.6, shade: 0.1 }); } // marshmallow, probably
-    tiles(p, S, '#f0e0c2', '#cf7f63', '#8a4a35');
-  },
+  paint: (p, w, h) => paintSea(p, w, h, S),
   under(c, t) { // slow bright ripples, only on the water
     c.strokeStyle = '#ffdca4'; c.lineWidth = 1; c.lineCap = 'round';
     for (let i = 0; i < 46; i++) { const x = (i * 61) % 250, y = (i * 97) % 520, k = (t * 0.25 + i * 0.13) % 1; if (S.floor(Math.floor(x / T), Math.floor(y / T)) || S.floor(Math.floor((x + 12) / T), Math.floor(y / T))) continue; c.globalAlpha = Math.sin(k * Math.PI) * 0.55; c.beginPath(); c.moveTo(x, y + k * 5); c.quadraticCurveTo(x + 5, y - 3 + k * 5, x + 11, y + k * 5); c.stroke(); } c.globalAlpha = 1;
@@ -92,14 +79,13 @@ export const shed = {
   name: 'The Shed, Behind Everything', w: M.w, h: M.h, music: 'shed', ambient: ['#b59a94', '#7c7a9c'], outside: '#241f38', air: 'dust', dream: true,
   spawns: { door: [128, 470, 'up'], top: [128, 118, 'up'] }, solid: M.solid, map: M,
   paint(p, w, h) {
-    ground(p, 0, 0, w, h, '#4e6a78', { angle: 1.57, gap: 3.4 }); for (let y = 6; y < h; y += 13) for (let x = 6; x < w; x += 13) p.dot(x, y, 1.1, '#26384a');
+    paintShedBack(p, w, h);
     outline(p, [[14, 96], [22, 96], [22, 156], [14, 156]], true, '#a87a5a'); outline(p, [[4, 84], [34, 84], [34, 98], [4, 98]], true, '#aab2c4');
     outline(p, [[226, 70], [236, 70], [236, 110], [240, 150], [222, 150], [226, 110]], false);
     outline(p, [[210, 236], [248, 252], [246, 260], [208, 246]], true, '#aab2c4'); outline(p, [[196, 330], [250, 330], [250, 344], [230, 344], [214, 338], [196, 340]], false); outline(p, [[8, 300], [18, 300], [20, 366], [6, 366]], true, '#e0604c'); outline(p, [[204, 420], [214, 410], [236, 440], [228, 450]], true, '#e6c23a');
     // One outline isn't a tool
     outline(p, [[20, 480], [18, 446], [12, 436], [14, 414], [24, 408], [24, 398], [38, 398], [38, 408], [48, 414], [50, 436], [44, 446], [42, 480]], false); { const c = p.c; c.save(); c.setLineDash([3, 2.4]); c.strokeStyle = '#f3ead8'; c.lineWidth = 1.3; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(31, 388, 9, 10, 0, 0, 7); c.moveTo(20, 384); c.lineTo(46, 382); c.stroke(); c.restore(); }
-    tiles(p, M, '#c79562', '#b98352', '#6b4630');
-    for (const [x0, y0, x1, y1] of [[128, 460, 128, 380], [128, 380, 78, 330], [78, 330, 78, 250], [78, 250, 160, 220], [160, 220, 160, 140]]) p.line([[x0, y0], [x1, y1]], '#5fb3e0', 5, { alpha: 0.7, smooth: false });
+    paintShedFloor(p, M);
   },
   over(c, t) { // one bulb on a long wire, swinging
     const a = Math.sin(t * 0.9) * 0.16, x = 128 + Math.sin(a) * 190, y = 30 + Math.cos(a) * 60; c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(128, -60); c.lineTo(x, y - 6); c.stroke(); c.fillStyle = '#fff2b8'; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.stroke();

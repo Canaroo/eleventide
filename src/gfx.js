@@ -106,18 +106,26 @@ export class Pencil {
     }
     c.globalAlpha = 1;
   }
+  /** Colour laid down in separate strokes that follow the form: along long things, around round ones, warm where the light lands and cool where it doesn't. Clip first. */
+  lay(x0, y0, x1, y1, color, { gap = 1.3, angle, alpha = 0.6, shade = 0.45, light, len, spread = 0.17, cover = 1.5 } = {}) {
+    if (this.bare) return;
+    const c = this.c, W = x1 - x0, H = y1 - y0, N = 8, bins = Array.from({ length: N }, () => new Path2D()), wd = clamp(gap * 0.6, 0.5, 1.7);
+    const slim = Math.max(W, H) / Math.max(0.1, Math.min(W, H)), a0 = angle ?? (slim > 2.4 ? (W > H ? 0.03 : 1.53) : -0.95) + this.j(0.12), bend = angle != null || slim > 2.4 ? 0.12 : 0.75;
+    const L0 = len || clamp(Math.min(W, H) * 0.6, 1.8, 9 + gap), k = shade / 0.45, f = light || ((u, v) => 0.6 + k * (0.27 - u * 0.24 - v * 0.38 - (u > 0.8 && v > 0.5 ? 0.1 : 0))), n = Math.min(26000, W * H * alpha * cover / (L0 * wd));
+    for (let i = 0; i < n; i++) {
+      const u = this.r(), v = this.r(), x = x0 + u * W, y = y0 + v * H, l = clamp(f(u, v, x, y) + this.j(spread), 0, 0.999), a = a0 + (u + v - 1) * bend + this.j(0.13), L = L0 * (0.55 + this.r() * 0.9), dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2, b = bins[Math.floor(l * N)];
+      b.moveTo(x - dx, y - dy); b.quadraticCurveTo(x + this.j(L * 0.07), y + this.j(L * 0.07), x + dx, y + dy);
+    }
+    bins.forEach((b, i) => { const l = i / (N - 1); c.strokeStyle = l < 0.55 ? mix(color, '#2f2560', (0.55 - l) * 1.15) : mix(color, '#ffe6b0', (l - 0.55) * 0.95); c.globalAlpha = 0.6; c.lineWidth = wd * (l < 0.3 ? 1.15 : 1); c.stroke(b); });
+    c.globalAlpha = 1;
+  }
   shape(pts, color, o = {}) {
-    const { edge = INK, ew = 0.8, shade = 0.45, gap = 1.3, angle = -0.95 + this.j(0.15), base = 0.28, paper = PAPER, hatch = 0.6 } = o;
+    const { edge = INK, ew = 0.8, shade = 0.45, gap = 1.3, base = 0.28, paper = PAPER, hatch = 0.6 } = o;
     const c = this.c, p = this.path(pts, o), [x0, y0, x1, y1] = this.bounds(pts);
     if (color) {
       c.save(); c.clip(p);
       c.fillStyle = this.bare ? PAPER : mix(color, paper, base); c.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4);
-      if (hatch) this.hatch(x0, y0, x1, y1, color, { gap, angle, alpha: hatch, w: gap * 0.7 });
-      if (shade) {
-        const w = x1 - x0, h = y1 - y0;
-        this.hatch(x0 + w * 0.55, y0 + h * 0.35, x1 + w * 0.25, y1 + h * 0.2, mix(color, INK, 0.45), { gap: gap * 1.2, angle: angle + 0.25, alpha: shade, w: gap * 0.6 });
-      }
-      if (shade && !this.bare && x1 - x0 > 9) this.hatch(x0 - 2, y0 - 2, x0 + (x1 - x0) * 0.4, y0 + (y1 - y0) * 0.45, mix(color, '#fff1c9', 0.55), { gap: gap * 1.5, angle: angle + 0.1, alpha: 0.34, w: gap * 0.7 });
+      if (hatch) this.lay(x0, y0, x1, y1, color, { gap, angle: o.angle, alpha: hatch, shade });
       c.restore();
     }
     if (edge && this.bare) { c.strokeStyle = '#8f8794'; c.lineWidth = Math.min(ew, 0.8); c.globalAlpha = 0.75; c.stroke(p); c.globalAlpha = 1; } else if (edge) {
