@@ -6,6 +6,7 @@ const by = (list) => (n) => list[Math.min(n, list.length - 1)];
 
 import { FRIDAY_FOES } from './foes-friday.js';
 import { WEEKEND_FOES } from './foes-weekend.js';
+import { MONDAY_FOES, GUESTS } from './foes-monday.js';
 import { VOICES } from './voices.js';
 
 export const FOES = {
@@ -99,7 +100,7 @@ export const FOES = {
       { id: 'check', label: 'Check', sub: 'Look closer', run: () => ({ calm: 6, text: ['THE WOBBLY CHAIR. Everyone says how well it\'s coping.', 'It\'s Focused, and it won\'t let go of it. Mellow melts that.'] }) },
       { id: 'sit', label: 'Sit On Floor', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', calm: 25, ease: true, text: by([['You sit on the floor next to it. "You don\'t have to be a chair right now," you say.', '_"...What would I be?"_'], ['You stay on the floor. It\'s a good floor. The chair ~sags~ a little.'], ['Neither of you is holding anything up. It\'s kind of nice.']])(n) }) },
       { id: 'torch', label: 'Hold The Light', sub: 'You: Focused', run: (b, n) => ({ me: 'focused', calm: 24, focus: 8, foe: n ? 'mellow' : undefined, text: by([['You point the flashlight at the bad leg and keep it very still.', 'You used to be bored stiff doing this. You used to say _"are we done?"_'], ['You hold the light. You could do this for hours, it turns out.'], ['Little to the left. There. You don\'t need telling.']])(n) }) },
-      { id: 'wobble', label: 'Wobble Too', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 20, foe: n ? 'mellow' : 'neutral', text: by([['"I\'m not fine either," you say. It comes out louder than you meant.', 'The chair stops creaking, to listen.'], ['"Everyone keeps telling me I\'m doing really well."', '_"Oh,"_ says the chair. _"They say that to me."_'], ['You wobble. It wobbles. For a moment you wobble in time.']])(n) }) },
+      { id: 'wobble', label: 'Wobble Too', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 20, foe: n ? 'mellow' : 'neutral', text: by([['"I\'ve had these socks on since Tuesday," you say. It comes out louder than you meant.', 'The chair stops creaking, to listen.'], ['"I put my cereal in the fridge and the milk in the cupboard."', '_"Oh,"_ says the chair. _"I do that with my weight."_'], ['You wobble. It wobbles. For a moment you wobble in time.']])(n) }) },
     ],
     cat: { bat: ['Crouton bats a loose screw across the floor and chases it into the dark.', 'That was a load-bearing screw. The chair goes easier on you.'], knock: ['Crouton leans on the bad leg with his whole face.', 'The chair wobbles, right out in public, and nothing terrible happens.'], combo: ['You wrap the tape. Crouton puts a paw on the end so it won\'t lift.', 'It\'s the neatest job either of you has ever done.'] },
     spare: ['You tear the tape with your teeth and smooth it down with a thumb. All four feet touch the floor.', '"Oh," says the chair. "Oh, that\'s _much_ better. Who taught you that?"'],
@@ -140,7 +141,7 @@ export const FOES = {
       await say('narrator', ['Before you can say anything, Crouton stands up.', 'He walks straight through the noise like it\'s tall grass.']);
       b.catX = { t: 0 }; while (b.catX.t < 1) await wait(0.03);
       await say('static', '*dont.* please. if you turn me off its just. _quiet._'); sfx('meow'); await say('crouton', ':soft:Mrow.');
-      await say('me', [':soft:He says quiet isn\'t the same as ^alone.^', 'He\'s mostly right. He\'s a cat. He\'s quiet at people all day.']);
+      await say('me', ':soft:He says he doesn\'t mind quiet. He\'s a cat. He\'s quiet at people all day.');
       await say('static', ['...', '_will someone be here in the morning?_']); await say('me', ':worry:...', ':soft:It\'s our street. We\'re always here in the morning.');
       await say('narrator', 'Crouton sits down in front of the screen, tucks in his paws, and starts to purr.'); sfx('purr'); await wait(0.9);
       await say('narrator', 'Then he reaches out one gray paw, and very gently, presses the button.');
@@ -149,8 +150,9 @@ export const FOES = {
     notYet: 'It can\'t hear you yet. There\'s too much noise in the way.',
     stubborn: ['You swing. The picture tears, then knits itself back together.', 'You can\'t break a noise. Somebody has to turn it off, gently.'],
   },
-  ...FRIDAY_FOES, ...WEEKEND_FOES,
+  ...FRIDAY_FOES, ...WEEKEND_FOES, ...MONDAY_FOES,
 };
+for (const [id, g] of Object.entries(GUESTS)) FOES[id].guests = g;
 // Give every foe its voice: what it says while it waits, the tempting wrong answer, and how much its day asks of you.
 for (const [id, v] of Object.entries(VOICES)) {
   const f = FOES[id]; Object.assign(f, { day: v.day, cues: (v.cues || []).map(([text, act]) => ({ text, act })), breathe: v.breathe, turn: v.turn });
@@ -161,7 +163,7 @@ export function allLines() {
   const out = [];
   const walk = (v) => { if (typeof v === 'string') out.push(v); else if (!v) return; else if (Array.isArray(v)) v.forEach(walk); };
   for (const f of Object.values(FOES)) {
-    [f.intro, f.taunts, f.calmTaunts, f.spare, f.notYet, f.beaten, f.phaseText, f.stubborn, f.dent, f.breathe, f.turn?.text, f.cues.map((q) => q.text), f.mortalText, f.humText, f.after, ...Object.values(f.cat)].forEach(walk);
+    [f.intro, f.taunts, f.calmTaunts, f.spare, f.notYet, f.beaten, f.phaseText, f.stubborn, f.dent, f.breathe, f.turn?.text, f.cues.map((q) => q.text), f.mortalText, f.humText, f.after, f.lost, f.returns?.map((r) => r.text), f.guests?.map((g) => g.lines), ...Object.values(f.cat)].forEach(walk);
     for (const a of f.acts) for (const n of [0, 1, 2, 3]) for (const phase of [0, 1]) walk(a.run({ phase, calm: 0 }, n).text);
   }
   return out;

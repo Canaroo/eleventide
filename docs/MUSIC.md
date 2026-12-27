@@ -38,4 +38,10 @@ It still stops before the end. The full tune is only in `eleven`.
 | `rewind` | The Rewind | Fourteen seconds long, however many days it takes |
 | `sunday` | The walk, and downstairs afterwards | A whole town going the same way at an ordinary speed |
 
+## Monday (version 7)
+
+| Track | Where | What it does with the tune |
+| --- | --- | --- |
+| `sign` | The Sign | The hum of the works sign, B flat, with the town's own tune over it. It stops where the others stop |
+
 The tune is hummed all the way through twice more: in the church, and on Tuesday night when the last person is in. Both lead into `eleven`.

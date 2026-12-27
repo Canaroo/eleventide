@@ -36,9 +36,10 @@ const boy = (p, arg) => {
     return;
   }
   const back = dir === 'up', la = f === 1 ? 1.8 : 0, ra = f === 3 ? 1.8 : 0, look = how === 'look' ? 1.6 : 0;
-  for (const [s, up] of [[-1, la], [1, ra]]) { limb(p, [[s * 2.2, -10], [s * 2.7, -5.6 - up * 0.5], [s * 2.8, -2.4 - up]], C.jeans, 3.6); p.line([[s * 2.8 - 1.9, -2.8 - up], [s * 2.8 + 1.9, -2.8 - up]], mix(C.jeans, '#e6ecff', 0.5), 0.9); p.shape([[s * 2.9 - 2.7, -0.4 - up], [s * 2.9 - 2.2, -2.2 - up], [s * 2.9 + 2.2, -2.2 - up], [s * 2.9 + 2.7, -0.4 - up], [s * 2.9, 0.5 - up]], C.white, soft); if (!back) p.line([[s * 2.9 - 1, -1.7 - up], [s * 2.9 + 1, -1.3 - up]], C.coral, 0.55); }
+  if (how === 'sit') { c.translate(0, 3.4); for (const s of [-1, 1]) { limb(p, [[s * 2.2, -9.4], [s * 3.1, -6], [s * 3.1, -3.4]], C.jeans, 3.8); p.shape([[s * 3.1 - 2.6, -2.2], [s * 3.1 - 2.1, -4], [s * 3.1 + 2.1, -4], [s * 3.1 + 2.6, -2.2]], C.white, soft); } } else for (const [s, up] of [[-1, la], [1, ra]]) { limb(p, [[s * 2.2, -10], [s * 2.7, -5.6 - up * 0.5], [s * 2.8, -2.4 - up]], C.jeans, 3.6); p.line([[s * 2.8 - 1.9, -2.8 - up], [s * 2.8 + 1.9, -2.8 - up]], mix(C.jeans, '#e6ecff', 0.5), 0.9); p.shape([[s * 2.9 - 2.7, -0.4 - up], [s * 2.9 - 2.2, -2.2 - up], [s * 2.9 + 2.2, -2.2 - up], [s * 2.9 + 2.7, -0.4 - up], [s * 2.9, 0.5 - up]], C.white, soft); if (!back) p.line([[s * 2.9 - 1, -1.7 - up], [s * 2.9 + 1, -1.3 - up]], C.coral, 0.55); }
   c.save(); c.translate(0, bob); if (f % 2) c.rotate(f === 1 ? 0.03 : -0.03);
   const arm = (s, pts, hand) => { limb(p, pts.map(([x, y]) => [x * s, y]), mix(T, INK, 0.06), 3.2); if (hand) p.oval(hand[0] * s, hand[1], 1.45, 1.4, C.skin, soft); }, hang = (s, k) => arm(s, [[4.4, -16], [6.6, -12.4], [6.4 - k * 0.3, -9 - k]], [6.4 - k * 0.4, -7.7 - k]);
+  if (how === 'sit') for (const s of [-1, 1]) arm(s, [[4.4, -16], [6.4, -12.4], [3.6, -9.4]], [2.8, -8.8]);
   if (back || !how || how === 'blink' || how === 'look') { hang(-1, ra); hang(1, la); }
   p.shape([[-4.4, -17.8], [4.4, -17.8], [6.2, -14], [5.6, -10.4], [6, -8], [5, -7.2], [-5, -7.2], [-6, -8], [-5.6, -10.4], [-6.2, -14]], T, soft); p.line([[-5.4, -8.5], [0, -8.1], [5.4, -8.5]], dk, 0.7); for (let x = -4.4; x < 5; x += 1.4) p.line([[x, -8.2], [x, -7.4]], dk, 0.4, { alpha: 0.8 });
   if (back) {

@@ -9,7 +9,8 @@ export const TELL = 0.42;
 const TAU = Math.PI * 2;
 
 export class Dodge {
-  constructor(attack, { speed = 1, density = 1, dur = null, tell = TELL, onHit, onGraze, onClose }) {
+  constructor(attack, { speed = 1, density = 1, dur = null, tell = TELL, pool = null, onHit, onGraze, onClose }) {
+    this.pool = pool && { ...pool, x: BOX.w / 2, y: BOX.h * 0.62, a: Math.random() * 6.3, t: 0 };
     this.attack = attackFor(attack); this.speed = speed; this.density = density; this.tell = tell; this.mems = {}; this.scope = ''; this.from = 0; this.lastTell = -1;
     this.dur = (dur ?? this.attack.dur) + tell; this.until = this.dur; this.onHit = onHit; this.onGraze = onGraze; this.onClose = onClose;
     this.x = BOX.w / 2; this.y = BOX.h * 0.62; this.vx = 0;
@@ -43,7 +44,7 @@ export class Dodge {
   }
   update(dt) {
     this.t += dt; this.inv = Math.max(0, this.inv - dt);
-    this.attack.tick(this, dt * this.speed);
+    this.attack.tick(this, dt * this.speed); this.keepUp(dt);
     for (const b of this.bullets) {
       if (b.tell > 0) { b.tell -= dt; continue; }
       b.age += dt; b.grazeT -= dt;
@@ -66,6 +67,12 @@ export class Dodge {
     this.sparks = this.sparks.filter((s) => s.t > 0);
     if (this.t >= this.dur) this.done = true;
   }
+  /** A patch of light that wanders about. Being in it counts. */
+  keepUp(dt) {
+    const q = this.pool; if (!q || this.t < this.tell) return; q.a += dt * q.v * 0.55;
+    const tx = BOX.w / 2 + Math.sin(q.a * 1.1) * 38, ty = BOX.h / 2 + Math.sin(q.a * 1.7 + 1) * 23, k = Math.min(1, dt * 1.6); q.x += (tx - q.x) * k; q.y += (ty - q.y) * k;
+    q.in = Math.hypot(this.x - q.x, this.y - q.y) < q.r; if (q.in && (q.t += dt) > 0.55) { q.t = 0; q.onKeep(); }
+  }
   burst(color, n) { for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(18, 46); this.sparks.push({ x: this.x, y: this.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: rand(0.2, 0.42), color }); } }
 
   draw(c, ox, oy, z, tint, still) {
@@ -74,6 +81,7 @@ export class Dodge {
     c.fillStyle = tint; c.fillRect(-2, -2, BOX.w + 4, BOX.h + 4);
     c.fillStyle = '#17142380'; c.fillRect(0, 0, BOX.w, BOX.h); c.fillStyle = '#171423'; c.globalAlpha = 0.86; c.fillRect(0, 0, BOX.w, BOX.h); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(0, 0, BOX.w, BOX.h); c.clip();
+    if (this.pool) { const q = this.pool; c.globalAlpha = q.in ? 0.5 : 0.28; c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = '#fff3c8'; c.lineWidth = q.in ? 1.4 : 0.8; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     for (const b of this.bullets) if (b.w) { if (b.tell > 0) this.drawTell(c, b, still); else this.drawZone(c, b); }
     c.restore();
     for (const b of this.bullets) if (!b.w) {
@@ -308,6 +316,30 @@ export const ATTACKS = {
   again: { dur: 8.2, tick(d) { // the same fourteen seconds, from the other side
     d.every('w', 1.55, () => { const m = d.mem, n = 7, h = BOX.h / n; m.flip = !m.flip; const g = clamp(Math.round(d.y / h - 1) + Math.round(rand(-1, 1)), 0, n - 2); for (let i = 0; i < n; i++) if (i !== g && i !== g + 1) d.add({ art: 'b-reel', x: m.flip ? -6 : BOX.w + 6, y: (i + 0.5) * h, vx: m.flip ? 37 : -37, spin: 4, r: 2.6, dmg: 5 }); });
     d.every('t', 1.8, () => d.add({ x: clamp(d.x + rand(-34, 34), 0, BOX.w - 6), y: -30, w: 6, h: 28, vy: 42, life: 3.2, color: '#a8713a', dmg: 5 }), 0.8);
+  } },
+  /* ---- Monday: The Long Goodbye ---- */
+  keys: { dur: 7.4, tick(d) { // they go most of the way across, and come back for something
+    d.every('k', 0.62, () => { const l = Math.random() < 0.5, y = clamp(d.y + rand(-22, 22), 6, BOX.h - 6), v = rand(40, 50), turn = rand(1.2, 2); d.add({ art: 'b-key', x: l ? -8 : BOX.w + 8, y, vx: l ? v : -v, r: 3, dmg: 5, spin: l ? 5 : -5, step: (b) => { if (b.age > turn && !b.back) { b.back = 1; b.vx *= -1; b.vy = rand(-8, 8); b.spin *= -1; } } }); });
+  } },
+  lids: { dur: 7.2, tick(d) { // Tupperware. It bounces
+    d.every('l', 0.78, () => { const l = Math.random() < 0.5; d.add({ art: 'b-lid', arg: String(Math.floor(rand(0, 3))), x: l ? -7 : BOX.w + 7, y: rand(8, 26), vx: (l ? 1 : -1) * rand(26, 40), vy: 0, ay: 82, spin: 3, r: 3.6, dmg: 5, step: (b) => { if (b.y > BOX.h - 5 && b.vy > 0) { b.vy = -Math.abs(b.vy) * 0.84; b.y = BOX.h - 5; } } }); });
+    d.every('t', 1.5, () => d.add({ art: 'b-lid', arg: '1', ...d.aim(rand(10, BOX.w - 10), -6, 40), rot: 0, spin: 4, r: 3.6, dmg: 4 }), 1);
+  } },
+  /* ---- Monday: The Missed Calls ---- */
+  ringing: { dur: 7.6, tick(d) { // it rings out from where it is, in rings
+    d.every('r', 1.15, () => { const m = d.mem; m.n = (m.n || 0) + 1; const x = m.n % 2 ? 10 : BOX.w - 10, n = 13, g = Math.floor(rand(0, n)); for (let i = 0; i < n; i++) if ((i - g + n) % n > 1) { const a = (i / n) * TAU; d.add({ art: 'b-sig', x, y: -6, vx: Math.cos(a) * 39, vy: Math.sin(a) * 39, r: 2.5, dmg: 5 }); } });
+    d.every('b', 2.3, () => { sfx('warn'); const h = 20; d.add({ x: 0, y: clamp(d.y - h / 2, 0, BOX.h - h), w: BOX.w, h, delay: 1 / d.speed, life: 0.36, color: '#8fd0f0', dmg: 6 }); }, 1);
+  } },
+  /* ---- Monday: The Sign ---- */
+  letters: { dur: 7.4, tick(d) {
+    d.every('l', 0.56, () => { const m = d.mem, w = 'WICKETTLAMP&ELECTRIC'; m.i = ((m.i ?? -1) + 1) % w.length; const x = Math.random() < 0.45 ? d.x : rand(8, BOX.w - 8); d.add({ art: 'b-letter', arg: w[m.i], x: clamp(x, 8, BOX.w - 8), y: -10, vy: 22, ay: 17, spin: rand(-0.7, 0.7), r: 4.8, dmg: 6 }); });
+  } },
+  bulbs: { dur: 7.6, tick(d) { // rows of them, on and off, the way it used to do on Saturdays
+    d.every('b', 1.5, () => { const m = d.mem, cols = 7, rows = 5; m.k = (m.k || 0) + 1; const gap = Math.floor(rand(0, 2)); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if ((m.k % 2 ? i : j) % 2 === gap && (d.density >= 0.8 || (i + j) % 3)) d.add({ orb: 6.2, x: (i + 0.5) * (BOX.w / cols), y: (j + 0.5) * (BOX.h / rows), r: 0, delay: 0.95 / d.speed, life: 0.5, color: '#ffd66e', dmg: 5 }); sfx('warn'); });
+  } },
+  cables: { dur: 7.4, tick(d) { // things swinging on ropes
+    d.every('c', 1.75, () => { const l = (d.mem.l = !d.mem.l), px = rand(30, BOX.w - 30), R = rand(46, 74); d.add({ art: 'b-letter', arg: l ? 'E' : 'T', x: l ? -10 : BOX.w + 10, y: 10, r: 4.8, dmg: 6, life: 2.6, step: (b) => { const a = (l ? -1 : 1) * Math.cos(b.age * 1.2) * 1.5; b.x = px + Math.sin(a) * R; b.y = -12 + Math.cos(a) * R; b.rot = -a; } }); });
+    d.every('s', 0.7, () => d.add({ art: 'b-spark', x: rand(4, BOX.w - 4), y: -5, vy: rand(26, 38), spin: 4, r: 2.3, dmg: 4 }), 0.5);
   } },
   whisper: { dur: 5, tick(d) { d.every('s', 0.3, () => d.add({ art: 'b-snow', x: rand(0, BOX.w), y: -4, vy: 22, r: 1.8, dmg: 2 })); } },
 };

@@ -72,8 +72,8 @@ export const FRIDAY_FOES = {
     notYet: 'It isn\'t finished counting. It\'s one short.', beaten: ['The glass goes. The hands drop off, one after the other.', '_The card is still in the rack. It still says IN._'],
   },
   bus: {
-    name: 'The Last Bus', art: 'foe-bus', stage: 'road', fit: 0.95, level: 5, xp: 34, hp: 190, mood: 'rattled', music: 'lastbus', boss: true, voice: 'driver',
-    intro: ['The number 11 comes around the corner with every light on and nobody driving.', 'It isn\'t slowing down. _It has decided that if it never stops, it never has to have been the last one._'],
+    name: 'The Last Bus', art: 'foe-bus', stage: 'road', fit: 0.95, level: 5, xp: 34, hp: 190, mood: 'rattled', music: 'lastbus', boss: true, voice: 'driver', shape: 'pace', pace: [0.8, 1.1, 1.35],
+    intro: ['The number 11 comes around the corner with every light on and nobody driving.', 'It isn\'t slowing down. _If it never stops, it never has to have been the last one._'],
     attacks: ['lanes', 'punch'],
     phases: [
       { attacks: ['lanes', 'punch'], moods: ['rattled', 'focused', 'rattled'] },

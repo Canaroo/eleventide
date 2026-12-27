@@ -7,7 +7,7 @@ import { showPad, dir, padMode, setDrag, walkStick } from './touch.js';
 import { play, sfx, voice, setHum } from './audio.js';
 import { ROOMS } from './rooms.js';
 import { openMenu } from './screens.js';
-import { noticed, coloured, hour } from './rules.js';
+import { noticed, coloured, hour, maxHpFor } from './rules.js';
 import { drawMarks, drawGoal, drawExits, glint, isPerson } from './cues.js';
 import { spotNear, SPOT_LINES } from './rituals.js';
 import { drawJournal } from './journal.js';
@@ -86,7 +86,7 @@ export class World {
 
   update(dt) {
     if (!this.busy && !game.trans && this.unstick()) this.checkpoint();
-    this.t += dt; this.banner -= dt; if (this.ring) this.ring.t += dt * 2.2;
+    this.t += dt; this.banner -= dt; if (this.seat) { const s = game.state, q = this.seat; q.t += dt; if ((q.n = (q.n || 0) + dt) > 0.5 && s.hp < maxHpFor(s.level)) { q.n = 0; s.hp++; } } if (this.ring) this.ring.t += dt * 2.2;
     const p = this.p; let v = this.busy || game.trans ? { x: 0, y: 0 } : dir();
     if (v.x || v.y) this.goal = null; else if (this.goal && !this.busy) v = this.follow(dt);
     p.moving = false;
@@ -259,7 +259,13 @@ export class World {
     }
     const dx = g.path[0][0] - p.x, dy = g.path[0][1] - p.y, m = Math.hypot(dx, dy), k = Math.min(1, m / 2.5); return { x: (dx / m) * k, y: (dy / m) * k };
   }
+  /** Sit for as long as you like. HP comes back a little at a time, it saves, and a tap gets you up again. */
+  async sit(x, y) {
+    const p = this.p, from = [p.x, p.y, p.dir]; this.checkpoint(); p.x = x; p.y = y; p.dir = 'down'; this.trail = [[x + 17, y + 5, 'down']]; showPad('tap');
+    await new Promise((up) => { this.seat = { t: 0, up }; }); this.seat = null; [p.x, p.y, p.dir] = from; this.trail = [[this.cat.x, this.cat.y, 'down']]; this.resetTrail(); showPad('none');
+  }
   press(k) {
+    if (this.seat) { if (this.seat.t > 0.8) this.seat.up(); return; }
     if (this.busy || game.trans) return;
     if (k === 'a') {
       const e = this.near;
@@ -311,7 +317,7 @@ export class World {
     c.save(); c.translate(-X, -Y);
     if (r.around && mh < H) this.surround(c, X, Y, W, H, mw, mh); if (this.far) drawFar(c, this.far, X, Y); c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t); if (!this.busy && !game.trans) drawGoal(c, this);
     const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95 && (e.draw || !e.art || (e.x > X - 170 && e.x < X + W + 170)));
-    list.push({ y: p.y, draw: () => { const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = p.moving || (this.rest ||= this.t) < 0 ? (this.rest = 0, (side ? 'side' : p.dir) + f) : this.standing(p.dir, side); this.ground(c, this.hero ? 'folk' : 'me', this.hero ? this.hero + ':' + pose : pose, p.x, p.y, 6, p.dir === 'left'); put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
+    list.push({ y: p.y, draw: () => { const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = this.seat && !this.hero ? 'sit' : p.moving || (this.rest ||= this.t) < 0 ? (this.rest = 0, (side ? 'side' : p.dir) + f) : this.standing(p.dir, side); this.ground(c, this.hero ? 'folk' : 'me', this.hero ? this.hero + ':' + pose : pose, p.x, p.y, 6, p.dir === 'left'); put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
     if (game.state.flags.cat || this.catHop) list.push({ y: this.catHop ? this.catHop.y1 + 1 : this.cat.y, draw: () => this.drawCat(c) });
     if (this.pal) list.push({ y: this.pal.y, draw: () => { const k = this.pal; const side = k.dir === 'left' || k.dir === 'right'; const pose = (side ? 'side' : k.dir) + (k.idle > 0.1 ? 0 : Math.floor(k.step / 6) % 4), who = this.palWho; this.ground(c, who === 'sis' ? 'sis' : 'folk', who === 'sis' ? pose : who + ':' + pose, k.x, k.y, 6, k.dir === 'left'); put(c, who === 'sis' ? 'sis' : 'folk', k.x, k.y, { arg: who === 'sis' ? pose : who + ':' + pose, flip: k.dir === 'left' }); } });
     this.lampsNow = this.ents.filter((e) => e.light && e.light[0] > 50);
@@ -327,7 +333,7 @@ export class World {
       const name = typeof r.name === 'function' ? r.name(game.state.flags) : r.name, a = clamp(Math.min(this.banner, 2.6 - this.banner) * 3, 0, 1), w = textWidth(c, name, 13) + 24;
       c.globalAlpha = a; panel(c, W / 2 - w / 2, view.st + 8, w, 22, '#d9a21f'); drawText(c, name, W / 2, view.st + 12, INK, 13, 'center'); c.globalAlpha = 1;
     }
-    this.drawTalk(c, X, Y, W, H); this.drawHints(c, W, H);
+    this.drawTalk(c, X, Y, W, H); this.drawHints(c, W, H); if (this.seat?.t > 3) { c.globalAlpha = Math.min(1, (this.seat.t - 3) / 2) * 0.8; inked(c, 'Tap to get up', W / 2, H - view.sb - 26, 12, '#f3ead8'); c.globalAlpha = 1; }
     if (this.busy && this.journal && padMode() === 'list' && !talking()) drawJournal(c, this, W);
   }
   /** Anything big enough to lose him behind thins out while he's back there. */

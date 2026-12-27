@@ -1,8 +1,9 @@
 // Shared pieces for building places: things to look at, ground, the figure in the distance.
 import { put, mix, INK } from './gfx.js';
-import { say, wait, setCorner } from './ui.js';
+import { say, wait, choose, setCorner } from './ui.js';
 import { dailyOf, ritual } from './rituals.js';
-import { game, goQuiet } from './core.js';
+import { game, goQuiet, how } from './core.js';
+import { sfx } from './audio.js';
 import { noticed, coloured, SMALL_THINGS } from './rules.js';
 
 export const T = 16;
@@ -36,5 +37,20 @@ export const lit = [92, '#ffb347', 0, -30];
 export const hedgeRow = (row, odd, gap = [7, 8]) => Array.from({ length: 16 }, (_, i) => i).filter((i) => !gap.includes(i)).map((i) => ({ x: i * T + 8, y: row * T + 15, art: 'hedge', arg: odd ? 'odd' : '' }));
 /** A place drawn as text: '.' is floor, anything else is not. */
 export const plan = (rows) => ({ w: rows[0].length, h: rows.length, rows, floor: (x, y) => rows[y]?.[x] === '.', solid: (x, y) => rows[y]?.[x] !== '.' });
+/** Somewhere to sit for as long as you like. `lines` is a thing you notice each time, in turn; the last one repeats. */
+export const seat = (x, y, art, lines, o = {}) => ({ x, y, art, solid: [16, 5], reach: [20, 18], tall: 22, mark: () => 'rest', talk: async (W) => {
+  const s = (game.state.flags.seen ||= {}), k = o.key || art + x, n = s[k] || 0, l = lines[Math.min(n, lines.length - 1)]; s[k] = n + 1; await W.sit(x + (o.sitX || 0), y + (o.sitY ?? 1)); if (l) await say(...(Array.isArray(l) ? l : ['narrator', l]));
+}, ...o });
+/**
+ * Somebody from earlier in the week, turning up again. `ok` is what they say if it ended kindly. If it didn't, they say
+ * `cross`, and you can apologise (`after`) or leave it. Nobody asks you to, and nothing depends on it.
+ */
+export const again = (id, x, y, { ok, more, cross, after, art = 'foe-' + id, arg = 'mellow', ...o }) => ({ x, y, art, arg, shadow: 8, solid: [9, 5], reach: [18, 18], tall: 36, scale: 0.42, who: 'back-' + id, ...o,
+  mark: () => (o.mark ? o.mark() : !game.state.flags.back?.[id + game.state.room] ? 'new' : 'done'), talk: async (W) => {
+    const f = game.state.flags, b = (f.back ||= {}), k = id + game.state.room, first = !b[k]; b[k] = true;
+    if (how(id) !== 'fight') { const l = !first && more ? more : how(id) === 'sorry' && first && after ? after : ok; for (const q of l) await say(...q); W.refresh(); return; }
+    for (const q of cross) await say(...q); const a = await choose([{ id: 'sorry', label: 'Say sorry', color: '#8fd0f0' }, { id: 'leave', label: 'Leave it', color: '#c9c5da' }], { cols: 2, cancel: true });
+    if (a === 'sorry') { game.state.foes[id] = 'sorry'; sfx('calm'); await say('me', ':soft:Sorry about before.'); for (const q of after) await say(...q); } W.refresh();
+  } });
 /** Give a keepsake; the first one goes straight into the pocket. */
 export function giveKeep(id) { const s = game.state; if (!s.keeps.includes(id)) s.keeps.push(id); s.keep ||= id; }

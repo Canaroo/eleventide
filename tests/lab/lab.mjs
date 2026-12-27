@@ -19,7 +19,7 @@ export function hands(kind) {
     if ((think -= dt) <= 0) {
       think = H.think * (0.8 + Math.random() * 0.4); const seen = past[0], old = d.t - seen.t, close = seen.b.map((b) => [b, d.gap(b)]).sort((p, q) => p[1] - q[1]).slice(0, H.eyes).map((q) => q[0]); let best = -1e9; const sx = d.x, sy = d.y;
       for (let i = 0; i < 49; i++) {
-        const a = (i / 16) * 6.283, r = i === 48 ? 0 : i < 16 ? 10 : i < 32 ? 24 : 42, x = Math.max(5, Math.min(BOX.w - 5, sx + Math.cos(a) * r)), y = Math.max(5, Math.min(BOX.h - 6, sy + Math.sin(a) * r)); let s = -Math.hypot(x - BOX.w / 2, y - BOX.h * 0.58) * 0.05;
+        const a = (i / 16) * 6.283, r = i === 48 ? 0 : i < 16 ? 10 : i < 32 ? 24 : 42, x = Math.max(5, Math.min(BOX.w - 5, sx + Math.cos(a) * r)), y = Math.max(5, Math.min(BOX.h - 6, sy + Math.sin(a) * r)); let s = -Math.hypot(x - BOX.w / 2, y - BOX.h * 0.58) * 0.05; if (d.pool) { const k = Math.min(1, (0.4 * H.v) / Math.max(1, r)), g = Math.hypot(sx + (x - sx) * k - d.pool.x, sy + (y - sy) * k - d.pool.y); s -= Math.max(0, g - d.pool.r * 0.6) * 0.16; }
         for (const b of close) for (const t of [0.1, 0.25, 0.45, 0.7]) {
           const go = Math.max(0, t + old - b.wait), k = Math.min(1, (t * H.v) / Math.max(1, r)); if (b.wait > t + old + 0.35) continue;
           d.x = sx + (x - sx) * k; d.y = sy + (y - sy) * k; const g = d.gap({ ...b, x: b.x + (b.vx || 0) * go, y: b.y + (b.vy || 0) * go + 0.5 * b.ay * go * go }); if (g < 7.5) s -= (7.5 - g) * (g < 2.6 ? 9 : 1.4) * (b.wait > t + old ? 0.6 : 1);
@@ -41,7 +41,7 @@ const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const flush = () => new Promise((r) => setImmediate(r));
 /** One real battle. Returns how it went. */
 export async function fight(id, kind, { level, items, cozy = false, keep = null } = {}) {
-  const st = (game.state = newState()); st.level = level; st.hp = rules.maxHpFor(level); st.items = { ...items }; st.keep = keep; game.settings.cozy = cozy; game.settings.sfx = game.settings.music = false;
+  const st = (game.state = newState()); st.level = level; st.hp = rules.maxHpFor(level); st.items = { ...items }; st.keep = keep; st.foes = { ...WEEK }; game.settings.cozy = cozy; game.settings.sfx = game.settings.music = false;
   const b = new Battle(id); game.scene = b; let out = null, h = null, t = 0, hits = 0, losses = 0, mortal = 0, seenMortal = false; b.result.then((r) => { out = r; }); b.enter();
   while (!out && t < 2400) {
     await flush(); const l = touch.currentList();
@@ -50,13 +50,13 @@ export async function fight(id, kind, { level, items, cozy = false, keep = null 
       const has = (id) => l.items.find((i) => i.id === id && !i.disabled), pick = (...ids) => { const i = ids.map(has).find(Boolean) || l.items.find((x) => !x.disabled); touch.showPad('none'); l.done(i.id); };
       const think = kind === 'sharp' ? 0.7 : kind === 'player' ? 1.3 : 2; for (let k = 0; k < think / DT && touch.currentList(); k++) { ui.updateUi(DT); b.update(DT); if (b.meter.mortal && !seenMortal) { seenMortal = true; mortal++; } if (!b.meter.mortal) seenMortal = false; t += DT; if (b.over) break; }
       await flush(); if (has('retry')) { if (++losses >= 9) { out = 'lost'; break; } l.done('retry'); await flush(); continue; } if (b.over || touch.currentList() !== l) continue;
-      const m = b.meter, max = m.max, food = has('cocoa') || has('pie') || has('bar') || has('mint') || has('leaf');
-      if (l.fixed) { if (m.mortal && b.focus >= 20 && !b.purred) pick('cat'); else if (m.target < max * 0.42 && ['cocoa', 'pie', 'bar', 'mint'].some((k) => st.items[k] > 0)) pick('item'); else if (b.calm >= 100) pick('spare'); else if (b.focus >= 60) pick('cat'); else if (kind !== 'new' && m.target < max * 0.55 && b.focus < 40) pick('breathe'); else pick('act'); }
+      const m = b.meter, max = m.max, food = has('cocoa') || has('cup') || has('parcel') || has('pie') || has('bar') || has('mint') || has('leaf');
+      if (l.fixed) { if (m.mortal && b.focus >= 20 && !b.purred) pick('cat'); else if (m.target < max * 0.42 && ['cocoa', 'cup', 'parcel', 'pie', 'bar', 'mint'].some((k) => st.items[k] > 0)) pick('item'); else if (b.calm >= 100) pick('spare'); else if (b.focus >= 60) pick('cat'); else if (b.mute.size && (b.mute.size > 2 || (kind !== 'new' && b.cue && b.mute.has(b.cue.act)))) pick('breathe'); else if (kind !== 'new' && m.target < max * 0.55 && b.focus < 40) pick('breathe'); else pick('act'); }
       else if (l.items.some((i) => i.id === 'purr')) m.mortal && has('purr') ? pick('purr') : pick('combo', 'knock', 'bat');
       else if (has('nudge')) pick(m.target < max * 0.5 ? 'lean' : 'nudge');
-      else if (food) pick('cocoa', 'pie', 'bar', 'mint', 'leaf');
+      else if (food) pick('cocoa', 'cup', 'parcel', 'pie', 'bar', 'mint', 'leaf');
       else {
-        const want = rules.counterTo(b.foeMood), word = want && MOOD[want].name, acts = l.items.filter((i) => i.id !== 'check' && !b.def.acts.find((a) => a.id === i.id)?.rush), cue = b.cue && acts.find((i) => i.id === b.cue.act), smart = Math.random() < { new: 0.45, player: 0.75, sharp: 0.95 }[kind];
+        const want = rules.counterTo(b.foeMood), word = want && MOOD[want].name, acts = l.items.filter((i) => i.id !== 'check' && !b.mute.has(i.id) && !b.def.acts.find((a) => a.id === i.id)?.rush), cue = b.cue && acts.find((i) => i.id === b.cue.act), smart = Math.random() < { new: 0.45, player: 0.75, sharp: 0.95 }[kind];
         const fit = acts.filter((i) => i.sub?.includes(word)).sort((p, q) => (b.used[p.id] || 0) - (b.used[q.id] || 0)); pick((smart && cue ? cue : smart && fit[0] ? fit[0] : acts[Math.floor(Math.random() * acts.length)]).id);
       }
       continue;
@@ -68,8 +68,10 @@ export async function fight(id, kind, { level, items, cozy = false, keep = null 
   return { won: !losses, losses, turns: b.turn, hits, mortal, left: Math.max(0, b.meter.target) / b.meter.max, t };
 }
 /** What somebody has with them by the time they meet each foe. */
-const early = { cocoa: 2, headphones: 1, bar: 1, pop: 1 }, fri = { cocoa: 3, bar: 1, pop: 1, headphones: 1 }, sat = { cocoa: 2, bar: 1, pop: 1, pie: 1, headphones: 1 };
-export const BILL = { lamp: [1, { cocoa: 3, headphones: 1 }], basket: [2, early], kettle: [2, early], chair: [3, early], static: [3, early], casserole: [3, fri], hand: [4, fri], weather: [4, fri], clock: [4, fri], bus: [5, fri], talk: [5, sat], book: [5, sat], rewind: [6, sat] };
+const early = { cocoa: 2, headphones: 1, bar: 1, pop: 1 }, fri = { parcel: 3, bar: 1, pop: 1, headphones: 1 }, sat = { parcel: 2, bar: 1, pop: 1, pie: 1, headphones: 1 };
+/** How the week went, for whoever turns up to help. */
+const WEEK = Object.fromEntries(['lamp', 'basket', 'kettle', 'chair', 'static', 'casserole', 'hand', 'weather', 'clock', 'bus', 'talk', 'book', 'rewind', 'goodbye', 'calls'].map((k) => [k, process.env.ROUGH ? 'fight' : 'mercy']));
+export const BILL = { lamp: [1, { cocoa: 3, headphones: 1 }], basket: [2, early], kettle: [2, early], chair: [3, early], static: [3, early], casserole: [3, fri], hand: [4, fri], weather: [4, fri], clock: [4, fri], bus: [5, fri], talk: [5, sat], book: [5, sat], rewind: [6, sat], goodbye: [6, sat], calls: [6, sat], sign: [7, sat] };
 export async function table(ids, kinds, runs, opts = {}) {
   const rows = {}; for (const id of ids) for (const k of kinds) { const [level, items] = BILL[id], r = []; for (let i = 0; i < runs; i++) r.push(await fight(id, k, { level, items, ...opts })); (rows[id] ||= {})[k] = { win: mean(r.map((x) => +x.won)), losses: mean(r.map((x) => x.losses)), turns: mean(r.map((x) => x.turns)), hits: mean(r.map((x) => x.hits / Math.max(1, x.turns))), left: mean(r.map((x) => x.left)), secs: mean(r.map((x) => x.t)) }; } return rows;
 }

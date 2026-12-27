@@ -2,7 +2,7 @@
 
 /** Which of the house's objects are part of a day, whatever that day calls them. */
 const DAILY = { photo: 'photo', coatrack: 'rack', couch: 'couch', plant: 'fern', tv: 'tv', shelf: 'shelf' };
-const HOUSE = new Set(['home', 'night', 'fhome', 'shome', 'uhome', 'thome']);
+const HOUSE = new Set(['home', 'night', 'fhome', 'shome', 'uhome', 'mhome', 'thome']);
 export const dailyOf = (art, room) => (HOUSE.has(room) ? DAILY[art] || null : null);
 /** What you say to yourself once you've looked at the same thing on two, three and four days running. Never a score: nobody's counting but you. */
 export const LINES = {

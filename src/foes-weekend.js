@@ -16,15 +16,15 @@ export const WEEKEND_FOES = {
       { id: 'job', label: 'Hand It A Plate', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', foe: n ? 'mellow' : undefined, calm: 25, text: by([['You hand it a stack of plates. It stops mid-word.', 'It holds them to its chest. It has never been so useful in its life.'], ['You give it a dish towel. It nearly cries.'], ['"Could you take the coats up?" It takes the coats up like they\'re medals.']])(n) }) },
       { id: 'ask', label: 'Ask It Back', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 21, foe: n ? 'neutral' : undefined, text: by([['"How did YOU know him?" you say, louder than you meant to.', 'All four balloons go blank. Then one fills up, slowly, in different handwriting.'], ['"Did he ever make YOU hold the flashlight?"', '"_...Every time,_" it says. "I was always pointing it wrong."'], ['"Do you miss him?" It turns out that\'s allowed. You can just ask that.']])(n) }) },
     ],
-    cat: { bat: ['Crouton bats a balloon. It says "SO" all the way down to the floor.', 'That\'s one fewer.'], knock: ['Crouton lies down across both shoes. The conversation can\'t move its feet.', 'It has to pet him. That\'s the rule. That\'s everyone\'s rule.'], combo: ['You point at the cat. "That\'s Crouton." Everybody is saved.', 'They\'ll talk about the cat for the next eleven minutes.'] },
-    spare: ['"Well," it says. "We should let you go." It steps aside, and it _does_ let you go.', 'On the way past, one of them squeezes your arm, once, and says nothing at all. It\'s the best thing it\'s said.'],
+    cat: { bat: ['Crouton bats a balloon. It says "SO" all the way down to the floor.', 'That\'s one fewer.'], knock: ['Crouton lies down across both shoes. The conversation can\'t move its feet.', 'It has to pet him. That\'s the rule. That\'s everyone\'s rule.'], combo: ['You point at the cat. "That\'s Crouton." Everybody is saved.', 'They\'ll talk about the cat till the coffee\'s gone.'] },
+    spare: ['"Well," it says. "We should let you go." It steps aside, and it _does_ let you go.', 'On the way past, one of them squeezes your arm, once, and says nothing at all. It goes and stands by the coats.'],
     notYet: 'It isn\'t finished. It\'s afraid of what happens when it\'s finished.', beaten: ['The balloons go down, one by one, all over the rug.', '_Somewhere in the kitchen, somebody very quietly starts drying the same plate again._'],
   },
   book: {
     name: 'The Guest Book', art: 'foe-book', stage: 'hall', level: 5, xp: 22, hp: 160, mood: 'focused', music: 'battle',
     intro: ['A book on a stand turns itself to face you and uncaps its own pen.', '"NAME," it says, in beautiful handwriting. "TOWN. _RELATIONSHIP._"'],
     attacks: ['ruled', 'ink', 'ruled+pulse'],
-    taunts: ['PLEASE USE ONE LINE.', 'RELATIONSHIP: that isn\'t a relationship, that\'s a _smudge._', 'ELEVEN PEOPLE HAVE WRITTEN "FRIEND". WERE THEY ALL?', 'WE ASK THAT YOU PRESS HARD.', 'NEXT TO "TOWN" YOU HAVE WRITTEN "HERE".'],
+    taunts: ['PLEASE USE ONE LINE.', 'RELATIONSHIP: that isn\'t a relationship, that\'s a _smudge._', 'NINE PEOPLE HAVE WRITTEN "FRIEND". WERE THEY ALL?', 'WE ASK THAT YOU PRESS HARD.', 'NEXT TO "TOWN" YOU HAVE WRITTEN "HERE".'],
     calmTaunts: ['I only have the one question. I know it isn\'t a big enough line.', 'A little boy drew a dog on page four. I kept it.', 'Nobody ever comes back to read me.'],
     status: (b) => b.calm >= 100 ? 'The book has moved the pen to where you can reach it. (SPARE)' : b.calm >= 60 ? 'It has stopped underlining.' : b.calm >= 30 ? 'A page turns by itself. It\'s looking for more room.' : 'It taps the word RELATIONSHIP with the end of the pen.',
     acts: [
@@ -38,7 +38,7 @@ export const WEEKEND_FOES = {
     notYet: 'It isn\'t satisfied with your answer. It\'s not sure it asked it right.', beaten: ['Pages all over the good carpet. You pick them up. They\'re out of order now.', '_"TOWN: HERE,"_ says the one on top.'],
   },
   rewind: {
-    name: 'The Rewind', art: 'foe-rewind', stage: 'tape', fit: 0.9, level: 6, xp: 40, hp: 156, mood: 'rattled', music: 'rewind', boss: true, voice: 'tape',
+    name: 'The Rewind', art: 'foe-rewind', stage: 'tape', fit: 0.9, level: 6, xp: 40, hp: 156, mood: 'rattled', music: 'rewind', boss: true, voice: 'tape', shape: 'yep', lost: ['*K-CHK.*', '*"AGAIN."*'],
     intro: ['The kitchen clock runs backwards. Something behind the door goes *k-chk.*', '*"AND WHAT IF YOU\'D TURNED AROUND?"* It has fourteen seconds of Tuesday, and it plays them again.'],
     attacks: ['rewind', 'again'],
     phases: [{ attacks: ['rewind', 'again'], moods: ['rattled', 'focused'] }, { attacks: ['beams>pins>scan', 'spools+rewind', 'drops>saw>channels', 'again'], moods: ['focused', 'rattled', 'mellow'] }, { attacks: ['lanes>front>headlights', 'again+pulse', 'spools+rewind', 'beams>lanes>again'], moods: ['mellow', 'rattled', 'focused'] }],

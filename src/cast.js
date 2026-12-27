@@ -43,6 +43,8 @@ export const CAST = {
   dev: { name: 'Dev', col: '#3f7fa8', coat: '#4f8fb8', legs: '#4b4a55', hair: '#1f1a20', skin: S.brown, style: 'mop', voice: ['triangle', 250, 0.1], tempo: 44 },
   finn: { name: 'Finn', col: '#a86a3f', coat: '#d9a26a', legs: '#5a5446', hair: '#d9a24a', skin: S.pale, style: 'crop', voice: ['triangle', 275, 0.1], tempo: 42 },
   tape: { name: 'The Rewind', col: '#8a6a4a', voice: ['sawtooth', 215, 0.04], tempo: 40, noface: 1 },
+  sign: { name: 'The Sign', col: '#c98a1f', voice: ['sawtooth', 120, 0.045], tempo: 24, noface: 1 },
+  phone: { name: 'Your Phone', col: '#4a7f8c', voice: ['square', 440, 0.02], tempo: 30, noface: 1 },
   book: { name: 'The Guest Book', col: '#7a4a5a', voice: ['sine', 205, 0.12], tempo: 27, noface: 1 },
   radio: { name: 'Radio', col: '#8d5f42', voice: ['sawtooth', 190, 0.025], tempo: 36, noface: 1 },
 };

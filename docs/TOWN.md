@@ -72,7 +72,7 @@ Everything here is a different way of finding out that nobody says it properly. 
 
 End cards (`saturdayFor`): The Banister Knot, As Far As The Door, Fresh Air, and A Firm Grip (you mostly fought).
 
-## How Sunday goes, and Tuesday
+## How Sunday goes, and after
 
 No fights. `src/sunday.js`.
 
@@ -80,9 +80,10 @@ No fights. `src/sunday.js`.
 2. **The walk.** Every porch light is on in daylight, and people step off their porches and fall in behind.
 3. **The small church.** Then the card (`f.last`): read one aloud (or say your own), pass it to somebody, or keep it in your pocket. "He was my grandpa" is said here and nowhere else after Thursday.
 4. **The tune.** Everyone hums it to where it stops. If Thursday ended in *Eleven O'Clock* you and your sister finish it; if not, Gladys does.
-5. **Downstairs.** What Bev does with the jar (`f.jar`), and the washing-up, where you hum without noticing.
-6. **Tuesday, 7:41.** You hold out your sister's lunch. She says "yep". Then she comes back.
-7. **Eleven o'clock.** Supper under a plate, the cap on its peg, the porch light. You wait up in his chair. Mom is the first person in the story to ask who left the light on.
+5. **Downstairs.** What you'd do with the jar (`f.jar`; the town votes on it), and the washing-up, where you hum without noticing.
+6. **Monday** (`src/monday.js`). The relatives go home. Your own phone is ringing in the deep end of a drained pool, and there's a message on it. At four, the sign comes down.
+7. **Tuesday, 7:41.** You hold out your sister's lunch. She says "yep". Then she comes back. Then you walk to the bus, past everybody, and they're busy.
+8. **Eleven o'clock.** Supper under a plate, the cap on its peg, the porch light. You wait up in his chair. Mom is the first person in the story to ask who left the light on.
 
 End cards (`LASTS`): One True Thing, In Good Hands, Kept.
 

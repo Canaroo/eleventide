@@ -57,3 +57,20 @@ These are first-try wins, from 36 fights each. On the Rewind a new player loses 
 In Cozy mode a new player won all five of the hardest fights first time (20 tries each).
 
 The numbers for each day, and for each foe on top of it, are at the bottom of `src/voices.js`.
+
+## Version 7
+
+Same tool, first-try wins, 36 or more fights each. "By force" is a player who has fought everyone all week.
+
+| Fight | New player | Average | Sharp |
+| --- | --- | --- | --- |
+| The Last Bus (now needs you to stand in the light) | 27 to 35% | 73 to 75% | 100% |
+| The Small Talk | 50 to 60% | 100% | 100% |
+| The Guest Book | 95% | 100% | 100% |
+| The Rewind (now takes your words) | 0% | 35 to 55% | 95 to 100% |
+| The Long Goodbye | 95% | 100% | 100% |
+| The Missed Calls | 100% | 100% | 100% |
+| The Sign | 97% | 100% | 100% |
+| The Sign, by force all week | 94% | 94% | 100% |
+
+A new player loses to the Rewind about 2.8 times before winning. That's meant: the tape is supposed to come round again, and it eases off each time.

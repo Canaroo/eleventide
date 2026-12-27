@@ -12,11 +12,11 @@ export function nudge(W) {
   if (W.id === 'walk') return 'Walk {sis} home.'; if (W.room.dream) return 'Look around. Something here is for you.';
   return f.keys ? 'Find {sis}. She went looking for the good quiet.' : 'Get your keys. Get your cat. Find {sis}.';
 }
-export const dayName = (s) => (s.flags.tue || s.room === 'thome' ? 'Tuesday' : DAYS[(s.chapter || 1) - 1] || 'Thursday');
+export const dayName = (s) => (s.flags.tue || s.room === 'thome' ? 'Tuesday' : s.flags.mon ? 'Monday' : DAYS[(s.chapter || 1) - 1] || 'Thursday');
 export function drawJournal(c, W, w) {
   const s = game.state, f = s.flags, top = view.st + 6, first = currentList()?.items[0]?.rects?.[0]?.[1] ?? view.H * 0.6, h = Math.min(132, first - top - 24), x = 6, wide = w - 12, col = '#d9a21f'; if (h < 40) return;
   panel(c, x, top, wide, h, col, '#fbf3df', true); c.fillStyle = '#c9483f'; c.fillRect(x + 16, top + 3, 0.8, h - 6); // a margin, ruled in red
-  const L = x + 22, R = x + wide - 9, place = (typeof W.room.name === 'function' ? W.room.name(f) : W.room.name || '').replace(/^Home, (Friday|Saturday|Sunday|Tuesday)$/, 'Home');
+  const L = x + 22, R = x + wide - 9, place = (typeof W.room.name === 'function' ? W.room.name(f) : W.room.name || '').replace(/^Home, (Friday|Saturday|Sunday|Monday|Tuesday)$/, 'Home');
   drawText(c, dayName(s), L, top + 5, INK, 17); let q = 11; while (q > 8 && textWidth(c, place, q) > R - L - textWidth(c, dayName(s), 17) - 10) q -= 0.5; drawText(c, place, R, top + 10, '#6d6678', q, 'right');
   let y = top + 27; for (const r of wrapText(c, nudge(W), R - L, 12.5).slice(0, 2)) { drawText(c, r, L, y, INK, 12.5); y += 13.5; }
   y = Math.max(y + 3, top + 57); if (y + 14 > top + h) return;

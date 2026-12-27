@@ -43,9 +43,11 @@ The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The
 | LAMPLIGHTER | `src/arcade.js` |
 | The radio and the lit windows | `src/toys.js` |
 | Saturday: the relatives, Halvorsen's, Dell's sign, 7:41 | `src/saturday.js` |
-| Sunday, and the Tuesday after | `src/sunday.js` |
+| Sunday, and Tuesday at home | `src/sunday.js` |
+| Monday: the goodbyes, the locker, the sign; and Tuesday's streets | `src/monday.js` |
 | The end cards, choosing a day, the last pages | `src/screens.js` |
-| Friday's and Saturday's foes | `src/foes-friday.js`, `src/foes-weekend.js` |
+| Friday's, Saturday's and Monday's foes | `src/foes-friday.js`, `src/foes-weekend.js`, `src/foes-monday.js` |
+| Who comes back, and how they've changed | `docs/RETURNS.md`; `ledger` in `src/rules.js`, `again` in `src/roomkit.js` |
 | Townspeople: looks and voices | `src/cast.js` |
 | Index cards, talking to people | `src/town.js` |
 | Big story drawings | `src/plates.js`, `src/plates-friday.js`, `src/plates-weekend.js` |
@@ -65,7 +67,7 @@ After any change run `npm run stamp`, so installed copies pick up the new versio
 
 - `npm test`: rules, plus a simulation of every dodge pattern that fails if one is unfair or harmless.
 - `node tests/lab/lab.mjs`: how hard every fight is, for three kinds of pretend player, in under a minute. Add `dodge` for single patterns; set `FOES=bus,rewind`, `RUNS=40` or `COZY=1` to narrow it down. Run it after changing any number in a fight.
-- `npm run e2e`: a bot plays Thursday four times (once for each ending) Friday three times (once with each friend) and the weekend three times (each kind of Saturday and Sunday), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `fit`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june`, `theo`, `wander`, `linger` or `quiet` to run one part.
+- `npm run e2e`: a bot plays Thursday four times (once for each ending) Friday three times (once with each friend) and the weekend through to Tuesday three times (each kind of Saturday and Sunday), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `fit`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june`, `theo`, `wander`, `linger` or `quiet` to run one part.
 
 ## Credits
 

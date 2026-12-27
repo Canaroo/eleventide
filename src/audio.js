@@ -174,6 +174,14 @@ const TRACKS = {
     mel: seq('C5 - G4 C5 D#5 - D5 C5 | G#4 - C5 - D#5 - G5 - | F5 D#5 D5 C5 D5 - G#4 - | B4 - D5 - G4 . G4 . | C5 - G4 C5 D#5 - D5 C5 | G#4 - C5 - D#5 - G#5 - | G5 F5 D#5 D5 F5 - C5 - | D5 - B4 - G4 . G4 .'),
     bassline: seq('1 8 1 8 1 8 5 8'), kick: 'x..x..x.', hat: 'xxxxxxxx', snare: '..x...x.',
   },
+  sign: { // twenty letters and a marching band, coming down one at a time
+    bpm: 126, swing: 0.1, lead: { type: 'square', vol: 0.045 }, pad: 0.03, bass: 0.17, drums: 0.95,
+    chords: ['G2 B3 D4 G4', 'E2 B3 E4 G4', 'C3 E4 G4 C5', 'D3 F#4 A4 D5', 'B2 D4 F#4 B4', 'E2 B3 E4 G4', 'A2 C4 E4 A4', 'D3 F#4 A4 C5'],
+    broken: seq('G5 - - D5 - - B4 - | E5 - - B4 - - . . | C5 - - E5 - - G5 - | F#5 - - - - . . .'),
+    gentle: [...bend(TUNE, { by: 7 }), ...seq('D5 - - - A4 - - .')],
+    mel: seq('G5 - D5 G5 - A5 B5 - | G5 - E5 - B4 - - . | C5 - E5 - G5 - E5 C5 | D5 - F#5 - A5 - - . | B5 - A5 F#5 - D5 F#5 - | G5 - E5 - B4 - E5 - | C5 - E5 - A5 - G5 E5 | F#5 - D5 - A4 - . .'),
+    bassline: seq('1 . 5 1 8 . 5 .'), kick: 'x..xx...', hat: 'x.xxx.xx', snare: '..x...xx',
+  },
   sunday: { // a whole town, walking the same way at an ordinary speed
     bpm: 76, swing: 0.14, lead: { type: 'triangle', vol: 0.13 }, pad: 0.045, bass: 0.13, drums: 0.3,
     chords: ['C3 E4 G4 B4', 'F2 C4 E4 A4', 'G2 D4 G4 B4', 'C3 E4 G4 C5', 'A2 C4 E4 G4', 'F2 C4 F4 A4', 'D3 F4 A4 C5', 'G2 D4 F4 B4', 'C3 E4 G4 B4', 'A2 E4 G4 C5', 'F2 E4 A4 C5', 'G2 D4 F4 B4'],

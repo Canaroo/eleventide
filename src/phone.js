@@ -17,7 +17,7 @@ export const THREADS = {
   grown: { name: '4 numbers you don\'t know', stages: [
     ['So proud of how you are holding it all together!!', 'You\'re the one they\'ll lean on now, big guy.', 'Look after your sister!!', { draft: 'who\'s looking after' }],
     ['Be strong for everybody. xo', { draft: 'how' }],
-    ['You\'re being SO grown up about it.', { draft: 'I put my phone in the wash. This is {sis}\'s old one' }],
+    ['You\'re being SO grown up about it.', { draft: 'my phones still in my locker. this is {sis}\'s old one' }],
   ] },
   landline: { name: 'Landline', key: 'landline', stages: [
     ['DEAR {ME}. YOUR SUPPER IS ON THE STOVE UNDER A PLATE. REGARDS.', { me: 'k' }, 'DEAR {ME}. RAIN AT FOUR. COAT IS ON THE HOOK. REGARDS.', { me: 'k' }, 'DEAR {ME}. WHAT IS THE TELEVISION PASSWORD. REGARDS.', { me: 'its password' }, 'IT SAYS THAT IS WRONG. REGARDS.', { me: 'capital P' }, 'WE ARE IN. NICE WORK. REGARDS.'],
@@ -36,13 +36,16 @@ const WEEKEND = {
   4: { lads: { name: 'swim guys', stages: [['on ur lawn', 'is it weird that were on ur lawn', { me: 'a bit' }, 'should we leave the lawn', { me: 'stay on the lawn' }]] },
     grown: { name: 'Tess', stages: [['this is tess. saving you from the unknown numbers', 'its going to be long and then its going to be over', 'granola bar in the left pocket. trust me', { me: 'already did' }]] },
     landline: { name: 'Landline', key: 'landline', stages: [['DEAR {ME}. I AM IN THE THIRD ROW. I AM THE MAN WITH THE TIE. REGARDS.', { me: 'they ALL have ties' }, 'THE GOOD TIE. REGARDS.', { me: 'ok i see you' }, 'I SEE YOU TOO. REGARDS.']] } },
+  6: { lads: { name: 'swim guys', stages: [['they moved ur stuff', 'its in the deep end', 'its RINGING', { me: 'its what' }, 'not in a bad way'], ['did u see them get the K down', 'pim is WINNING this town', { me: 'he wants to climb it' }, 'honestly same']] },
+    grown: { name: 'Tess', stages: [['we are at a gas station', 'dad is saying goodbye to the gas station', { me: 'well' }, 'WELL'], ['home. its so quiet', 'i have your cats hair on literally everything', { me: 'he says ur welcome' }]] },
+    landline: { name: 'Landline', key: 'landline', stages: [['DEAR {ME}. WHERE IS THE GOOD SCREWDRIVER. REGARDS.', { me: 'didnt touch it' }, 'IT IS IN YOUR ROOM. REGARDS.', { me: 'why were u in my room' }, 'LOOKING FOR THE GOOD SCREWDRIVER. REGARDS.', { me: 'you cant just go in my room' }, 'NOTED. SORRY. REGARDS.']] } },
   5: { lads: { name: 'swim guys', stages: [['PRACTICE THURS', 'coach did the nice voice AGAIN', { me: 'im coming' }, 'HES COMING', 'do the bad dive']] },
     grown: { name: 'Theo', stages: [['ok its me again', 'i know its the same day', { me: 'still bad. still ok' }, 'cool. same']] },
     landline: { name: 'Landline', key: 'landline', stages: [[{ me: 'thank you for supper' }, { me: 'DEAR WALT. IT RAINED. THE FERN IS FINE. REGARDS.' }]] } },
 };
-/** 1 to 4 for the chapters, 5 for the Tuesday after. */
-const when = () => (game.state.flags.tue ? 5 : game.state.chapter);
-const BATTERY = [0, '1% battery. It has been 1% all night.', '2% battery. It\'s been charging since yesterday.', '9% battery. Somebody\'s aunt has your charger.', '100% battery. Somebody plugged it in for you.', '61% battery. It\'s just a phone.'], CHARGE = [0, '1%', '2%', '9%', '100%', '61%'], LADS = [0, 'Muted. 14 new', 'Muted. 22 new', 'Muted. 31 new', 'You turned them back on', 'Practice, Thursday'];
+/** 1 to 4 for the chapters, 5 for the Tuesday after, 6 for the Monday in between. */
+const when = () => (game.state.flags.tue ? 5 : game.state.flags.mon ? 6 : game.state.chapter);
+const BATTERY = [0, '1% battery. It has been 1% all night.', '2% battery. It\'s been charging since yesterday.', '9% battery. Somebody\'s aunt has your charger.', '100% battery. Somebody plugged it in for you.', '61% battery. It\'s just a phone.', '40% battery. This is {sis}\'s old one. She\'d like it back.'], CHARGE = [0, '1%', '2%', '9%', '100%', '61%', '40%'], LADS = [0, 'Muted. 14 new', 'Muted. 22 new', 'Muted. 31 new', 'You turned them back on', 'Practice, Thursday', 'Something about your locker'];
 const stage = () => { const f = game.state.flags; if (game.state.chapter > 1) return f.dusk ? 1 : 0; return f.met ? 2 : f.lamp || f.basket ? 1 : 0; };
 export async function openPhone() {
   const f = game.state.flags;
@@ -54,7 +57,7 @@ export async function openPhone() {
     const T = (WEEKEND[when()] || (game.state.chapter === 2 ? FRIDAY : THREADS))[id], list = T.stages[Math.min(stage(), T.stages.length - 1)];
     await chatScreen(T.name, list);
     if (id !== 'landline') continue;
-    if (when() > 2) { await say('narrator', { 3: 'It\'s the longest you\'ve ever kept him talking. _It was four minutes._', 4: 'It\'s from last spring. You\'d looked out past the lights, and there he was. Third row. The good tie.', 5: 'One tick. That\'s all right. _You weren\'t asking._' }[when()]); continue; }
+    if (when() > 2) { await say('narrator', { 3: 'It\'s the longest you\'ve ever kept him talking. _It was four minutes._', 4: 'It\'s from last spring. You\'d looked out past the lights, and there he was. Third row. The good tie.',  6: 'You were pretty annoyed about that. You\'d forgotten. You read it a couple of times.', 5: 'One tick.' }[when()]); continue; }
     if (game.state.chapter === 2) { await say('narrator', f.with === 'theo' && f.night2 ? 'You back it up. All of it. It takes eleven minutes. _You don\'t look away from the bar._' : ['You keep scrolling up. There\'s always more. You\'re a little afraid of the top.', f.was?.replied ? '_"thank you for supper."_ Still one tick.' : 'You don\'t type anything. You just hold it.']); continue; }
     if (!f.landline) { await say('narrator', 'You scroll up. It goes back years. There are hundreds.', 'You\'ve sent him one letter at a time. It\'s nearly always the same letter.'); f.landline = true; }
     if (f.replied) { await say('narrator', 'Under it all: _"thank you for supper."_ One tick.'); continue; }

@@ -200,6 +200,6 @@ async function longNight(W) {
   await say('narrator', 'It\'s hissing. It\'s been hissing _all night._'); await say('me', ':firm:*Turn it DOWN!*'); goQuiet(1.6); tapeStop(1.8); await wait(1.7);
   await say('narrator', 'You used to shout that every single night.', '_Somebody always did._'); await wait(0.8);
   play(null); sfx('off'); f.tvOff = true; W.refresh(); await wait(1.4); await say('narrator', 'You turn it off yourself. Your elbow catches the coat rack. Something falls off the end peg.');
-  await plate('end-long', { music: 'long', lines: [['narrator', 'It\'s a brown cap.', 'It has been there the whole time, under your hoodie.'], ['me', ':sad:...'], ['narrator', 'You sit down where you are.'], ['crouton', '... (He doesn\'t come over. But he doesn\'t go up, either.)'], ['narrator', 'You won everything tonight. _It would\'ve been nice if somebody had waited up._']] });
+  await plate('end-long', { music: 'long', lines: [['narrator', 'It\'s a brown cap.', 'It has been there the whole time, under your hoodie.'], ['me', ':sad:...'], ['narrator', 'You sit down where you are.'], ['crouton', '... (He doesn\'t come over. But he doesn\'t go up, either.)'], ['narrator', 'You won everything tonight. The heating clicks off.']] });
   await showEnding('long');
 }

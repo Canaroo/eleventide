@@ -6,7 +6,7 @@ import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, I
 import { say, choose, setTextBox, wait, worldBox, inked } from './ui.js';
 import { showPad, currentList } from './touch.js';
 import { play, sfx, setHum } from './audio.js';
-import { loadState, newState, clearState, fridayState, saturdayState, sundayState } from './state.js';
+import { loadState, newState, clearState, fridayState, saturdayState, sundayState, mondayState } from './state.js';
 import { openPhone, openSketchbook, openCards } from './phone.js';
 import { plate } from './plates.js';
 import { interlude } from './interlude.js';
@@ -17,15 +17,15 @@ import { nameThem } from './naming.js';
 
 /** Where a save from Friday onward says you are. */
 const PLACES = { fhome: 'Home, Friday', fside: 'Alder Street', main: 'Main Street', diner: 'Bev\'s Diner', cleaners: 'Crisp & Clean', hardware: 'Pruitt\'s', arcade: 'The Filament', lake: 'The Lakefront', channel: 'Channel Eleven', past: 'Another Friday', pastlake: 'The Works', dream: 'Main Street, Asleep', 'with-marcus': 'The Pool', 'with-june': 'The Lake Path', 'with-theo': 'The Alley',
-  shome: 'Home, Saturday', sside: 'Alder Street', smain: 'Main Street', hal: 'Halvorsen & Daughter', loop: '7:41 AM', uhome: 'Home, Sunday', uwalk: 'Alder Street', church: 'The Small Church', ufood: 'Downstairs, After', thome: 'Home, Tuesday' };
+  shome: 'Home, Saturday', sside: 'Alder Street', smain: 'Main Street', hal: 'Halvorsen & Daughter', loop: '7:41 AM', uhome: 'Home, Sunday', uwalk: 'Alder Street', church: 'The Small Church', ufood: 'Downstairs, After', mhome: 'Home, Monday', mside: 'Alder Street', mmain: 'Main Street', mpool: 'The Pool', mlake: 'The Lakefront', thome: 'Home, Tuesday', tside: 'Alder Street', tmain: 'Main Street' };
 const COL = ['#ffd66e', '#8fd0f0', '#9fdc9c', '#ff9a7e', '#c9c5da', '#b9b2d6'];
 
 /** How things work, a page at a time. Nobody has to read all of it. */
 const HELP = {
   walk: ['Walking', 'And looking at things', COL[1], ['Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look.', 'Tap {me} for his journal, and Crouton for reasons of your own.', 'Stand still near a way out and it\'ll warm up. On the walk home, people talk while you walk. Tap an answer, or say nothing. That\'s an answer too.']],
   marks: ['The marks', 'Stars, eyes, checks', COL[0], ['A gold star moves the story on. A glint is something you haven\'t looked at.', 'A green eye means look twice: there\'s more in it. A gray check means that\'s all of it.', 'When you\'re reading, a folded corner means the same thing: come back and look again.']],
-  fights: ['Battles', 'Mostly listening', COL[3], ['Read what it says over its head, then ACT. If you answer what it\'s really asking, it calms much faster. At 100 Calm, SPARE always ends it.', 'While dodging, drag anywhere and the heart follows your thumb. Little arrows show where things will come in. Close calls earn Focus, and calm it a bit.', 'BREATHE when you\'re low. It gives you a little of everything, and you\'ll see the next thing coming sooner. Hold any card down to see what it does.', 'When you\'re hit, HP rolls down like an old meter. You\'re only out if it reaches zero, so heal fast, or let Crouton purr.', 'FIGHT is there, off to the side. It works. The street remembers, though.']],
-  moods: ['Moods', 'And the Calm bar', COL[2], ['Focused beats Rattled, Rattled beats Mellow, Mellow beats Focused.', 'Acts and items change yours. Feel the same thing twice and it deepens: stronger, but it costs you.', 'The marks on the Calm bar are where it changes how it\'s behaving. The big ones change more than once.']],
+  fights: ['Battles', 'Mostly listening', COL[3], ['Read what it says over its head, then ACT. If you answer what it\'s really asking, it calms much faster. At 100 Calm, SPARE always ends it.', 'While dodging, drag anywhere and the heart follows your thumb. Little arrows show where things will come in. Close calls earn Focus, and calm it a bit.', 'BREATHE when you\'re low. It gives you a little of everything, and you\'ll see the next thing coming sooner. Hold any card down to see what it does.', 'When you\'re hit, HP rolls down like an old meter. You\'re only out if it reaches zero, so heal fast, or let Crouton purr.', 'FIGHT is there, off to the side. It works. You\'ll probably see them again, though.']],
+  moods: ['Moods', 'And the Calm bar', COL[2], ['Focused beats Rattled, Rattled beats Mellow, Mellow beats Focused.', 'Acts and items change yours. Feel the same thing twice and it deepens: stronger, but it costs you.', 'The marks on the Calm bar are where it changes how it\'s behaving. The big ones change more than once.', 'There\'s one more you can be, which is Fine. Fine doesn\'t feel much, and nothing you say goes in very far. BREATHE gets you out of it, or a cat.']],
   pages: ['Quiet pages', 'The ones with no color', COL[5], ['Some drawings arrive with no color in them. Rub the page with a finger to color them in.']],
   gentle: ['If it\'s a lot', 'Cozy, and a note', COL[4], ['Turn Cozy on in Settings and it makes everything slower and softer. Nothing in the story changes.', 'This story is mostly gentle. Some of it is about losing someone.']],
 };
@@ -58,7 +58,7 @@ export async function openMenu(world) {
       const food = Object.entries(s.items).filter(([k, n]) => n > 0 && ITEMS[k].hp), n = food.reduce((a, [, q]) => a + q, 0);
       const id = await choose([
         ...(food.length ? [{ id: 'snacks', label: 'Snacks', sub: s.hp >= maxHpFor(s.level) ? `${n} in the bag` : `${n} in the bag. Have one?`, color: COL[2] }] : []),
-        { id: 'phone', label: 'Phone', sub: f.tue ? '1 new message' : ['14 new messages', '31 new messages', '46 new messages', '3 new messages'][s.chapter - 1], color: COL[5] },
+        { id: 'phone', label: 'Phone', sub: f.tue ? '1 new message' : f.mon ? '2 phones, for now' : ['14 new messages', '31 new messages', '46 new messages', '3 new messages'][s.chapter - 1], color: COL[5] },
         two ? { id: 'cards', label: 'Index Cards', sub: `${cards(f)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(f)} small things`, color: COL[0] },
         ...(s.chapter === 2 && f.list ? [{ id: 'list', label: 'The List', sub: f.dusk ? 'All crossed out' : 'Three things', color: COL[0] }] : []),
         ...(s.keeps.length ? [{ id: 'pocket', label: 'Pocket', sub: KEEPSAKES[s.keep]?.label || 'Empty', color: COL[3] }] : []),
@@ -121,7 +121,7 @@ export class Title extends Backdrop {
       const e = game.settings.echo, day = daysOf(s), ready = !!day.friday, later = !!day.saturday, over = can ? 'Replaces your save' : null;
       if (later) { // the weekend is open: offer the next day, and keep the rest of the week one tap away
         const up = !day.sunday ? 'saturday' : !e.lasts?.length ? 'sunday' : null; if (up && !can) items.push({ id: up, ...DAYS[up], color: COL[0] });
-        items.push({ id: 'days', label: 'Choose a day', sub: 'Thursday to Sunday', color: items.length ? COL[2] : COL[0] });
+        items.push({ id: 'days', label: 'Choose a day', sub: 'Thursday to Monday', color: items.length ? COL[2] : COL[0] });
       } else {
         if (!can || s.chapter !== 2) items.push({ id: 'friday', label: 'Friday', sub: ready ? 'Chapter Two' : 'Chapter Two (skip)', color: ready && !can ? COL[0] : COL[3] });
         items.push({ id: 'new', label: ready ? 'Thursday' : 'New game', sub: ready ? 'Chapter One, again' : e.plays ? 'Again' : '10:47 PM', color: can ? COL[2] : COL[0] }); if (!can && !ready) items.reverse(); // the first night first
@@ -143,13 +143,13 @@ export class Title extends Backdrop {
         continue;
       }
       if (id === 'friday') { if (can || !ready) { const ok = await choose([{ id: 'yes', label: 'Start Friday', sub: can ? 'Replaces your save' : 'Thursday comes first, really', color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: ready ? 'Begin Friday?' : 'You haven\'t finished Thursday.' }); if (ok !== 'yes') continue; } await startFriday(day.friday || {}); return; }
-      if (id === 'saturday' || id === 'sunday') { if (over) { const ok = await choose([{ id: 'yes', label: 'Start ' + DAYS[id].label, sub: over, color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: `Begin ${DAYS[id].label}?` }); if (ok !== 'yes') continue; } await startDay(id, day[id]); return; }
+      if (['saturday', 'sunday', 'monday'].includes(id)) { if (over) { const ok = await choose([{ id: 'yes', label: 'Start ' + DAYS[id].label, sub: over, color: COL[3] }, { id: 'no', label: 'Not yet', sub: 'Go back', color: COL[2] }], { cols: 2, cancel: true, title: `Begin ${DAYS[id].label}?` }); if (ok !== 'yes') continue; } await startDay(id, day[id]); return; }
       if (id === 'new' && can) { const ok = await choose([{ id: 'yes', label: 'Start again', sub: 'Replaces your save', color: COL[3] }, { id: 'no', label: 'Keep my save', sub: 'Never mind', color: COL[2] }], { cols: 2, cancel: true, title: 'Begin a new night?' }); if (ok !== 'yes') continue; }
       if (id === 'new') { clearState(); game.state = newState(); } else game.state = s;
       applySettings(); await begin(); return;
     }
   }
-  update(dt) { this.t += dt; const l = currentList(); if (!!game.installPrompt !== this.hadPrompt && l?.items[0] && ['go', 'new', 'friday', 'saturday', 'sunday', 'days'].includes(l.items[0].id)) { this.hadPrompt = !!game.installPrompt; l.done(null); } }
+  update(dt) { this.t += dt; const l = currentList(); if (!!game.installPrompt !== this.hadPrompt && l?.items[0] && ['go', 'new', 'friday', 'saturday', 'sunday', 'monday', 'days'].includes(l.items[0].id)) { this.hadPrompt = !!game.installPrompt; l.done(null); } }
   draw(c) {
     const W = view.W, H = this.horizon, y = H * 0.9, t = this.t, seen = game.settings.seen, slip = seen && t % 11 > 7 && t % 11 < 7.45, home = game.settings.echo.lasts?.length; this.backdrop(c);
     if (seen && !home) put(c, 'blank', W * 0.93, y - 12, { arg: String(game.settings.shade || 0), alpha: clamp((t - 5) / 6, 0, 0.6) }); // still there after the story ends
@@ -162,14 +162,14 @@ export class Title extends Backdrop {
 }
 
 /** Friday picks up wherever Thursday left the house. */
-const START = { friday: fridayState, saturday: saturdayState, sunday: sundayState };
+const START = { friday: fridayState, saturday: saturdayState, sunday: sundayState, monday: mondayState };
 async function startDay(day, was) { clearState(); game.state = START[day](was); applySettings(); await begin(); }
 const startFriday = (was) => startDay('friday', was);
-const DAYS = { new: { label: 'Thursday', sub: 'Chapter One', color: COL[1] }, friday: { label: 'Friday', sub: 'Chapter Two', color: COL[3] }, saturday: { label: 'Saturday', sub: 'Chapter Three', color: COL[2] }, sunday: { label: 'Sunday', sub: 'The last chapter', color: COL[0] } };
+const DAYS = { new: { label: 'Thursday', sub: 'Chapter One', color: COL[1] }, friday: { label: 'Friday', sub: 'Chapter Two', color: COL[3] }, saturday: { label: 'Saturday', sub: 'Chapter Three', color: COL[2] }, sunday: { label: 'Sunday', sub: 'Chapter Four', color: COL[0] }, monday: { label: 'Monday', sub: 'The last chapter', color: COL[1] } };
 /** Which days can be started, and what each would remember. A finished save counts even if nothing else was written down. */
 export function daysOf(s, e = game.settings.echo) {
   const done = (n) => s?.flags.done && s.chapter === n;
-  return { friday: done(1) ? carry(s) : e.night || null, saturday: done(2) ? carryFriday(s) : e.fri || (e.fridays?.length ? { ...e.night, with: e.with?.at(-1) } : null), sunday: done(3) ? carrySaturday(s) : e.sat || null };
+  return { friday: done(1) ? carry(s) : e.night || null, saturday: done(2) ? carryFriday(s) : e.fri || (e.fridays?.length ? { ...e.night, with: e.with?.at(-1) } : null), sunday: done(3) ? carrySaturday(s) : e.sat || null, monday: e.mon || null };
 }
 
 async function endingsMenu() {
@@ -200,7 +200,7 @@ class Ending extends Backdrop {
     inked(c, this.end.name, W / 2, top + 8, 25, '#ffd66e');
     if (this.id === 'eleven') put(c, 'grandpa', W * 0.24, y + 4, { arg: 'face', alpha: clamp((t - 3) / 3, 0, 1), sx: 1.4, sy: 1.4, q: 1.4 }); else if (t > 9) put(c, 'blank', W * 0.25, y + 4, { arg: String(game.settings.shade || 0), alpha: clamp((t - 9) / 5, 0, 0.6), sx: 1.4, sy: 1.4, q: 1.4 });
     const pw = Math.min(168, W - 14), x = (W - pw) / 2; panel(c, x, top + 42, pw, 128, '#d9a21f', PAPER, true);
-    const rows = [['Mercy', s.mercy], ['Fights won by force', s.fight], ['Best graze streak', s.maxGraze], ['Small things noticed', `${noticed(game.state.flags)} of ${SMALL_TOTAL}`], ['Time', formatTime(s.time)], ['Endings found', `${game.settings.echo.ends.length} of ${Object.keys(ENDINGS).length}`]];
+    const rows = [['Talked round', s.mercy], ['Fought', s.fight], ['Best graze streak', s.maxGraze], ['Small things noticed', `${noticed(game.state.flags)} of ${SMALL_TOTAL}`], ['Time', formatTime(s.time)], ['Endings found', `${game.settings.echo.ends.length} of ${Object.keys(ENDINGS).length}`]];
     if (t > 2.3) wrapText(c, this.end.hint, pw - 20, 11).slice(0, 2).forEach((r, i) => drawText(c, r, W / 2, top + 147 + i * 10.5, '#6d6678', 10.5, 'center'));
     rows.forEach(([a, b], i) => { if (t < 0.5 + i * 0.28) return; drawText(c, a, x + 12, top + 50 + i * 16.4, INK, 12.5); drawText(c, String(b), x + pw - 12, top + 50 + i * 16.4, i === 5 ? mix('#d9a21f', INK, 0.35) : '#2f6f8f', 12.5, 'right'); });
   }
@@ -214,9 +214,9 @@ export async function showSaturday() { const e = game.settings.echo, f = game.st
 export async function showFinale() {
   const e = game.settings.echo, f = game.state.flags, w = f.was, n = cards(f), pal = WITH[f.with] ? f.with[0].toUpperCase() + f.with.slice(1) : 'Marcus';
   await interlude([
-    { art: 'page-steps', lines: ['Day ten. Your phone buzzes at lunch.', '"watermelon"'] },
-    { art: 'page-dot', lines: [n >= 8 ? `${n} index cards go in a shoebox. You write WALT on the lid. You leave room, because people keep telling you more.` : n ? `${n === 1 ? 'One index card goes' : n + ' index cards go'} in a shoebox. You write WALT on the lid. In December, Bev stops you on the street and tells you another one.` : 'The blank index cards go in a shoebox. You write WALT on the lid. In December, somebody tells you a thing about him, and you go home and write it down.', { bulb: 'The big bulb stays on. From the lake it looks like a second moon.', stool: 'Bev has had to open a second jar.', bus: 'The bench has a small brass plate. "REGARDS."' }[f.jar] || 'The hinge on the mailbox never squeaks.'] },
-    { art: 'page-tv', lines: [`${pal} comes over on Fridays. Nobody ever says why. You mostly watch raccoon videos.`, w.wlt === 'y' ? 'WLT is still third on the high score table. You still haven\'t beaten it.' : 'On Wednesdays, somebody shovels Mrs. Dot\'s drive. There are footprints. They\'re about your size.'] },
+    { art: 'page-steps', lines: ['The week after next, your phone buzzes at lunch. It\'s an Arizona number.', '"watermelon"'] },
+    { art: 'page-dot', lines: [n >= 8 ? `${n} index cards go in a shoebox. You write WALT on the lid. It doesn\'t quite shut.` : n ? `${n === 1 ? 'One index card goes' : n + ' index cards go'} in a shoebox. You write WALT on the lid. In December, Bev stops you on the street and tells you another one.` : 'The blank index cards go in a shoebox. You write WALT on the lid. In December, somebody tells you a thing about him, and you go home and write it down.', { bulb: 'BULB wins by one check mark. Bev swears she didn\'t count twice. From the lake it looks like a second moon.', stool: 'STOOL wins by one check mark. By December Bev\'s had to open a second jar.', bus: 'BENCH wins by one check mark. It\'s by the mailbox. Gerald says it was a waste of money. He says it from the bench.' }[f.jar] || 'The hinge on the mailbox never squeaks.'] },
+    { art: 'page-tv', lines: [`${pal} comes over on Fridays. You mostly watch raccoon videos.`, 'June\'s bus is in August. Or it isn\'t. She\'s got two lists now.', w.wlt === 'y' ? 'WLT is still third on the high score table. You still haven\'t beaten it.' : 'On Wednesdays, somebody shovels Mrs. Dot\'s drive. There are footprints. They\'re about your size.'] },
     { art: 'page-bed', lines: ['On Sundays, at eleven, the phone rings.', '"How\'s your weather?"', '"Oh, it\'s weather."'] },
     { art: 'page-mat', lines: ['And the light on the porch stays on till everybody\'s in.', 'It\'s a small thing. You\'d hardly notice.'] },
   ]);
@@ -230,15 +230,15 @@ class DayEnd extends Backdrop {
   enter() { this.t = 0; play(this.day === 4 ? 'eleven' : 'finale'); this.menu(); }
   get card() { const f = game.state.flags; return this.day === 2 ? FRIDAYS[f.friday || 'some'] : this.day === 3 ? SATURDAYS[f.saturday || 'no'] : LASTS[f.last || 'keep']; }
   rows() {
-    const { stats: s, flags: f } = game.state, wrote = ['Cards written', `${cards(f)} of ${CARDS.length}`], tail = [['Mercy', s.mercy], ['Fights won by force', s.fight], ['Time', formatTime(s.time)]];
+    const { stats: s, flags: f } = game.state, wrote = ['Cards written', `${cards(f)} of ${CARDS.length}`], tail = [['Talked round', s.mercy], ['Fought', s.fight], ['Time', formatTime(s.time)]];
     if (this.day === 2) return [wrote, ['Evening', WITH[f.with] || '-'], ...tail, ['Tomorrow', 'Saturday']];
     if (this.day === 3) return [wrote, ['Halvorsen\'s', WENT[f.visit] || '-'], ['The Regal', SIGNED[f.sign] || '-'], ...tail, ['Tomorrow', 'Sunday']];
     return [wrote, ['The jar', JARS[f.jar] || 'Still full'], ['Time', formatTime(s.time)], ['Sundays found', `${game.settings.echo.lasts?.length || 1} of ${Object.keys(LASTS).length}`], ['Last one in', 'Mom'], ['The light', 'On']];
   }
   async menu() {
     showPad('none'); await wait(2.6); sfx('win'); const d = this.day, was = game.state.flags.was || {}, back = { id: 'title', label: 'Back to title', color: COL[1] };
-    const id = await choose([...(d === 2 ? [{ id: 'saturday', ...DAYS.saturday, color: COL[0] }, { id: 'again', label: 'Friday, again', sub: 'Spend it with someone else', color: COL[3] }] : d === 3 ? [{ id: 'sunday', ...DAYS.sunday, color: COL[0] }, { id: 'again', label: 'Saturday, again', sub: 'There isn\'t a wrong one', color: COL[3] }] : [{ id: 'again', label: 'Sunday, again', sub: 'The card could go elsewhere', color: COL[3] }]), back], { cols: 2 });
-    if (id === 'saturday') await startDay(id, carryFriday(game.state)); else if (id === 'sunday') await startDay(id, carrySaturday(game.state)); else if (id === 'again') await startDay(['friday', 'saturday', 'sunday'][d - 2], was); else await transition(() => setScene(new Title()));
+    const id = await choose([...(d === 2 ? [{ id: 'saturday', ...DAYS.saturday, color: COL[0] }, { id: 'again', label: 'Friday, again', sub: 'Spend it with someone else', color: COL[3] }] : d === 3 ? [{ id: 'sunday', ...DAYS.sunday, color: COL[0] }, { id: 'again', label: 'Saturday, again', sub: 'There isn\'t a wrong one', color: COL[3] }] : [{ id: 'again', label: 'Sunday, again', sub: 'The card could go elsewhere', color: COL[3] }, { id: 'monday', label: 'Monday, again', sub: 'Hold the ladder', color: COL[0] }]), back], { cols: 2 });
+    if (id === 'saturday') await startDay(id, carryFriday(game.state)); else if (id === 'sunday') await startDay(id, carrySaturday(game.state)); else if (id === 'monday') await startDay(id, game.settings.echo.mon || was); else if (id === 'again') await startDay(['friday', 'saturday', 'sunday'][d - 2], was); else await transition(() => setScene(new Title()));
   }
   update(dt) { this.t += dt; }
   draw(c) {

@@ -17,6 +17,7 @@ import { FRIENDS } from './friends.js';
 import { NIGHT } from './night2.js';
 import { satRooms } from './saturday.js';
 import { sunRooms } from './sunday.js';
+import { monRooms } from './monday.js';
 import { makeWalk, makeNight, back, gladys } from './home.js';
 
 /* ---------- Room 1: home and porch ---------- */
@@ -185,7 +186,7 @@ const street = {
     { x: 226, y: 136, art: 'door-odd', arg: 'b', rot: 0.12, reach: [34, 18], tall: 38, light: [36, '#d8705a', 0, -16], mark: () => !f.mend ? 'star' : f.letter && !f.badge ? 'more' : 'done', talk: (W2) => oddDoor(W2, 'red') },
     { x: 92, y: 262, talk: () => say('narrator', 'A puddle full of stars. The sky up there is cloudy.', 'Crouton drinks one. He seems fine.'), reach: [20, 14], tall: 14 },
     { x: 200, y: 176, art: 'bench', solid: [15, 8], reach: [18, 18], tall: 20, mark: () => 'rest', light: [44, '#c08a52', 0, -10], talk: async () => {
-      const s = game.state; s.hp = maxHpFor(s.level); if (f.kettle !== 'fight') s.items.cocoa = Math.max(s.items.cocoa, 3); sfx('heal');
+      const s = game.state; s.hp = maxHpFor(s.level); if (f.kettle !== 'fight') s.items.cocoa = Math.max(s.items.cocoa, 3); await W.sit(200, 177); s.hp = maxHpFor(s.level); sfx('heal');
       await say('narrator', 'You sit for a minute. Crouton makes himself heavy on your feet.', f.kettle === 'fight' ? 'HP restored. You check the thermos. It\'s cold, and nobody has filled it.' : 'HP restored. The thermos, somehow, is full again.'); W.checkpoint('street', 'home');
     } },
     { x: 150, y: 250, draw: (c, t) => put(c, 'paperplane', 128 + Math.sin(t * 0.5) * 60, 236 + Math.sin(t * 1.1) * 14, { rot: Math.cos(t * 0.5) * 0.3, flip: Math.cos(t * 0.5) < 0 }) },
@@ -255,4 +256,4 @@ const corner = {
 };
 
 const fhome = wireMom(makeHome(home));
-export const ROOMS = { ...WICKETT, ...FRIENDS, ...NIGHT, fhome, fside: makeSide(street), home, street, corner, sea, shed, walk: makeWalk(street), night: makeNight(home), back, ...satRooms(home, makeSide(street)), ...sunRooms(home, makeSide(street)) };
+export const ROOMS = { ...WICKETT, ...FRIENDS, ...NIGHT, fhome, fside: makeSide(street), home, street, corner, sea, shed, walk: makeWalk(street), night: makeNight(home), back, ...satRooms(home, makeSide(street)), ...sunRooms(home, makeSide(street)), ...monRooms(home, makeSide(street)) };

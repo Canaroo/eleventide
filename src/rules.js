@@ -91,8 +91,15 @@ export const SMALL_TOTAL = SMALL_THINGS.length + DEEDS.length;
    Eleven people each have one thing to say about him. Each goes on an index card. */
 export const CARDS = ['mom', 'dad', 'rena', 'dot', 'gerald', 'bev', 'pruitt', 'okafor', 'opal', 'dell', 'friend'];
 export const cards = (f) => CARDS.filter((k) => f.card?.[k]).length;
+/** How each meeting ended, by foe. Saves from before version 7 only have it scattered through their flags, so it gathers those up too. */
+const KNOWN = { lamp: 'lamp', basket: 'basket', kettle: 'kettle', chair: 'chair', static: 'boss', casserole: 'casserole', hand: 'hand', weather: 'weather', clock: 'clock', bus: 'bus', talk: 'talk', book: 'book2', rewind: 'rewind', goodbye: 'goodbye', calls: 'calls', sign: 'signs' };
+export function ledger(s) {
+  const f = s.flags || {}, w = f.was || {}, out = {};
+  for (const [id, k] of Object.entries(KNOWN)) for (const v of [w[k], f[k]]) if (['mercy', 'fight', 'sorry'].includes(v)) out[id] = v;
+  return { ...out, ...w.foes, ...s.foes };
+}
 /** What Friday needs to know about Thursday night. */
-export const carry = (s) => { const f = s.flags; return { rit: carryRituals(f), ending: f.ending || null, noticed: noticed(f), lamp: f.lamp, basket: f.basket, porch: f.porch, envelope: f.envelope, replied: !!f.replied, gladys: !!f.gladysHome, harsh: harsh(s.stats), headphones: s.items.headphones, keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {} }; };
+export const carry = (s) => { const f = s.flags; return { rit: carryRituals(f), foes: ledger(s), ending: f.ending || null, noticed: noticed(f), lamp: f.lamp, basket: f.basket, porch: f.porch, envelope: f.envelope, replied: !!f.replied, gladys: !!f.gladysHome, harsh: harsh(s.stats), headphones: s.items.headphones, keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {} }; };
 export const ERRANDS = ['jacket', 'urn', 'bulb'];
 export const errands = (f) => ERRANDS.filter((k) => f[k]).length;
 /** morning, dusk or night: the time of day in Wickett. */
@@ -100,21 +107,23 @@ export const hour = (f) => (f.night2 ? 'night' : f.dusk ? 'dusk' : 'day');
 /** How Friday goes down in the book. */
 export const FRIDAYS = {
   asked: { name: 'The Town That Knew Him', hint: 'You asked nearly everybody. They\'d been waiting for someone to.' },
-  rough: { name: 'Exact Change', hint: 'Main Street remembers how you treat it.' },
+  rough: { name: 'Exact Change', hint: 'You kept your head down, and you got the list done.' },
   some: { name: 'Friday, More Or Less', hint: 'There were eleven people with something to say. You found some of them.' },
 };
 export const fridayFor = (f, stats) => (harsh(stats) ? 'rough' : cards(f) >= 8 ? 'asked' : 'some');
 /* ---------- The weekend ----------
    Each day hands the next one everything it needs. `was` always holds the days before it, laid flat. */
-const kept = (s) => ({ rit: carryRituals(s.flags), keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
-export const carryFriday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), with: f.with, den: f.den, wlt: f.wlt, recipe: !!f.recipe, leaf: !!f.leaf, tag: !!f.tag, friday: f.friday, casserole: f.casserole, hand: f.hand, harsh: harsh(s.stats) }; };
-export const carrySaturday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), visit: f.visit, sign: f.sign, saturday: f.saturday, stork: !!f.stork, redleaf: !!f.redleaf, rewind: f.rewind, harsh: harsh(s.stats) }; };
+const kept = (s) => ({ rit: carryRituals(s.flags), foes: ledger(s), keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
+export const carryFriday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), with: f.with, den: f.den, wlt: f.wlt, told: !f.phraseLater, recipe: !!f.recipe, leaf: !!f.leaf, tag: !!f.tag, friday: f.friday, casserole: f.casserole, hand: f.hand, harsh: harsh(s.stats) }; };
+export const carrySaturday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), visit: f.visit, sign: f.sign, saturday: f.saturday, stork: !!f.stork, redleaf: !!f.redleaf, rewind: f.rewind, snap: f.snap || null, marcus: f.marcus || null, told: true, harsh: harsh(s.stats) }; };
+/** Monday picks up from Sunday evening, for anyone starting the day again from the title page. */
+export const carrySunday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), last: f.last, jar: f.jar, food: f.food, harsh: harsh(s.stats) }; };
 /** Going in, going as far as the door, or not going: all three are Saturday done properly. */
 export const SATURDAYS = {
   in: { name: 'The Banister Knot', hint: 'You went in. You stayed for about as long as one song.' },
   door: { name: 'As Far As The Door', hint: 'You went as far as you could go. That\'s a place, too.' },
   no: { name: 'Fresh Air', hint: 'You didn\'t go in. Somebody came and sat on the step with you.' },
-  rough: { name: 'A Firm Grip', hint: 'You got through Saturday by holding on much too tight.' },
+  rough: { name: 'A Firm Grip', hint: 'You held on hard, all day. It was that sort of a day.' },
 };
 export const saturdayFor = (f, stats) => (harsh(stats) ? 'rough' : f.visit || 'no');
 /** What you did with the card. None of them is the right one, because all of them are. */
@@ -134,7 +143,7 @@ export const coloured = (n) => (n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0);
    empty:  you got everyone home, and never quite asked */
 export const ENDINGS = {
   empty: { name: 'The Other Kind', plate: 'end-empty', hint: 'Some things only show if you look at them twice.' },
-  long: { name: 'The Long Night', plate: 'end-long', hint: 'The street remembers how you treat it.' },
+  long: { name: 'The Long Night', plate: 'end-long', hint: 'You didn\'t stop for anything until you had her by the hand.' },
   good: { name: 'The Good Quiet', plate: 'end-good', hint: 'There is a door at home that sticks. Try it another night.' },
   eleven: { name: 'Eleventide', plate: 'end-eleven', hint: 'All the lamps are asleep.' },
 };

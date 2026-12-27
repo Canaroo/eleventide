@@ -1,5 +1,5 @@
 // Turn-based battles: commands, rolling HP, emotions, dodging, and Crouton.
-import { game, setScene, transition, changeTension, applySettings, plays } from './core.js';
+import { game, setScene, transition, changeTension, applySettings, plays, how } from './core.js';
 import { view, put, panel, meter, drawText, textWidth, clamp, lerp, rng, canvas, Pencil, MOOD, INK, PAPER, mix, rand, wrapText } from './gfx.js';
 import { paintStage } from './storybook.js';
 import { STAGES } from './stages.js';
@@ -32,6 +32,9 @@ const CATS = [
 ];
 export const ITEMS = {
   cocoa: { label: 'Thermos Cocoa', sub: '+24 HP, Mellow', hp: 24, mood: 'mellow', text: 'You take a sip of cocoa. It\'s still hot. It\'s always still hot.' },
+  cup: { label: 'Paper-Cup Cocoa', sub: '+24 HP, Mellow', hp: 24, mood: 'mellow', text: 'Somebody else made this one. It\'s too sweet, and you drink all of it.' },
+  parcel: { label: 'Foil Parcel', sub: '+24 HP', hp: 24, text: ['You eat some of it cold, out of the foil, standing up.', 'It\'s good. They\'ve all been good. You keep forgetting to be hungry.'] },
+  thermos: { label: 'The Thermos', sub: 'It\'s light', keep: true, free: true, text: ['You unscrew the lid. It\'s empty. You knew that.', 'It still smells of cocoa. You put the lid back on so it keeps smelling of it.'] },
   headphones: { label: 'Headphones', sub: 'Focused, +12 Focus', focus: 12, mood: 'focused', keep: true, text: 'You put one ear on. The world gets a tidy edge around it. The neat blue tape still holds.' },
   bar: { label: 'Granola Bar', sub: '+16 HP', hp: 16, text: 'You eat the granola bar. It fights back a little.' },
   pie: { label: 'Cherry Pie', sub: '+34 HP, Mellow', hp: 34, mood: 'mellow', text: 'You eat the pie. It\'s a dollar eighty and worth two.' },
@@ -44,7 +47,7 @@ export async function startBattle(id) {
   const back = game.scene, b = new Battle(id);
   sfx('encounter');
   await transition(() => setScene(b), 'scribble');
-  const result = await b.result;
+  const result = await b.result; if (result !== 'retreat') (game.state.foes ||= {})[id] = result;
   await transition(() => setScene(back));
   return result;
 }
@@ -63,10 +66,12 @@ export class Battle {
     this.meter = new RollingMeter(s.hp, maxHpFor(s.level), game.settings.cozy ? 3.4 : 5);
     this.keep = s.keep; this.cut = null; this.motes = [];
     this.focus = this.keep === 'badge' ? 50 : 25; this.mood = 'neutral'; this.deep = false; this.foeMood = this.def.mood; this.foeHp = this.def.hp; this.calm = 0; this.calmShown = 0;
-    this.used = {}; this.phase = at; if (at) { this.calm = this.calmShown = this.stages[at - 1]; this.focus = Math.max(this.focus, 40); } this.cue = null; this.calmSteps = 0; this.steady = false; if (at && this.def.turn) this.foeMood = this.def.turn.mood; this.turn = 0; this.ease = false; this.purred = false; this.swings = 0;
+    this.used = {}; this.phase = at; if (at) { this.calm = this.calmShown = this.stages[at - 1]; this.focus = Math.max(this.focus, 40); } this.cue = null; this.fine = false; this.back = 0; this.guests = []; this.mute = (at && this.mute) || new Set(); this.calmSteps = 0; this.steady = false; if (at && this.def.turn) this.foeMood = this.def.turn.mood; this.turn = 0; this.ease = false; this.purred = false; this.swings = 0;
     this.dodge = null; this.swing = null; this.pops = []; this.shake = 0; this.foeShake = 0; this.bubble = null; this.hop = { cat: 0, boy: 0 };
     this.catX = null; this.clear = 0; this.gone = 0; this.note = ''; this.bgMix = 1; this.bgFrom = this.bgMood = this.foeMood; this.koFade = 0;
   }
+  /** The Rewind takes these away, and BREATHE gives them back one at a time. */
+  words() { return new Set(this.def.shape === 'yep' ? this.def.acts.filter((a) => a.id !== 'check' && !a.rush).map((a) => a.id) : []); }
   enter() {
     setTextBox(() => this.noteBox);
     setDrag((kind, x, y, type) => this.drag(kind, x, y, type));
@@ -100,7 +105,7 @@ export class Battle {
     }
   }
   async playerTurn() {
-    this.turn++; this.purred = false; const q = this.def.cues; this.cue = q?.length && this.calm < 100 && !this.def.minor ? q[(this.turn - 1 + (this.tries || 0)) % q.length] : null;
+    this.turn++; this.purred = false; await this.visit(); const q = this.def.cues; this.cue = q?.length && this.calm < 100 && !this.def.minor ? q[(this.turn - 1 + (this.tries || 0)) % q.length] : null;
     for (;;) {
       this.note = this.meter.mortal ? 'Mortal hit! You\'re only out if the meter rolls to zero. Quick, tap Crouton!' : this.def.status(this);
       const cmds = [{ id: 'act', label: 'ACT' }, { id: 'fight', label: 'FIGHT' }, { id: 'item', label: 'ITEM' }, { id: 'cat', label: 'CAT', glow: this.meter.mortal && this.focus >= PURR }, { id: 'breathe', label: 'BREATHE' }, { id: 'spare', label: 'SPARE', glow: this.calm >= 100 }];
@@ -115,6 +120,14 @@ export class Battle {
     }
   }
 
+  /** Somebody you've met before turns up to help. How near they stand depends on how you left it. */
+  async visit() {
+    const g = this.def.guests?.find((x) => !this.came?.has(x.who) && this.turn >= x.turn && this.calm < 96 && (x.any || how(x.who))); if (!g) return;
+    (this.came ||= new Set()).add(g.who); const was = g.any ? 'mercy' : how(g.who), far = was === 'fight', r = g.run(was, this);
+    this.guests.push({ art: g.art || FOES[g.who]?.art, arg: g.arg ?? 'mellow', far, t: 0, side: this.guests.length % 2 ? 1 : -1, slot: this.guests.length >> 1 }); sfx('item');
+    await say('narrator', r.text); if (r.calm) this.addCalm(r.calm); if (r.ease) this.ease = true; if (r.focus) this.addFocus(r.focus); if (r.heal) { this.meter.heal(r.heal); this.pop(`+${r.heal}`, '#93dd9c', 'boy'); }
+    if (r.calm) { await wait(0.3); await this.checkPhase(); if (this.scripted) this.scripted = false; }
+  }
   async fightCmd() {
     this.swings++; game.state.stats.swings++;
     this.swing = { t: 0, done: false, acc: 0 }; showPad('tap');
@@ -131,19 +144,21 @@ export class Battle {
     }
     if (this.foeHp <= 0) return this.win('fight');
     if (this.calm > 0) { this.calm = Math.max(0, this.calm - 12); }
-    await say('narrator', acc > 0.8 ? 'A clean hit. It doesn\'t feel as good as it looked.' : acc > 0.35 ? 'The flashlight connects. The foe flinches.' : 'You mostly hit the evening.');
+    await say('narrator', acc > 0.8 ? 'A clean hit. The flashlight buzzes in your hand.' : acc > 0.35 ? 'The flashlight connects. The foe flinches.' : 'You mostly hit the evening.');
     return null;
   }
   /** Do nothing, on purpose. It costs the turn and gives you back a little of everything. */
   async breatheCmd() {
-    this.hop.boy = 0.6; sfx('breathe'); this.addFocus(15); this.meter.heal(6); this.pop('+6', '#93dd9c', 'boy'); if (this.deep) { this.deep = false; } this.steady = true;
+    this.hop.boy = 0.6; sfx('breathe'); this.addFocus(15); this.meter.heal(6); this.pop('+6', '#93dd9c', 'boy'); if (this.deep) { this.deep = false; } this.steady = true; const fine = this.unfine(), word = [this.cue?.act, 'look', 'say', 'tune', 'blame'].find((k) => this.mute.has(k));
     await say('narrator', this.def.breathe || 'You breathe in, and you breathe out.');
+    if (fine) await say('narrator', 'You aren\'t Fine any more. It\'s sort of a relief.');
+    if (word) { this.mute.delete(word); sfx('heard'); await say('narrator', `One of your words comes back. _${this.def.acts.find((a) => a.id === word).label}._`); }
     if (!this.toldBreath) { this.toldBreath = true; await say('narrator', 'You feel steadier. You\'ll see the next thing coming sooner.'); }
     return null;
   }
   async actCmd() {
     const best = counterTo(this.foeMood);
-    const cards = this.def.acts.filter((a) => !a.need || game.state.flags[a.need]).map((a) => ({ id: a.id, label: a.label, sub: a.sub, color: a.rush ? '#c9c5da' : CARD.act, glow: this.seen && this.cue?.act === a.id }));
+    const cards = this.def.acts.filter((a) => !a.need || game.state.flags[a.need]).map((a) => this.mute.has(a.id) ? { id: a.id, label: 'yep', sub: 'yep', color: '#c9c5da' } : { id: a.id, label: a.label, sub: a.sub, color: a.rush ? '#c9c5da' : CARD.act, glow: this.seen && this.cue?.act === a.id });
     if (this.id === 'static' && this.phase === 2 && !this.slipped) { // once, for a moment, a card says something else
       this.slipped = true; const it = cards.find((x) => x.id === 'listen'), was = [it.label, it.sub];
       wait(0.8).then(() => { it.label = 'Turn It Down'; it.sub = 'He\'s asleep'; return wait(0.55); }).then(() => { [it.label, it.sub] = was; }, () => {});
@@ -151,16 +166,18 @@ export class Battle {
     const id = await choose(cards,
       { cols: 2, cancel: true, inNote: true, title: best ? `It's ${MOOD[this.foeMood].name}. ${MOOD[best].name} beats that.` : 'What do you do?' });
     if (!id) return 'back';
+    if (this.mute.has(id)) { this.hop.boy = 0.4; this.yeps = (this.yeps || 0) + 1; await say('narrator', this.yeps === 1 ? ['You know exactly what you want to say. You open your mouth.', '"yep," you say.'] : this.yeps === 2 ? ['"yep."', '_It\'s got all your words on there. You\'d have to stop and breathe to get one back._'] : '"yep."'); this.addCalm(2); return null; }
     const act = this.def.acts.find((a) => a.id === id), n = this.used[id] || 0, heard = this.cue?.act === id; this.used[id] = n + 1; this.seen = id === 'check';
     const r = act.run(this, n); if (r.hum) { await this.cutIn('me', act.label, 'soft'); humTune('boy'); }
-    if (r.me) this.setMood(r.me);
+    if (r.me && !this.fine) this.setMood(r.me);
     this.hop.boy = 1;
     const edge = advantage(this.mood, this.foeMood), gain = r.calm < 0 ? r.calm : calmGain(r.calm, heard ? 0 : n, this.mood, this.foeMood, this.deep, { scale: this.def.minor ? 1 : this.pace.calm, again: this.pace.again, heard });
     await say('narrator', r.text);
     if (r.focus) this.addFocus(r.focus);
     if (heard) { sfx('heard'); this.pop('Heard', '#ffe58a', 'foe'); }
-    this.addCalm(gain + (this.keep === 'button' && gain > 0 ? 3 : 0));
-    if (act.rush && !this.toldRush) { this.toldRush = true; await wait(0.4); await say('narrator', 'That made it worse. _It could tell you were trying to get past it._'); }
+    const dull = this.fine && gain > 0; this.addCalm(dull ? Math.max(1, Math.round(gain * 0.4)) : gain + (this.keep === 'button' && gain > 0 ? 3 : 0));
+    if (act.rush && !this.fine) { this.fine = true; this.mood = 'neutral'; this.deep = false; sfx('mood'); this.pop('Fine', '#c9c5da', 'boy'); await wait(0.4); if (!this.toldFine) { this.toldFine = true; await say('narrator', ['You feel Fine. Things only hurt half as much. Nothing you say gets through, either.', 'BREATHE, or anything Crouton does, will get you out of it.']); } }
+    else if (dull && !this.toldDull) { this.toldDull = true; await say('narrator', 'You say it from a long way off. It can hardly hear you. (You\'re still Fine.)'); }
     if (heard && !this.toldHeard) { this.toldHeard = true; await wait(0.3); await say('narrator', 'You answered what it said, so it felt heard. That calms it much more.'); }
     if (id === 'check' && this.cue && !this.toldCheck) { this.toldCheck = true; await say('narrator', 'You think you know what it needs next. (Watch for the glowing card.)'); }
     if (r.foe) this.setFoeMood(r.foe);
@@ -178,7 +195,7 @@ export class Battle {
       { id: 'nudge', label: 'Headbutt', sub: `Calm +${this.worth(12)}`, color: CARD.cat }, { id: 'sit', label: 'Sit On It', sub: 'Next attack is weaker', color: CARD.item },
       { id: 'lean', label: 'Lean On You', sub: 'HP +10', color: CARD.act }, { id: 'no', label: 'Save it', sub: 'Keep your Focus', color: '#b9b2d6' }], { cols: 2, inNote: true, title: 'Crouton sees an opening! (15 Focus)' });
     if (id === 'no') return;
-    this.focus -= 15; this.hop.cat = 1; sfx('meow'); await this.cutIn('crouton', { nudge: 'Headbutt!', sit: 'Sit!', lean: 'Lean.' }[id], id === 'lean' ? 'soft' : 'smug');
+    this.focus -= 15; this.unfine(); this.hop.cat = 1; sfx('meow'); await this.cutIn('crouton', { nudge: 'Headbutt!', sit: 'Sit!', lean: 'Lean.' }[id], id === 'lean' ? 'soft' : 'smug');
     if (id === 'nudge') this.addCalm(this.worth(12)); else if (id === 'sit') this.ease = true; else { this.meter.heal(10); this.pop('+10', '#93dd9c', 'boy'); sfx('heal'); }
     await wait(0.45);
   }
@@ -186,7 +203,7 @@ export class Battle {
   held(cards) {
     const l = currentList(), it = l && l.down >= 0 ? l.items[l.down] : null; if (!it) return '';
     if (cards) return it.sub ? `${it.label}: ${it.sub}.` : it.label;
-    return { act: 'ACT: say or do something. Answer what it just said and it calms faster.', cat: 'CROUTON: spend Focus on one of his moves.', item: `ITEM: food for HP, and things that change how you feel.`, breathe: 'BREATHE: +15 Focus, +6 HP, and you see the next attack sooner.', spare: this.calm >= 100 ? 'SPARE: let it go, kindly. This ends it.' : 'SPARE: it isn\'t calm enough yet. It ends the fight at 100.', fight: 'FIGHT: it works. The street remembers, though.' }[it.id];
+    return { act: 'ACT: say or do something. Answer what it just said and it calms faster.', cat: 'CROUTON: spend Focus on one of his moves.', item: `ITEM: food for HP, and things that change how you feel.`, breathe: 'BREATHE: +15 Focus, +6 HP, and you see the next attack sooner.', spare: this.calm >= 100 ? 'SPARE: let it go, kindly. This ends it.' : 'SPARE: it isn\'t calm enough yet. It ends the fight at 100.', fight: 'FIGHT: swing the flashlight. That ends it, too.' }[it.id];
   }
   /** A slanted close-up slides across the page. */
   async cutIn(who, text, mood = 'firm') { this.cut = { who, text, mood, t: 0 }; sfx('cut'); await wait(1.05); }
@@ -194,8 +211,8 @@ export class Battle {
     const bag = Object.entries(game.state.items).filter(([, n]) => n > 0);
     const id = await choose([...bag.map(([k, n]) => ({ id: k, label: ITEMS[k].label + (ITEMS[k].keep ? '' : ` x${n}`), sub: ITEMS[k].sub, color: CARD.item }))], { cols: 2, cancel: true, inNote: true, title: 'What\'s in the bag?' });
     if (!id) return 'back';
-    const it = ITEMS[id]; if (!it.keep) game.state.items[id]--;
-    const hp = it.hp + (id === 'cocoa' && this.keep === 'mug' ? 12 : 0);
+    const it = ITEMS[id]; if (it.free) { await say('narrator', it.text); return 'back'; } if (!it.keep) game.state.items[id]--;
+    const hp = it.hp + ((id === 'cocoa' || id === 'cup') && this.keep === 'mug' ? 12 : 0);
     if (it.hp) { this.meter.heal(hp); this.pop(`+${hp}`, '#93dd9c', 'boy'); sfx('heal'); }
     if (it.mood) this.setMood(it.mood);
     if (it.focus) this.addFocus(it.focus);
@@ -209,7 +226,7 @@ export class Battle {
     })], { cols: 2, cancel: true, inNote: true, start: this.meter.rolling ? 'purr' : undefined, title: 'Moves cost Focus. Purring doesn\'t use up your turn.' });
     if (!id) return 'back';
     const m = CATS.find((x) => x.id === id);
-    this.focus -= m.cost; this.hop.cat = 1;
+    this.focus -= m.cost; this.hop.cat = 1; this.unfine();
     if (id === 'purr') {
       const saved = this.meter.mortal;
       this.meter.steady(8); this.purred = true; sfx('purr'); this.pop('steady', '#93dd9c', 'boy');
@@ -231,17 +248,21 @@ export class Battle {
     return null;
   }
   async checkPhase() {
+    const b = this.def.returns?.[this.back]; if (b && this.calm >= b.at) { this.back++; this.foeShake = 0.8; sfx('door'); await say('narrator', b.text); this.addCalm(-b.less); if (b.mood) this.setFoeMood(b.mood); return; }
     if (!this.stages.length || this.over || this.phase >= this.stages.length || this.calm < this.stages[this.phase]) return;
     this.phase++; this.foeShake = 0.8; sfx('off'); const again = (this.met ||= new Set()).has(this.phase); this.met.add(this.phase);
     if (this.def.turn) { if (!again) await say('narrator', this.def.turn.text); this.setFoeMood(this.def.turn.mood); return; }
     if (!again) await say(this.def.voice, this.def.phaseText[this.phase]);
-    if (this.phase === 1) {
+    if (this.phase === 1 && this.def.shape) {
+      if (!again) await say(this.def.voice, this.def.mortalText); this.shake = 0.6;
+      if (this.def.shape === 'yep') { this.mute = this.words(); sfx('mortal'); await say('narrator', ['You go to answer it. Every single thing you were going to say is "yep".', 'The only thing it hasn\'t got on the tape is you breathing.']); }
+    } else if (this.phase === 1) {
       await say(this.def.voice, this.def.mortalText);
       this.meter.hurt(999); this.meter.stretch(game.settings.cozy ? 18 : 12); this.focus = Math.max(this.focus, PURR + 5);
       sfx('mortal'); this.shake = 1; this.pop('MORTAL', '#ff6f86', 'boy');
       this.scripted = true;
       await wait(0.9);
-    } else if (this.phase === 2) { tapeStop(0.9); humTune('him', 5); await wait(1.7); if (!again) await say(this.def.voice, this.def.humText); }
+    } else if (this.phase === 2) { if (this.def.humText) { tapeStop(0.9); humTune('him', 5); await wait(1.7); } if (!again && this.def.humText) await say(this.def.voice, this.def.humText); }
   }
   async foeTurn() {
     if (this.scripted) { // the sign-off hit is the whole turn: go straight back to the menu so Crouton can help
@@ -259,9 +280,10 @@ export class Battle {
     const tell = P.tell * (cozy ? 1.25 : 1) * (this.steady ? 1.4 : 1); this.ease = this.steady = false; let close = 0;
     showPad('dodge');
     await wait(0.35);
-    this.dodge = new Dodge(attack, { speed, density, tell,
+    const room = this.def.pace && !done; let kept = 0; if (room && !this.toldPace) { this.toldPace = true; await say('narrator', ['Its lights make one warm patch on the road, and the patch keeps moving.', 'You can\'t outrun it. _You could keep up with it, though. Stay in the light._']); showPad('dodge'); }
+    this.dodge = new Dodge(attack, { speed, density, tell, pool: room ? { r: cozy ? 21 : 17, v: this.def.pace[this.phase] || 1, onKeep: () => { if (kept < 9) { kept++; this.calm = Math.min(calmCap(this.stages, this.phase), 99, this.calm + 1); this.near = 0.7; } } } : null,
       onHit: (b) => {
-        const dmg = Math.max(1, Math.round(bulletDamage(b.dmg || 5, this.mood, this.foeMood, cozy) * moodFx(this.mood, this.deep).hurt * P.hurt) - (this.keep === 'timecard' ? 2 : 0));
+        const dmg = Math.max(1, Math.round(bulletDamage(b.dmg || 5, this.mood, this.foeMood, cozy) * moodFx(this.mood, this.deep).hurt * P.hurt * (this.fine ? 0.5 : 1)) - (this.keep === 'timecard' ? 2 : 0));
         this.meter.hurt(dmg); this.shake = 0.35; sfx('hit'); this.pop(`-${dmg}`, '#ff6f86', 'boy');
       },
       onGraze: () => { this.addFocus(3.5 * P.focus * moodFx(this.mood, this.deep).graze * (this.keep === 'feather' ? 1.4 : 1)); game.state.stats.graze++; },
@@ -291,7 +313,7 @@ export class Battle {
     s.xp += this.def.xp; const lv = levelFor(s.xp), up = lv > s.level;
     s.hp = Math.max(1, Math.ceil(this.meter.shown));
     if (up) { s.hp = Math.min(maxHpFor(lv), s.hp + 12); s.level = lv; this.meter.max = maxHpFor(lv); this.meter.target = s.hp; }
-    await say('narrator', quiet ? this.def.after : how === 'mercy' ? 'Peace and quiet. You did it the kind way.' : 'You won. It\'s quiet now, but not the good sort.');
+    if (quiet || how !== 'mercy') await say('narrator', quiet ? this.def.after : how === 'mercy' ? null : 'It\'s quiet.');
     if (up) { sfx('item'); await say('narrator', `{me}'s Nerve grew to level ${lv}! Max HP is now ${maxHpFor(lv)}.`); }
     s.hp = Math.min(maxHpFor(s.level), Math.max(s.hp, Math.round(maxHpFor(s.level) * 0.6)));
     return how;
@@ -301,7 +323,8 @@ export class Battle {
     play(null); sfx('lose'); this.dodge = null; this.swing = null; this.bubble = null; this.cue = null; showPad('none'); this.dark = true; const first = !s.losses; s.losses = (s.losses || 0) + 1; this.tries = (this.tries || 0) + 1;
     const at = this.phase; await wait(first ? 0.8 : 0.3); // the first time gets a moment; after that, straight back up
     if (first) await say('narrator', ['The meter rolls to zero. Your knees make a decision without you.', 'Something small and warm headbutts your chin until you open your eyes.']);
-    const opts = [{ id: 'retry', label: 'Get up', sub: at ? 'From where it changed' : 'Try this again', color: CARD.act }];
+    if (this.def.lost) await say(this.def.voice, this.def.lost);
+    const opts = [{ id: 'retry', label: this.def.lost ? 'Again' : 'Get up', sub: at ? 'From where it changed' : 'Try this again', color: CARD.act }];
     if (!game.settings.cozy) opts.push({ id: 'cozy', label: 'Get up, Cozy', sub: 'Slower bullets, softer hits', color: CARD.item });
     opts.push({ id: 'leave', label: 'Step back', sub: 'Catch your breath', color: '#b9b2d6' });
     const pick = await choose(opts, { title: TIPS[(this.tries - 1) % TIPS.length] });
@@ -322,7 +345,9 @@ export class Battle {
     if (m === this.mood && (this.deep || m === 'neutral')) return;
     this.deep = m === this.mood; this.mood = m; sfx('mood'); this.pop(this.feels, MOOD[m].color, 'boy');
   }
-  get feels() { return (this.deep && MOOD[this.mood].deep) || MOOD[this.mood].name; }
+  /** Stop being Fine. Returns true if he was. */
+  unfine() { const was = this.fine; this.fine = false; if (was) this.pop('Not fine', '#8fd0f0', 'boy'); return was; }
+  get feels() { return this.fine ? 'Fine' : (this.deep && MOOD[this.mood].deep) || MOOD[this.mood].name; }
   setFoeMood(m) { if (m !== this.foeMood) { this.bgFrom = this.foeMood; this.bgMix = 0; this.foeMood = m; sfx('mood'); this.pop(MOOD[m].name, MOOD[m].color, 'foe'); } }
   pop(text, color, who) { this.pops.push({ text, color, who, t: 0, dx: rand(-6, 6), slot: this.pops.filter((p) => p.who === who && p.t < 0.35).length }); }
   press(k) { if (this.swing && !this.swing.done && k === 'a') this.stopSwing(); }
@@ -364,7 +389,7 @@ export class Battle {
     this.shake = Math.max(0, this.shake - dt * 1.6); this.foeShake = Math.max(0, this.foeShake - dt);
     for (const k of ['cat', 'boy']) this.hop[k] = Math.max(0, this.hop[k] - dt * 2);
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
-    for (const p of this.pops) p.t += dt; this.pops = this.pops.filter((p) => p.t < 1.3);
+    for (const g of this.guests) g.t += dt; for (const p of this.pops) p.t += dt; this.pops = this.pops.filter((p) => p.t < 1.3);
     if (this.catX && this.catX.t < 1) this.catX.t = Math.min(1, this.catX.t + dt / 2.6);
     if (this.clearing) this.clear = Math.min(1, this.clear + dt / 1.8);
     if (this.leaving && !this.def.boss) this.gone = Math.min(1, this.gone + dt * 1.5);
@@ -439,12 +464,13 @@ export class Battle {
     c.save(); c.translate(sh, 0);
     this.drawBg(c);
     // Foe
-    const base = L.foot, s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
+    const base = L.foot, s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.def.dx || 0) + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
     c.fillStyle = '#0f0d18'; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(W / 2, base + 1, 46, 6, 0, 0, 7); c.fill(); c.globalAlpha = 1;
     const rattled = this.foeMood === 'rattled', sway = still ? 0 : Math.sin(this.t * (rattled ? 4.4 : 1.6)) * (rattled ? 0.025 : 0.035), sy = s * (1 + Math.sin(this.t * 2) * 0.012);
     this.drawAura(c, fx, base, s, still);
-    if (this.gone < 1) put(c, this.def.art, fx, base, { arg: this.foeMood, rot: sway, sx: s, sy, alpha: 1 - this.gone, q: 1.15 });
-    if (this.id === 'static') { c.save(); c.translate(fx, base); c.rotate(sway); this.drawScreen(c, 0, 0, s); c.restore(); }
+    if (this.gone < 1) put(c, this.def.art, fx, base, { arg: this.foeMood + (this.def.look ? ':' + this.def.look(this) : ''), rot: sway, sx: s, sy, alpha: 1 - this.gone, q: 1.15 });
+    for (const g of this.guests) { const k = Math.min(1, g.t * 1.4) * (1 - this.gone), z = s * (g.far ? 0.3 : 0.42), x = W / 2 + g.side * (g.far ? W * 0.43 : W * (0.36 - g.slot * 0.03)) - g.side * g.slot * 2, y = base - 2 - g.slot * 9 - (g.far ? 12 : 0); put(c, g.art, x, y, { arg: g.arg, sx: g.art.startsWith('foe') ? z : z * 2.2, sy: g.art.startsWith('foe') ? z : z * 2.2, alpha: k, rot: still ? 0 : Math.sin(this.t * 1.5 + g.slot * 2 + g.side) * 0.03, q: 1 }); }
+    if (this.def.art === 'foe-static') { c.save(); c.translate(fx, base); c.rotate(sway); this.drawScreen(c, 0, 0, s); c.restore(); }
 
     // What it's saying goes under its feet, and the page moves down to make room, if there is any
     const talkingNow = talking(), idle = (menu || cards) && !talkingNow, said = this.bubble || (this.cue && idle ? this.cue : null), note = this.noteBox;

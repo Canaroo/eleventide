@@ -10,6 +10,8 @@ export const TEXT_SPEED = { slow: 0.65, normal: 1, quick: 2.2 };
 
 export const game = { state: newState(), settings: loadSettings(), scene: null, trans: null, installPrompt: null, playing: false };
 
+/** How you left things with somebody: 'mercy', 'fight', 'sorry' (you've said so since), or nothing if you never met. */
+export const how = (id) => game.state.foes?.[id];
 export function setScene(s) { game.scene?.leave?.(); game.scene = s; s.enter?.(); }
 
 /** Cover the screen, run mid(), then uncover. kind: 'fade' or 'scribble' (battles). */

@@ -33,16 +33,16 @@ const pool = base('marcus', 'School Pool, Drained', paintPool, (f, W) => { const
   }),
   stretch('with-marcus', 'miss', 300, 420, async (W2) => {
     await say2([['x', 'You missed Tuesday practice. Obviously.'], ['me', 'I didn\'t, though.'], ['x', 'What?'], ['me', 'I was there. I was in the pool. My phone was in my locker.'], ['x', '...Oh.']]);
-    const a = await W2.ask([{ id: 'eleven', text: 'There were eleven missed calls.' }, { id: 'fine', text: 'Anyway.' }]);
-    if (a === 'eleven') { open(); await say2([['me', 'There were eleven missed calls.'], ['x', 'Dude.'], ['x', 'You were doing the butterfly. I remember. You were really good.'], ['me', 'I know.'], ['x', 'I don\'t know what to say to that.'], ['me', 'Me neither.']]); } else await say2([['x', 'Yeah. Anyway.'], ['x', 'You can un-anyway it, though. Whenever.']]);
+    const a = await W2.ask([{ id: 'eleven', text: 'She rang eleven times.' }, { id: 'fine', text: 'Anyway.' }]);
+    if (a === 'eleven') { open(); await say2([['me', 'My mom rang eleven times.'], ['x', 'Dude.'], ['x', 'You were doing the butterfly. I remember. You were really good.'], ['me', 'I know.'], ['x', 'I don\'t know what to say to that.'], ['me', 'Me neither.']]); } else await say2([['x', 'Yeah. Anyway.'], ['x', 'You can un-anyway it, though. Whenever.']]);
   }),
   stretch('with-marcus', 'timer', 470, 590, async (W2) => {
     await say2([['x', 'You know he timed all of us?'], ['me', 'Who did?'], ['x', 'Your guy! Walt! Bleachers, top row.'], ['x', 'Not just you. Me. Everybody. Stopwatch. Wrote it on his hand.'], ['x', 'My dad\'s never been to one. So I\'d look up there.']]);
-    const a = await W2.ask([{ id: 'he', text: 'He never told me that.' }, { id: 'sorry', text: 'Sorry about your dad.' }]); if (a === 'he') await say2([['me', 'He never told me that.'], ['x', 'He told ME not to tell you. He said you\'d go faster for them than for him.']]); else if (a) await say2([['me', 'Sorry about your dad.'], ['x', 'Nah. I had a guy.']]); else await W2.says('marcus', 'Fifty-eight four. He had it on his hand. My best ever.');
+    const a = await W2.ask([{ id: 'he', text: 'He never told me that.' }, { id: 'sorry', text: 'Sorry about your dad.' }]); if (a === 'he') { await say2([['me', 'He never told me that.'], ['x', 'He told ME not to tell you.'], ['me', 'Why?'], ['x', 'I dunno. He said, "He\'ll only look up."'], ['me', 'I would\'ve liked to look up.'], ['x', 'Yeah.'], ['x', 'I should\'ve just told you, man.']]); open(0.5); } else if (a) await say2([['me', 'Sorry about your dad.'], ['x', 'It\'s fine. He works Tuesdays.'], ['x', 'And Thursdays.']]); else await W2.says('marcus', 'Fifty-eight four. He had it on his hand. My best ever.');
   }),
   f.with === 'marcus' && !f.night2 ? { x: 128, y: 680, touch: [44, 652, 212, 700], onTouch: async (W2) => {
     await plate('pool', { rub: true, music: 'page', lines: [['narrator', 'You lie down on the bottom of the deep end. The tiles are freezing. You can see the whole sky, in a rectangle.'], ['marcus', [':soft:It\'s so weird that we\'re allowed to just breathe down here.']], ['me', ':soft:...Yeah.']], after: async () => {
-      const a = await choose([{ id: 'float', label: 'I keep forgetting', sub: 'then I remember', color: '#ffd66e' }, { id: 'quiet', label: 'Say nothing', sub: 'It\'s a good nothing', color: '#8fd0f0' }], { cols: 2 }); if (a === 'float') { open(); await say('me', [':sad:I keep forgetting. For, like, a minute. I laughed at that raccoon video. And then I remember, and it\'s like it\'s _new._']); await say('marcus', [':sad:...', ':soft:It was a really good raccoon, though.']); await say('me', ':happy:It WAS.'); } else await say('narrator', 'You say nothing. He says nothing. For Marcus, that\'s about the kindest thing there is.');
+      const a = await choose([{ id: 'float', label: 'I keep forgetting', sub: 'then I remember', color: '#ffd66e' }, { id: 'quiet', label: 'Say nothing', sub: 'It\'s a good nothing', color: '#8fd0f0' }], { cols: 2 }); if (a === 'float') { open(); await say('me', [':sad:I keep forgetting. For, like, a minute. I laughed at that raccoon video. And then I remember, and it\'s like it\'s _new._']); await say('marcus', [':sad:...', ':soft:It was a really good raccoon, though.']); await say('me', ':happy:It WAS.'); } else await say('narrator', 'You say nothing. He says nothing. It goes on for a whole plane.');
     } });
     await goHome(W2, 'marcus', [':soft:Hey. Sunday. I\'m going to stand near you. I won\'t say anything. I\'ll just be, like, _near._']);
   } } : null,
@@ -64,19 +64,19 @@ const tower = base('june', 'The Lake Path', paintPath, (f, W) => { const s2 = sw
     const a = await W2.ask([{ id: 'how', text: 'So how are YOU?' }, { id: 'true', text: 'That\'s so accurate.' }]); if (a === 'how') { open(0.5); await s2([['me', 'So how are you?'], ['x', '...Tired. Weird. Nice of you.']]); } else await s2([['x', 'I hear everything. I\'m holding a coffee pot. People think it\'s a disguise.']]);
   }),
   stretch('with-june', 'leave', 290, 410, async (W2) => {
-    await s2([['x', 'I got in. Last week. I haven\'t told anybody.'], ['me', 'That\'s great! Isn\'t it?'], ['x', 'It\'s eleven hours away.'], ['x', 'If I say it, then it starts being the last everything.'], ['x', 'Last Halloween at the diner. Last time I hate this hill.']]);
+    await s2([['x', 'I got in. Last week. I haven\'t told anybody.'], ['me', 'That\'s great! Isn\'t it?'], ['x', 'It\'s nine hours away.'], ['x', 'If I say it, then it starts being the last everything.'], ['x', 'Last Halloween at the diner. Last time I hate this hill.']]);
     const a = await W2.ask([{ id: 'didnt', text: 'I didn\'t get told which was the last one.' }, { id: 'go', text: 'You should go.' }]);
     if (a === 'didnt') { open(); await s2([['me', 'I didn\'t get told which one was the last one.'], ['x', '...'], ['x', 'What was it?'], ['me', 'Oatmeal. Tuesday. I said "I\'m late."'], ['x', 'Was it good oatmeal?'], ['me', 'It was always good oatmeal.']]); } else if (a) await s2([['me', 'You should go.'], ['x', 'You\'re the first one who didn\'t say "but."']]); else await s2([['x', 'It\'s fine. You don\'t have to have a thing to say. Nobody does.']]);
   }),
   stretch('with-june', 'letter', 460, 570, async (W2) => {
-    await s2([['x', 'He wrote my letter, you know. For the college.'], ['me', 'Who, Walt?'], ['x', 'All capitals. One page. "TO WHOM IT MAY CONCERN. SHE REMEMBERS EVERYONE\'S ORDER. REGARDS."'], ['x', 'My English teacher wrote four paragraphs. The college called and asked about HIS.']]);
+    await s2([['x', 'He wrote my letter, you know. For the college.'], ['me', 'Who, Walt?'], ['x', 'All capitals. One page. "TO WHOM IT MAY CONCERN. SHE REMEMBERS EVERYONE\'S ORDER. SHE IS GOING PLACES. REGARDS."'], ['x', 'My English teacher wrote four paragraphs. The college called and asked about HIS.']]);
   }),
   f.with === 'june' && !f.night2 ? { x: 128, y: 660, touch: [48, 634, 208, 672], onTouch: async (W2) => {
-    await say('narrator', 'You climb. It\'s a hundred and eleven rungs. June counts them out loud, in a waitress voice.'); await windows(paintTown, towerSpots, 5, async () => {
+    await say('narrator', 'You climb. It\'s a hundred and six rungs. June counts them out loud, in a waitress voice.'); await windows(paintTown, towerSpots, 5, async () => {
       await say('june', [':soft:That\'s it. That\'s everybody. I can do the whole town from here in about a minute.', ':sad:How do you leave a place that you can _do in a minute?_']);
-      const a = await choose([{ id: 'light', label: 'Leave a light on', sub: 'So you can find it', color: '#ffd66e' }, { id: 'dunno', label: 'I don\'t know', sub: 'I\'m just staying in it', color: '#8fd0f0' }], { cols: 2 }); if (a === 'light') await say('me', ':soft:You leave a light on, I guess. It\'s on the sign.'); else await say('me', ':sad:I don\'t know. I\'m trying to work out how to stay in one with a _hole_ in it.');
+      const a = await choose([{ id: 'light', label: 'Leave a light on', sub: 'So you can find it', color: '#ffd66e' }, { id: 'dunno', label: 'I don\'t know', sub: 'I\'ve only ever stayed', color: '#8fd0f0' }], { cols: 2 }); if (a === 'light') await say('me', ':soft:You leave a light on, I guess. It\'s on the sign.'); else await say('me', 'I don\'t know. I\'ve only ever done staying.');
       await say('june', ':soft:...Yeah. Okay. That\'s going on a napkin.'); });
-    await plate('tower', { music: 'page', lines: [['narrator', 'The eleven o\'clock bus used to come over that hill. You both look for it anyway.']] }); await goHome(W2, 'june', [':soft:I\'m working Sunday morning. Then I\'m coming. I asked Bev. She said, "Who do you think\'s _driving_ you?"']);
+    await plate('tower', { music: 'page', lines: [['narrator', 'The last bus used to come over that hill. You both look for it anyway.']] }); await goHome(W2, 'june', [':soft:I\'m working Sunday morning. Then I\'m coming. I asked Bev. She said, "Who do you think\'s _driving_ you?"']);
   } } : null,
 ]; });
 
@@ -98,7 +98,7 @@ const alley = base('theo', 'The Alley Behind Main', paintAlley, (f, W) => { cons
       await say('cab', 'ERASE WLT AND TAKE HIS PLACE? Y/N'); const a = await choose([{ id: 'y', label: 'Y', sub: 'It\'s only a game', color: '#ffd66e' }, { id: 'n', label: 'N', sub: 'He can have it', color: '#8fd0f0' }], { cols: 2 }); f2.wlt = a;
       if (a === 'n') { sc.table[1] = '{TAG}  1099'; await say('cab', ['OK. KEEPING IT WARM.', '{TAG} IS NEXT TO WLT.']); await say('me', ':soft:Yeah. That\'s good. Leave it like that.'); } else { sc.table = ['{TAG}  1101', 'WLT  1100', 'WLT  1099', 'WLT  1098', 'WLT  1097']; await say('cab', ['OK.', 'THIS MACHINE DOES NOT KNOW HOW TO ERASE. IT JUST MOVES EVERYBODY DOWN ONE.']); await say('theo', ':soft:...I like this machine a normal amount.'); }
     } });
-    await plate('arcade', { music: 'page', lines: [['narrator', 'You open up the back. There\'s blue tape on the wiring, so neat it looks printed. There\'s a date on it.', '_It\'s from last Friday._']] }); await goHome(W2, 'theo', [':soft:I\'ll ask you Tuesday. How it is. It\'s already in my phone.']);
+    await plate('arcade', { music: 'page', lines: [['narrator', 'You open up the back. There\'s blue tape on the wiring, so neat it looks printed. There\'s a date on it.', 'It\'s last Friday\'s.']] }); await goHome(W2, 'theo', [':soft:I\'ll ask you Tuesday. How it is. It\'s already in my phone.']);
   } } : null,
 ]; });
 export const FRIENDS = { 'with-marcus': pool, 'with-june': tower, 'with-theo': alley };
