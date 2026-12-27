@@ -1,5 +1,6 @@
 // Wickett, on Lake Wickett. We Leave a Light On. One street and one shoreline, each built three ways: now, then, and asleep.
 import { put, INK, mix, drawText, wrapText, defineArt } from './gfx.js';
+import { paintRich, farRich, strung, drawPage } from './mainstreet.js';
 import { wash, cloud, ridge } from './storybook.js';
 import { say, wait, choose } from './ui.js';
 import { game } from './core.js';
@@ -58,11 +59,13 @@ defineArt('pane', [0, 0, 60, 27], (p, arg) => { // somebody's still in there
   const x = n % 2 ? w * 0.3 : w * 0.68; if (n % 3 !== 2) { p.oval(x, 14.4, 2.7, 2.9, d, { edge: null }); p.shape([[x - 5, 28], [x - 4, 19.4], [x, 17.6], [x + 4, 19.4], [x + 5, 28]], d, { edge: null }); } else for (let i = 3; i < w; i += 5) p.rect(i, 16 - (i % 3), 3, 6, d, { edge: null });
   p.line([[3, 21], [12, 4]], '#fff6d8', 1.6, { alpha: 0.5 }); c.restore(); p.line([[0, 0], [w, 0], [w, 27], [0, 27], [0, 0]], INK, 0.8, { smooth: false });
 });
-export const warmPanes = (c) => { if (hour(F()) === 'day') return; panes.forEach((q, i) => put(c, 'pane', q.x, BASE - 35, { arg: q.w + ':' + i })); for (const q of SHOPS) if (!q.shut) { c.fillStyle = '#ffcf7ad0'; c.fillRect(q.x + q.door - 4.4, BASE - 28.4, 8.8, 11.8); } };
+export const warmPanes = (c, t) => { if (hour(F()) !== 'day') { for (const x of [136, 230, 430, 632, 834]) put(c, 'shine', x, 225); panes.forEach((q) => put(c, 'shine', q.x + q.w / 2, 225, { alpha: 0.7, sy: 0.8 })); panes.forEach((q, i) => put(c, 'pane2', q.x, BASE - 35, { arg: [q.id, q.w, i % 2].join(':') })); for (const q of SHOPS) if (!q.shut) { c.fillStyle = '#ffcf7ad0'; c.fillRect(q.x + q.door - 4.4, BASE - 28.4, 8.8, 11.8); } } strung(c, t, [18, 136, 230, 430, 632, 834, 900], hour(F()) !== 'day'); };
+const oldPanes = (c) => { if (hour(F()) === 'day') return; panes.forEach((q, i) => put(c, 'pane', q.x, BASE - 35, { arg: q.w + ':' + i })); for (const q of SHOPS) if (!q.shut) { c.fillStyle = '#ffcf7ad0'; c.fillRect(q.x + q.door - 4.4, BASE - 28.4, 8.8, 11.8); } };
 export const paneLight = (f) => hour(f) === 'day' ? [] : panes.flatMap((q) => [[q.x, q.x + q.w, BASE - 36, 27, '#ffe9c0', 0, 1.6], [q.x, q.x + q.w, BASE - 6, 92, '#ffc47a', 0, 1.7]]);
 
 export function paintMain(mode) {
   const paint = (p, w, h) => {
+    if (mode === 'day') return paintRich(p, w, h, SHOPS, BASE, hour(F()) !== 'day');
     const c = p.c, past = mode === 'past', dream = mode === 'dream';
     ground(p, 0, BASE - 2, w, 34, '#c4bcc4'); ground(p, 0, 222, w, 70, dream ? '#6f6a92' : '#8d8896', { gap: 3 }); ground(p, 0, 292, w, 26, '#c4bcc4'); ground(p, 0, 318, w, h - 318, dream ? '#5a6f8a' : '#86a86c');
     for (const y of [222, 292, 318]) p.line([[0, y], [w, y]], INK, 0.9, { smooth: false }); for (let x = 6; x < w; x += 24) { p.line([[x, BASE], [x - 3, 222]], INK, 0.5, { alpha: 0.45 }); p.line([[x, 292], [x - 2, 318]], INK, 0.5, { alpha: 0.45 }); } for (let x = 14; x < w; x += 34) p.rect(x, 255, 16, 3, '#f5d57a', { edge: null, shade: 0 });
@@ -75,8 +78,9 @@ export function paintMain(mode) {
     p.oval(290, 376, 44, 17, '#a59fae', { gap: 2 }); // where the bulb stands
     if (mode === 'day') for (const x of [400, 430]) p.line([[x, 226], [x + 12, 240], [x + 6, 258], [x + 20, 280]], '#4b4a5c', 1, { alpha: 0.6 });
   };
-  paint.far = farMain(mode); paint.sky = 150;
+  paint.far = mode === 'day' ? farRich : farMain(mode); paint.page = mode === 'day'; paint.sky = 150;
   paint.near = [...Array.from({ length: 6 }, (_, i) => ({ art: 'near-grass', x: i * 238 - 20, depth: 1.25, dy: 4 })), { art: 'near-branch', x: -8, depth: 1.35, top: 1 }, { art: 'near-branch', x: 560, depth: 1.35, top: 1, flip: true }, { art: 'near-branch', x: 830, depth: 1.35, top: 1 }];
+  if (mode === 'day') paint.near = paint.near.map((n) => n.top ? { ...n, art: 'bough' } : { ...n, art: 'verge', dy: 0 });
   return paint;
 }
 export const marquee = (mode, own) => ({ x: 488, y: 168, z: 1, draw(c) { const m = own?.() || MARQUEE[mode || hour(F())] || MARQUEE.day; drawText(c, m[0], 488, 137, '#c9483f', 8, 'center'); wrapText(c, m[1], 104, 7).slice(0, 2).forEach((q, i) => drawText(c, q, 488, 145 + i * 5.6, INK, m[1].length > 26 ? 6.4 : 7.2, 'center')); } });
@@ -122,7 +126,7 @@ const main = mainRoom('day', {
     look(56, 330, 'townsign', [['narrator', 'WELCOME TO WICKETT. WE LEAVE A LIGHT ON. Pop. 4,112.', 'Somebody\'s painted over the last 2 and made it a 1. It was done very neatly. _It was done Wednesday._']], { key: 'welcome', solid: [18, 5], tall: 38 }),
     { x: 112, y: 352, art: 'bench', scale: 1.4, solid: [24, 5] }, ...eds, { x: 214, y: 344, art: 'leafstand', solid: [17, 5] }, pim, { x: 454, y: 214, art: 'ladder', solid: [6, 4] }, dell,
     f.hand ? look(390, 212, 'foe-hand', [['narrator', f.hand === 'mercy' ? 'The Handshake is outside the bank, holding the door for people. The bank\'s closed. It\'s very patient.' : 'A white glove, the size of a doormat. Somebody has put a traffic cone on it.']], { key: 'hand2', scale: f.hand === 'mercy' ? 0.4 : 0.34, rot: f.hand === 'mercy' ? 0 : 1.5, solid: [9, 5], tall: 42 }) : hand,
-    { x: 180, y: 252, art: 'car', arg: '#c98a94', solid: [28, 9] }, { x: 590, y: 280, art: 'car', arg: '#8fae9a', flip: true, solid: [28, 9] }, d ? null : { x: 770, y: 246, art: 'car', arg: '#d9b266', solid: [28, 9] },
+    { x: 180, y: 252, art: 'car2', arg: '#c98a94', solid: [28, 9] }, { x: 590, y: 280, art: 'car2', arg: '#8fae9a', flip: true, solid: [28, 9] }, d ? null : { x: 770, y: 246, art: 'car2', arg: '#d9b266', solid: [28, 9] },
     look(560, 318, 'newsbox', [['narrator', 'A free real estate magazine. All the houses are on Alder Street. None of them are yours.', '_You check again._']], { key: 'fbox', solid: [7, 5], tall: 26 }),
     look(826, 330, 'shelter', [['narrator', 'The number 11 stop. "THIS ROUTE NO LONGER RUNS. Thank you for riding."', 'Somebody still sweeps it.']], { key: 'busstop', solid: [24, 6], reach: [28, 20], tall: 50, light: d ? [40, '#ffe2a0', 0, -26] : null, re: [['narrator', 'On the bench, scratched with a key: W.T. + about forty lines. One for every year.', '_He took the bus to work even when it was a ten-minute walk._ He said it was for the company.']] }),
     { x: 380, y: 372, art: 'tree' }, { x: 640, y: 380, art: 'tree' }, { x: 724, y: 366, art: 'tree' }, { x: 470, y: 384, art: 'tree' }, { x: 26, y: 404, art: 'tree' }, look(520, 366, 'bench', [['narrator', 'This bench has a plaque. IN MEMORY OF THE SECOND SHIFT. "Home by eleven."']], { key: 'plaque', solid: [16, 5] }),

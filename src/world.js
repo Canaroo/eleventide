@@ -11,6 +11,7 @@ import { noticed, coloured, hour } from './rules.js';
 import { drawMarks, drawGoal, drawExits, glint } from './cues.js';
 import { spotNear, SPOT_LINES } from './rituals.js';
 import { drawJournal } from './journal.js';
+import { drawPage } from './mainstreet.js';
 import { bakeFar, drawFar, cast, fall, spill, drawNear } from './storybook.js';
 
 const T = 16, SPEED = 80, GAP = 21;
@@ -308,7 +309,7 @@ export class World {
     list.sort((a, b) => (a.z ?? a.y) - (b.z ?? b.y));
     for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { const wob = e === this.closest && !view.still && !this.busy ? (Math.floor(this.t * 5) % 3 - 1) * 0.014 : 0; if (e.shadow) this.ground(c, e.art, e.arg || '', e.x, e.y, e.shadow, e.flip, e.scale || 1); else if (e.solid && !e.rot) this.foot(c, e); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: (e.rot || 0) + wob, sx: e.scale || 1, sy: e.scale || 1 }); }
     c.restore();
-    this.light(c, X, Y, W, H, tense); if (r.over) { c.save(); c.translate(-X, -Y); r.over(c, this.t); c.restore(); } const near = r.near || r.paint.near; if (near) drawNear(c, near, X, Y, W, H, mh, this.t); this.drawAir(c, W, H, X, Y);
+    this.light(c, X, Y, W, H, tense); if (r.over) { c.save(); c.translate(-X, -Y); r.over(c, this.t); c.restore(); } const near = r.near || r.paint.near; if (near) drawNear(c, near, X, Y, W, H, mh, this.t); this.drawAir(c, W, H, X, Y); if (r.paint.page) drawPage(c, hour(game.state.flags) === 'day' ? '#f3e8d3' : '#ecd9c0');
     c.save(); c.translate(-X, -Y);
     if (!this.busy && !game.trans) { drawExits(c, this); drawMarks(c, this); if (this.catAct?.act === 'bat') glint(c, this.cat.x + 11, this.cat.y - 17, this.t * 1.6, '#dff1ff'); }
     for (const e of this.ents) e.over?.(c, this.t, e);

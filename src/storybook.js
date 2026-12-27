@@ -67,7 +67,7 @@ defineArt('near-grass', [0, -34, 240, 36], (p) => { const c = p.c; c.fillStyle =
 /** items: { art, x, depth, top | y, flip }. top = pinned to the top of the page; y = pinned to a place in the room. */
 export function drawNear(c, items, X, Y, W, H, mh, t) {
   for (const n of items) { const [bx, by, w, h] = defBox(n.art), z = n.depth || 1.3, x = n.x - X * z, y = n.top ? view.st * 0.6 + (n.dy || 0) - Y * 0.5 : Math.min(H + (n.dy || 0), (n.y ?? mh) - Y + (n.dy || 0)); if (x + w < -10 || x + bx > W + 10 + (n.flip ? w : 0)) continue;
-    c.save(); c.translate(x, y); if (n.top && !view.still) c.rotate(Math.sin(t * 0.7 + n.x) * 0.012); if (n.flip) c.scale(-1, 1); c.globalAlpha = n.alpha ?? 0.94; c.drawImage(art(n.art, '', 0, 0.5), bx, by, w, h); c.restore(); }
+    c.save(); c.translate(x, y); if (n.top && !view.still) c.rotate(Math.sin(t * 0.7 + n.x) * 0.012); if (n.flip) c.scale(-1, 1); c.globalAlpha = n.alpha ?? 0.94; c.drawImage(art(n.art, '', 0, n.art === 'bough' || n.art === 'verge' ? 1 : 0.5), bx, by, w, h); c.restore(); }
 }
 
 /* ---------- Fight stages: a place for the fight to happen in, under the moving pattern ---------- */
