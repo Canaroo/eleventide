@@ -20,7 +20,7 @@ const cols = { cols: 2, cancel: true }, F = () => game.state.flags, near = () =>
 const NAMES = { marcus: 'Marcus', june: 'June', theo: 'Theo' };
 
 /* ---------- Sunday morning ---------- */
-export const sunTask = (f) => f.tue ? f.night2 ? 'Leave a light on' : f.left ? 'School' : f.cocoa ? 'Seven forty-one' : 'Tuesday' : f.sat ? 'The dishes' : f.inside ? 'Find your seat' : f.walking ? 'Eleven o\'clock' : !f.tie ? 'Dad\'s tie' : !f.ties ? 'There\'s somebody on the lawn' : !f.pocket ? 'See Mom' : 'Eleven o\'clock';
+export const sunTask = (f) => f.tue ? f.night2 ? 'Leave a light on' : f.left ? 'The school bus, on Main Street' : f.cocoa ? 'Seven forty-one' : 'Tuesday' : f.sat ? 'The dishes' : f.inside ? 'Find your seat' : f.walking ? 'Eleven o\'clock' : !f.tie ? 'Dad\'s tie' : !f.ties ? 'There\'s somebody on the lawn' : !f.pocket ? 'See Mom' : 'Eleven o\'clock';
 async function morning() { const w = F().was; await wait(0.7);
   await say('narrator', ['Sunday.', 'The house is up. It\'s dressed. It\'s standing around in good shoes, being careful of itself.']);
   if (w.rewind || w.visit) await say('narrator', 'You slept, a bit. In the end you just ran out of tape.');

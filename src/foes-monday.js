@@ -55,7 +55,7 @@ export const MONDAY_FOES = {
     notYet: 'It hasn\'t got to the end yet. It\'d like to get to the end.', beaten: ['The glass goes white. It buzzes once more, on the tiles, and stops.', '_1 new message,_ it says, through the cracks.'],
   },
   sign: {
-    name: 'The Sign', art: 'foe-sign', stage: 'sky', fit: 0.88, dx: 9, level: 6, xp: 44, hp: 210, mood: 'focused', music: 'sign', boss: true, voice: 'sign', shape: 'sign',
+    name: 'The Sign', art: 'foe-sign', stage: 'sky', fit: 0.88, dx: 9, clear: true, level: 6, xp: 44, hp: 210, mood: 'focused', music: 'sign', boss: true, voice: 'sign', shape: 'sign',
     look: (b) => b.clearing ? 'clear' : String(b.phase),
     intro: ['Wayne reaches up for the first bolt. Every bulb on the sign comes on at once.', 'There hasn\'t been any power up there since 1991.', '*"I AM SIXTY FEET WIDE,"* says the sign. *"HOW WILL ANYBODY FIND YOU?"*'],
     attacks: ['letters', 'bulbs'],

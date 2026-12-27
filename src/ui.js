@@ -144,7 +144,7 @@ export function drawUi(c, dt) {
 /** Text sitting on the paper while a menu is open. */
 export function drawNote(c, text, col = '#8f86b8', b = boxFn()) {
   panel(c, b.x, b.y, b.w, b.h, col, PAPER, true);
-  wrapText(c, text, b.w - 20, SIZE).slice(0, 3).forEach((r, i) => drawText(c, r, b.x + 10, b.y + 8 + i * LH, INK, SIZE));
+  wrapText(c, text, b.w - 20, SIZE).slice(0, Math.max(1, Math.floor((b.h - 8) / LH))).forEach((r, i) => drawText(c, r, b.x + 10, b.y + 8 + i * LH, INK, SIZE));
 }
 
 /** Paper cards dealt across the lower half of the picture. */
@@ -154,11 +154,12 @@ export function drawCards(c, dt) {
   const W = view.W, gap = 6, cols = l.cols, cw = (W - 14 - gap * (cols - 1)) / cols, rows = [];
   for (let i = 0; i < l.items.length; i += cols) rows.push(l.items.slice(i, i + cols));
   const S = 14.5, s = 10.5;
-  for (const it of l.items) { it.top = wrapText(c, it.label, cw - 14, S); it.lines = it.sub ? wrapText(c, it.sub, cw - 14, s) : []; }
+  for (const it of l.items) { const full = textWidth(c, it.label, S); it.size = l.inNote && full > cw - 18 && full * 12.2 / S <= cw - 10 ? Math.min(S, S * (cw - 11) / full) : S; it.top = l.inNote && full * it.size / S <= cw - 10 ? [it.label] : wrapText(c, it.label, cw - 14, S); // in a fight, a slightly smaller line beats a second one
+    it.lines = it.sub ? wrapText(c, it.sub, cw - 14, s) : []; }
   const hs = rows.map((r) => Math.max(...r.map((it) => 13 + it.top.length * 14 + it.lines.length * 10.4), 31)), total = hs.reduce((a, b) => a + b + gap, 0);
   l.age = Math.min(1, (l.age || 0) + dt * 5);
-  let y = view.H - view.sb - 6 - total + (1 - l.age) * 26, n = 0;
-  const shade = c.createLinearGradient(0, y - 34, 0, y + 24); shade.addColorStop(0, '#1a182400'); shade.addColorStop(1, '#1a1824b8'); c.fillStyle = shade; c.fillRect(0, y - 34, W, view.H - y + 34);
+  l.y = view.H - view.sb - 6 - total; let y = l.y + (1 - l.age) * 26, n = 0;
+  const up = l.inNote ? 3 : 34, shade = c.createLinearGradient(0, y - up, 0, y + 24); shade.addColorStop(0, '#1a182400'); shade.addColorStop(1, '#1a1824b8'); c.fillStyle = shade; c.fillRect(0, y - up, W, view.H - y + up);
   if (l.title && !l.inNote) wrapText(c, l.title, W - 20, 12.5).reverse().forEach((r, i) => inked(c, r, W / 2, y - 17 - i * 13, 12.5, PAPER));
   rows.forEach((r, ri) => {
     const w = r.length < cols ? cw : cw, x0 = r.length < cols ? (W - w) / 2 : 7;
@@ -172,7 +173,7 @@ export function drawCards(c, dt) {
       const col = it.color || PAPER;
       panel(c, -w / 2, -h / 2, w, h, mix(col, INK, 0.25), it.disabled ? mix(mix(col, '#8a8698', 0.6), PAPER, 0.1) : mix(col, PAPER, 0.45));
       let ty = -(it.top.length * 14 + it.lines.length * 10.4) / 2 - 1;
-      for (const t of it.top) { drawText(c, t, 0, ty, it.disabled ? '#4b465c' : INK, S, 'center'); ty += 14; }
+      for (const t of it.top) { drawText(c, t, 0, ty, it.disabled ? '#4b465c' : INK, it.size, 'center'); ty += 14; }
       for (const t of it.lines) { drawText(c, t, 0, ty + 1, it.disabled ? '#4b465c' : '#3c364c', s, 'center'); ty += 10.4; }
       c.restore();
     });

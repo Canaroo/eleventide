@@ -464,7 +464,7 @@ export class Battle {
     c.save(); c.translate(sh, 0);
     this.drawBg(c);
     // Foe
-    const base = L.foot, s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.def.dx || 0) + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
+    const base = L.foot - (this.def.clear ? Math.max(0, 22 - (L.foot - L.hud - 120)) : 0), s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.def.dx || 0) + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
     c.fillStyle = '#0f0d18'; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(W / 2, base + 1, 46, 6, 0, 0, 7); c.fill(); c.globalAlpha = 1;
     const rattled = this.foeMood === 'rattled', sway = still ? 0 : Math.sin(this.t * (rattled ? 4.4 : 1.6)) * (rattled ? 0.025 : 0.035), sy = s * (1 + Math.sin(this.t * 2) * 0.012);
     this.drawAura(c, fx, base, s, still);
@@ -473,13 +473,15 @@ export class Battle {
     if (this.def.art === 'foe-static') { c.save(); c.translate(fx, base); c.rotate(sway); this.drawScreen(c, 0, 0, s); c.restore(); }
 
     // What it's saying goes under its feet, and the page moves down to make room, if there is any
-    const talkingNow = talking(), idle = (menu || cards) && !talkingNow, said = this.bubble || (this.cue && idle ? this.cue : null), note = this.noteBox;
-    const rows = said ? wrapText(c, said.text, Math.min(W - 30, 190), 11.5) : [], bh = said ? 6 + rows.length * 12 : 0; let by = base + 7 - bh;
-    if (said && idle && !this.dodge && !this.swing) { const room = clamp(L.party - 37 * L.S - note.y - note.h, 0, bh); note.y += room; by = note.y - bh - 2; }
+    const talkingNow = talking(), idle = (menu || cards) && !talkingNow, said = this.bubble || (this.cue && idle ? this.cue : null), note = this.noteBox, held = cards && !talkingNow ? this.held(cards) : null; let hint = held || (cards ? currentList()?.title || '' : this.note);
+    const under = cards && !talkingNow ? currentList()?.y : null; // on a short screen the cards reach up over the page: fold it to what it has to say, and sit it on top of them
+    if (under && under < note.y + note.h + 3) { if (!held) hint = hint.replace(/\s*\([^)]*\)$/, ''); note.h = 11 + wrapText(c, hint, note.w - 20, 12.5).slice(0, 3).length * 13.2; note.y = Math.min(note.y, under - 4 - note.h); }
+    const rows = said ? wrapText(c, said.text, Math.min(W - 30, 190), 11.5) : [], bh = said ? 6 + rows.length * 12 : 0; let by = Math.min(L.foot + 7, note.y - 2) - bh;
+    if (said && idle && !(under && note.h < 56) && !this.dodge && !this.swing) { const room = clamp(L.party - 37 * L.S - note.y - note.h, 0, bh); note.y += room; by = note.y - bh - 2; }
     // The page in the middle: note, timing bar or dodge box
     if (this.dodge) this.dodge.draw(c, L.box[0], L.box[1], L.z, MOOD[this.foeMood].color, still);
     else if (this.swing) this.drawSwing(c);
-    else if (!talkingNow && (menu || cards) && !this.over) drawNote(c, this.held(cards) || (cards ? currentList().title || '' : this.note), this.meter.mortal ? '#ff6f86' : MOOD[this.foeMood].color, note);
+    else if (!talkingNow && (menu || cards) && !this.over) drawNote(c, hint, this.meter.mortal ? '#ff6f86' : MOOD[this.foeMood].color, note);
     this.drawParty(c, W, L, menu);
 
     if (said) {

@@ -1,6 +1,7 @@
 // Title, pause menu, settings, help and the chapter-complete screen.
 import { flowSky } from './storybook.js';
 import { leafAt } from './mainstreet.js';
+import { VERSION } from './version.js';
 import { game, setScene, transition, applySettings, save, TEXT_SPEED } from './core.js';
 import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, INK, PAPER, clamp, stamp } from './gfx.js';
 import { say, choose, setTextBox, wait, worldBox, inked } from './ui.js';
@@ -157,7 +158,7 @@ export class Title extends Backdrop {
     put(c, 'me', W * 0.52, y + 8, { arg: 'down0', sx: 1.9, sy: 1.9, q: 1.9 });
     put(c, 'crouton', W * 0.76, y + 10, { arg: (t % 4) < 0.2 ? 'blink' : 'sit', sx: 1.9, sy: 1.9, q: 1.9 });
     const b = view.still ? 0 : Math.sin(t * 1.4) * 1.2;
-    inked(c, 'Eleventide', W / 2, view.st + 16 + b, 43, '#f8f1e2'); const sub = slip ? 'it is always eleven' : home ? '{me} left the light on' : 'a night with {me} & Crouton'; inked(c, sub, W / 2, view.st + 64 + b, Math.min(14, 14 * (W - 12) / textWidth(c, sub, 14)), '#ffd66e');
+    inked(c, 'Eleventide', W / 2, view.st + 16 + b, 43, '#f8f1e2'); const sub = slip ? 'it is always eleven' : home ? '{me} left the light on' : 'a night with {me} & Crouton'; inked(c, sub, W / 2, view.st + 64 + b, Math.min(14, 14 * (W - 12) / textWidth(c, sub, 14)), '#ffd66e'); inked(c, `Version ${VERSION}`, W / 2, view.st + 83 + b, 8.5, '#d9cfe6');
   }
 }
 
