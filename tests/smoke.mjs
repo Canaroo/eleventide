@@ -325,6 +325,17 @@ async function ui() {
   const e = Object.entries(all), out = []; for (let i = 0; i < e.length; i += 3) out.push(...await Promise.all(e.slice(i, i + 3).map(run)));
   return out.join(', ');
 }
+/** A phone that says it's taller than it is: nothing may be drawn below what can be seen. */
+async function fit() {
+  const g = await open(devices['Pixel 7']), pg = g.page, out = []; await pg.waitForFunction(() => __qh.view.H > 100);
+  const at = () => pg.evaluate(() => { const r = document.getElementById('screen').getBoundingClientRect(); return [r.top, r.bottom, r.width, __qh.view.W * __qh.view.css, __qh.view.H * __qh.view.css].map(Math.round); }), full = await at();
+  check(!(await pg.evaluate(() => document.querySelector('meta[name=viewport]').content)).includes('cover'), 'fit: Android is still asked to cover'); check(full[0] === 0 && full[1] === await pg.evaluate(() => innerHeight), `fit: ${full}`);
+  for (const [what, how] of [['visualViewport', () => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - 90 }); visualViewport.dispatchEvent(new Event('resize')); }], ['innerHeight', () => { delete visualViewport.height; const h = innerHeight; Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => h - 70 }); dispatchEvent(new Event('resize')); }]]) {
+    await pg.evaluate(how); await pg.waitForTimeout(250); const r = await at(), cut = what === 'innerHeight' ? 70 : 90; check(r[1] === full[1] - cut && r[4] === r[1], `fit: ${what}: ${r}, was ${full}`); out.push(what);
+  }
+  await pg.evaluate(() => { __qh.game.settings.short = true; dispatchEvent(new Event('fit')); }); await pg.waitForTimeout(250); const s = await at(); check(s[1] < full[1] - 120, `fit: shorter: ${s}`);
+  check(!g.errors.length, `fit: ${g.errors[0]}`); await g.ctx.close(); return `${out.join(', ')}, and by hand`;
+}
 async function offline() {
   const g = await open({ ...devices['Pixel 7'], serviceWorkers: 'allow' }, { query: '?debug&sw' });
   await g.page.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 100)); });
@@ -388,7 +399,7 @@ async function naming() {
   }));
   return out.join(', ');
 }
-const parts = { naming, marks, mercy: () => playthrough('mercy'), fight: () => playthrough('fight'), quick: () => playthrough('quick'), second: () => playthrough('second'), marcus: () => friday('marcus'), june: () => friday('june'), theo: () => friday('theo'), wander: () => weekend('wander'), linger: () => weekend('linger'), quiet: () => weekend('quiet'), ui, offline, trap, reach, pages, music, ...(process.env.JUMP ? { jump } : {}) };
+const parts = { naming, marks, mercy: () => playthrough('mercy'), fight: () => playthrough('fight'), quick: () => playthrough('quick'), second: () => playthrough('second'), marcus: () => friday('marcus'), june: () => friday('june'), theo: () => friday('theo'), wander: () => weekend('wander'), linger: () => weekend('linger'), quiet: () => weekend('quiet'), ui, fit, offline, trap, reach, pages, music, ...(process.env.JUMP ? { jump } : {}) };
 const want = process.argv.slice(2), names = Object.keys(parts).filter((n) => !want.length || want.includes(n));
 let failed = 0;
 await Promise.all(names.map(async (n) => { try { console.log(`ok   ${n}: ${await parts[n]()}`); } catch (e) { failed++; console.log(`FAIL ${n}: ${e.message} ${(e.stack || "").match(/smoke.mjs:\d+:\d+/g)?.slice(0, 3).join(" < ") || ""}`); } }));

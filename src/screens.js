@@ -42,11 +42,11 @@ export async function settingsMenu() {
       { id: 'cozy', label: `Cozy mode: ${on(s.cozy)}`, sub: 'Slower bullets, softer hits', color: COL[2] },
       { id: 'autoWin', label: `Skip weak foes: ${on(s.autoWin)}`, sub: 'They wander off on contact', color: COL[0] },
       { id: 'music', label: `Music: ${on(s.music)}`, color: COL[1] }, { id: 'sfx', label: `Sounds: ${on(s.sfx)}`, color: COL[1] },
-      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'text', label: `Text: ${{ slow: 'Slow', quick: 'Quick' }[s.text] || 'Normal'}`, sub: 'How fast people talk', color: COL[0] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
+      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'text', label: `Text: ${{ slow: 'Slow', quick: 'Quick' }[s.text] || 'Normal'}`, sub: 'How fast people talk', color: COL[0] }, { id: 'short', label: `Screen: ${s.short ? 'Shorter' : 'Full'}`, sub: 'If the bottom is cut off', color: COL[4] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
     ], { cols: 2, cancel: true, start: at });
     if (!id || id === 'done') return false;
     if (id === 'names') { await nameThem(); if (game.scene instanceof Title) return true; continue; } // coming back to the title opens its own menu
-    at = id; if (id === 'text') { const k = Object.keys(TEXT_SPEED); s.text = k[(k.indexOf(s.text in TEXT_SPEED ? s.text : 'normal') + 1) % k.length]; } else s[id] = !s[id]; applySettings();
+    at = id; if (id === 'text') { const k = Object.keys(TEXT_SPEED); s.text = k[(k.indexOf(s.text in TEXT_SPEED ? s.text : 'normal') + 1) % k.length]; } else s[id] = !s[id]; applySettings(); if (id === 'short') dispatchEvent(new Event('fit'));
   }
 }
 /** The pocket journal: what day it is, what you were doing, what you've kept. Tap {me} to open it. The game saves itself. */

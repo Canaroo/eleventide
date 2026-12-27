@@ -11,7 +11,14 @@ import { Title } from './screens.js';
 const cv = document.getElementById('screen'), ctx = cv.getContext('2d', { alpha: false });
 let vignette = null;
 
+/** The height that can actually be seen. Phones disagree with themselves about this, so the smallest honest answer wins. */
+export function seen() {
+  const v = window.visualViewport, all = [document.body.getBoundingClientRect().height, document.documentElement.clientHeight, window.innerHeight, v && v.scale < 1.02 ? v.height : 0].filter((n) => n > 60);
+  return Math.floor(Math.min(...all) * (game.settings.short ? 0.9 : 1));
+}
+function fit() { const h = seen() + 'px', d = document.documentElement; if (d.style.getPropertyValue('--h') !== h) d.style.setProperty('--h', h); if (window.scrollY) window.scrollTo(0, 0); }
 function resize() {
+  fit();
   const r = document.getElementById('stage').getBoundingClientRect();
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   if (r.width < 10 || r.height < 10) return;
@@ -72,7 +79,10 @@ async function boot() {
   addEventListener('appinstalled', () => { game.installPrompt = null; });
   try { await Promise.race([document.fonts.load(`20px ${FONT}`), new Promise((r) => setTimeout(r, 2500))]); } catch { /* fall back to a system font */ }
   applySettings(); resize();
-  new ResizeObserver(resize).observe(document.getElementById('stage'));
+  new ResizeObserver(resize).observe(document.getElementById('stage')); new ResizeObserver(fit).observe(document.body);
+  // The system bars can slide in after the page has loaded, or while the app was away
+  for (const [t, n] of [[window, 'resize'], [window, 'orientationchange'], [window, 'pageshow'], [window, 'fit'], [document, 'visibilitychange'], [window.visualViewport, 'resize'], [window.visualViewport, 'scroll']]) t?.addEventListener(n, fit);
+  for (const ms of [100, 400, 1200, 3000]) setTimeout(fit, ms);
   setScene(new Title());
   last = performance.now(); requestAnimationFrame(frame);
   if (new URLSearchParams(location.search).has('debug')) globalThis.__qh = { game, view, talking, audioInfo, currentList, padMode };

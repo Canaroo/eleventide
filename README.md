@@ -65,7 +65,7 @@ After any change run `npm run stamp`, so installed copies pick up the new versio
 
 - `npm test`: rules, plus a simulation of every dodge pattern that fails if one is unfair or harmless.
 - `node tests/lab/lab.mjs`: how hard every fight is, for three kinds of pretend player, in under a minute. Add `dodge` for single patterns; set `FOES=bus,rewind`, `RUNS=40` or `COZY=1` to narrow it down. Run it after changing any number in a fight.
-- `npm run e2e`: a bot plays Thursday four times (once for each ending) Friday three times (once with each friend) and the weekend three times (each kind of Saturday and Sunday), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june`, `theo`, `wander`, `linger` or `quiet` to run one part.
+- `npm run e2e`: a bot plays Thursday four times (once for each ending) Friday three times (once with each friend) and the weekend three times (each kind of Saturday and Sunday), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `fit`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june`, `theo`, `wander`, `linger` or `quiet` to run one part.
 
 ## Credits
 
