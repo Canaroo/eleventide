@@ -93,11 +93,11 @@ function bot(plan) {
       if (name === 'Battle') {
         if (padMode() === 'battle') {
           if (s.meter.mortal) window.__mortal = (window.__mortal || 0) + 1;
-          const last2 = hard && s.def.minor; H.pick(s.meter.mortal && s.focus >= 20 && !s.purred ? 'cat' : s.meter.target < 18 && game.state.items.cocoa > 0 ? 'item' : s.calm >= 100 ? 'spare' : hard && !last2 ? 'fight' : 'act');
+          const last2 = hard && s.def.minor; H.pick(s.meter.mortal && s.focus >= 20 && !s.purred ? 'cat' : s.meter.target < 18 && game.state.items.cocoa > 0 ? 'item' : s.calm >= 100 ? 'spare' : s.meter.target < 16 && !hard && s.turn % 2 ? 'breathe' : hard && !last2 ? 'fight' : 'act');
         } else if (H.item('nudge')) { note('followup'); H.pick(s.meter.target < 25 ? 'lean' : 'nudge'); }
         else if (l.items.some((i) => i.id === 'purr')) { (s.meter.mortal && H.pick('purr')) || H.first(['combo', 'knock', 'bat', 'purr']); }
         else if (H.item('cocoa')) H.pick('cocoa');
-        else { if (H.item('tune')) note('tune'); const best = { rattled: ['shade', 'heat', 'mend', 'breathe', 'fold'], mellow: ['joke', 'call', 'wobble', 'pet'], focused: ['tune', 'listen', 'wait', 'sit', 'hum', 'pet'] }[s.foeMood] || ['fold']; const word = { rattled: 'Focused', mellow: 'Rattled', focused: 'Mellow' }[s.foeMood], fits = l.items.filter((i) => i.id !== 'check' && i.sub?.includes(word)), rest = l.items.filter((i) => i.id !== 'check').sort((p, q) => (s.used[p.id] || 0) - (s.used[q.id] || 0)); if (friday) { H.first([...fits.filter((i) => (s.used[i.id] || 0) < 3), ...rest].map((i) => i.id)); return; } const it = best.filter((b) => (s.used[b] || 0) < 3); H.first([...it, ...best, l.items[1].id]); }
+        else { if (H.item('tune')) note('tune'); if (s.cue && H.item(s.cue.act) && !(s.used[s.cue.act] > 1)) { note('heard'); H.pick(s.cue.act); return; } const best = { rattled: ['shade', 'heat', 'mend', 'breathe', 'fold'], mellow: ['joke', 'call', 'wobble', 'pet'], focused: ['tune', 'listen', 'wait', 'sit', 'hum', 'pet'] }[s.foeMood] || ['fold']; const word = { rattled: 'Focused', mellow: 'Rattled', focused: 'Mellow' }[s.foeMood], fits = l.items.filter((i) => !['check', 'rush'].includes(i.id) && i.sub?.includes(word)), rest = l.items.filter((i) => !['check', 'rush'].includes(i.id)).sort((p, q) => (s.used[p.id] || 0) - (s.used[q.id] || 0)); if (friday) { H.first([...fits.filter((i) => (s.used[i.id] || 0) < 3), ...rest].map((i) => i.id)); return; } const it = best.filter((b) => (s.used[b] || 0) < 3); H.first([...it, ...best, l.items[1].id]); }
         return;
       }
       if (room === 'street' && H.item('on') && plan !== 'quick' && !f.mend) { H.pick(l.items.find((i) => i.id !== 'on').id); return; } // it isn't time for the corner yet

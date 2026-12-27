@@ -4,9 +4,9 @@ const check = (...text) => ({ id: 'check', label: 'Check', sub: 'Look closer', r
 
 export const WEEKEND_FOES = {
   talk: {
-    name: 'The Small Talk', art: 'foe-talk', level: 4, xp: 20, hp: 112, mood: 'rattled', music: 'battle',
+    name: 'The Small Talk', art: 'foe-talk', level: 4, xp: 20, hp: 150, mood: 'rattled', music: 'battle',
     intro: ['Four conversations are standing in front of the door. They see you at the same time.', '"There he IS!" says all of it. "And what grade are we in NOW?"'],
-    attacks: ['chat', 'pinch', 'chat'],
+    attacks: ['chat', 'pinch', 'chat+pulse'],
     taunts: ['Look at the HEIGHT on you!', 'And do we have a GIRLFRIEND? Do we have a HOBBY?', 'How was the DRIVE? You live here? How was the STAIRS?', 'Well! Some weather! There it is! WEATHER!', 'You must be so. You must all be SO.'],
     calmTaunts: ['If I stop, it goes quiet.', 'I drove six hours. I practiced the whole way. This is what I came up with.', 'Is there anything I can carry?'],
     status: (b) => b.calm >= 100 ? 'It has run out of questions. It looks relieved. (SPARE)' : b.calm >= 60 ? 'Two of the balloons have popped. Nobody minded.' : b.calm >= 30 ? 'It\'s starting to leave gaps.' : 'It is asking you three things and answering two of them.',
@@ -21,9 +21,9 @@ export const WEEKEND_FOES = {
     notYet: 'It isn\'t finished. It\'s afraid of what happens when it\'s finished.', beaten: ['The balloons go down, one by one, all over the rug.', '_Somewhere in the kitchen, somebody very quietly starts drying the same plate again._'],
   },
   book: {
-    name: 'The Guest Book', art: 'foe-book', level: 5, xp: 22, hp: 120, mood: 'focused', music: 'battle',
+    name: 'The Guest Book', art: 'foe-book', level: 5, xp: 22, hp: 160, mood: 'focused', music: 'battle',
     intro: ['A book on a stand turns itself to face you and uncaps its own pen.', '"NAME," it says, in beautiful handwriting. "TOWN. _RELATIONSHIP._"'],
-    attacks: ['ruled', 'ink', 'ruled'],
+    attacks: ['ruled', 'ink', 'ruled+pulse'],
     taunts: ['PLEASE USE ONE LINE.', 'RELATIONSHIP: that isn\'t a relationship, that\'s a _smudge._', 'ELEVEN PEOPLE HAVE WRITTEN "FRIEND". WERE THEY ALL?', 'WE ASK THAT YOU PRESS HARD.', 'NEXT TO "TOWN" YOU HAVE WRITTEN "HERE".'],
     calmTaunts: ['I only have the one question. I know it isn\'t a big enough line.', 'A little boy drew a dog on page four. I kept it.', 'Nobody ever comes back to read me.'],
     status: (b) => b.calm >= 100 ? 'The book has moved the pen to where you can reach it. (SPARE)' : b.calm >= 60 ? 'It has stopped underlining.' : b.calm >= 30 ? 'A page turns by itself. It\'s looking for more room.' : 'It taps the word RELATIONSHIP with the end of the pen.',
@@ -41,8 +41,8 @@ export const WEEKEND_FOES = {
     name: 'The Rewind', art: 'foe-rewind', fit: 0.9, level: 6, xp: 40, hp: 156, mood: 'rattled', music: 'rewind', boss: true, voice: 'tape',
     intro: ['The kitchen clock runs backwards. Something behind the door goes *k-chk.*', '*"AND WHAT IF YOU\'D TURNED AROUND?"* It has fourteen seconds of Tuesday, and it plays them again.'],
     attacks: ['rewind', 'again'],
-    phases: [{ attacks: ['rewind', 'again'], moods: ['rattled', 'focused'] }, { attacks: ['spools', 'rewind', 'again'], moods: ['focused', 'rattled', 'mellow'] }, { attacks: ['again', 'spools', 'rewind'], moods: ['mellow', 'rattled', 'focused'] }],
-    phaseText: [null, ['*AGAIN. AGAIN. AGAIN. AGAIN.*', '*"IF YOU\'D STAYED HOME. IF YOU\'D MISSED THE BUS. IF YOU\'D BEEN _NICE._"*'], ['The tape goes slack. Under the hiss, somebody\'s humming, a long way back from the microphone.', '_"...that isn\'t you,"_ says the tape. _"who is that?"_']],
+    phases: [{ attacks: ['rewind', 'again'], moods: ['rattled', 'focused'] }, { attacks: ['beams>pins>scan', 'spools+rewind', 'drops>saw>channels', 'again'], moods: ['focused', 'rattled', 'mellow'] }, { attacks: ['lanes>front>headlights', 'again+pulse', 'spools+rewind', 'beams>lanes>again'], moods: ['mellow', 'rattled', 'focused'] }],
+    phaseText: [null, ['*AGAIN. AGAIN. AGAIN. AGAIN.*', '*"I\'LL GO FURTHER BACK. I\'LL GO ALL THE WAY BACK TO THURSDAY."*', '*"IF YOU\'D STAYED HOME. IF YOU\'D MISSED THE BUS. IF YOU\'D BEEN _NICE._"*'], ['The tape goes slack. Under the hiss, somebody\'s humming, a long way back from the microphone.', '_"...that isn\'t you,"_ says the tape. _"who is that?"_']],
     taunts: ['*AGAIN.* From "yep".', 'What if you\'d said ANYTHING ELSE.', 'Eleven missed calls. Let\'s count them AGAIN.', 'I\'m not being cruel! I\'m LOOKING for it! It\'s in here SOMEWHERE!', 'One more time. This time he\'ll stay.'],
     calmTaunts: ['...if i stop, then that\'s how it went.', 'i thought if i was careful enough.', 'i\'ve never played past the door.', 'you sounded so ordinary.'],
     status: (b) => b.calm >= 100 ? 'The reels are barely turning. There\'s some tape left you\'ve never heard. (SPARE)' : b.calm >= 60 ? 'It missed its cue. It let a second go by without grabbing it.' : b.calm >= 30 ? 'It plays "yep" again, but quieter.' : '"yep," says the tape, in your voice. *K-chk.* "yep."',

@@ -89,7 +89,7 @@ const home = {
     look(44, 262, 'mailbox', plays() ? [['narrator', 'One letter. It\'s postmarked _last time._', 'You put it back. You were surprised.']] : [['narrator', 'One letter. It\'s postmarked tomorrow.', 'You put it back. You\'ll be surprised later.']], { solid: [6, 5], tall: 24, re: [['narrator', 'The hinge squeaks. There\'s a new screw taped inside the lid.', 'A note, in neat blue pen: _"hinge, Weds."_']] }),
     { x: 222, y: 300, art: 'tree', solid: [6, 6] }, { x: 30, y: 376, art: 'tree', solid: [6, 6] },
     ...[14, 38, 62, 88, 168, 194, 218, 242].map((x) => ({ x, y: 414, art: 'bush' })), { x: 160, y: 300, art: 'flamingo' }, { x: 172, y: 372, art: 'streetlamp', solid: [4, 4], light: lit },
-    { x: 0, y: 0, touch: [100, 384, 156, 430], onTouch: async (W) => {
+    { x: 0, y: 0, exit: true, touch: [100, 384, 156, 430], onTouch: async (W) => {
       if (f.tide) return W.goto('street', 'home');
       f.tide = true; sfx('door'); await plate('tide', { music: 'street', title: ['Eleventide', 'the hour when the lamps get weird'], then: () => { W.load('street', 'home'); W.checkpoint('street', 'home'); } });
     } },

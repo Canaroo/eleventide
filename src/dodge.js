@@ -3,22 +3,31 @@ import { put, rand, pick, clamp, INK, PAPER, mix } from './gfx.js';
 import { sfx } from './audio.js';
 
 export const BOX = { w: 112, h: 82 };
-const HIT = 2.2, GRAZE = 9;
+const HIT = 2.2, GRAZE = 9, CLOSE = 5;
+/** Nothing can hurt you until you've had this long to see it coming (seconds). */
+export const TELL = 0.42;
 const TAU = Math.PI * 2;
 
 export class Dodge {
-  constructor(attack, { speed = 1, density = 1, dur = null, onHit, onGraze }) {
-    this.attack = ATTACKS[attack]; this.speed = speed; this.density = density;
-    this.dur = dur ?? this.attack.dur; this.onHit = onHit; this.onGraze = onGraze;
+  constructor(attack, { speed = 1, density = 1, dur = null, tell = TELL, onHit, onGraze, onClose }) {
+    this.attack = attackFor(attack); this.speed = speed; this.density = density; this.tell = tell; this.mems = {}; this.scope = ''; this.from = 0; this.lastTell = -1;
+    this.dur = (dur ?? this.attack.dur) + tell; this.until = this.dur; this.onHit = onHit; this.onGraze = onGraze; this.onClose = onClose;
     this.x = BOX.w / 2; this.y = BOX.h * 0.62; this.vx = 0;
-    this.t = 0; this.bullets = []; this.sparks = []; this.clocks = {}; this.inv = 0; this.hits = 0; this.grazes = 0; this.done = false; this.mem = {};
+    this.t = 0; this.bullets = []; this.sparks = []; this.clocks = {}; this.inv = 0; this.hits = 0; this.grazes = 0; this.closes = 0; this.done = false;
   }
+  /** What a pattern remembers. Patterns running side by side each keep their own. */
+  get mem() { return (this.mems[this.scope] ??= {}); }
   /** Run fn every `sec` seconds (scaled by density). */
   every(key, sec, fn, first = 0.1) {
-    const c = (this.clocks[key] ??= first);
-    if (this.t >= c && this.t < this.dur - 0.9) { this.clocks[key] = c + sec / this.density; fn(); }
+    key = this.scope + key; const c = (this.clocks[key] ??= this.from + first);
+    if (this.t >= c && this.t < this.until - 0.9) { this.clocks[key] = c + sec / this.density; fn(); }
   }
-  add(b) { this.bullets.push({ age: 0, vx: 0, vy: 0, r: 2.6, rot: 0, delay: 0, life: 99, grazeT: 0, ...b }); }
+  /** Everything waits a moment at the edge of the box before it moves, with a mark where it will come in. */
+  add(b) {
+    b = { age: 0, vx: 0, vy: 0, r: 2.6, rot: 0, delay: 0, life: 99, grazeT: 0, tell: b.delay ? 0 : this.tell, ...b };
+    if (b.tell) { b.tell0 = b.tell; if (!b.ay) b.step?.(b, 0, this); if (this.t - this.lastTell > 0.34) { this.lastTell = this.t; sfx('tell'); } }
+    this.bullets.push(b);
+  }
   aim(x, y, v) { const a = Math.atan2(this.y - y, this.x - x); return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a }; }
   move(dx, dy) {
     const x = clamp(this.x + dx, 5, BOX.w - 5), y = clamp(this.y + dy, 5, BOX.h - 6);
@@ -36,18 +45,21 @@ export class Dodge {
     this.t += dt; this.inv = Math.max(0, this.inv - dt);
     this.attack.tick(this, dt * this.speed);
     for (const b of this.bullets) {
+      if (b.tell > 0) { b.tell -= dt; continue; }
       b.age += dt; b.grazeT -= dt;
-      if (b.age < b.delay) continue;
+      if (b.age < b.delay) { if (b.ghost) b.step(b, 0, this); continue; }
       const s = dt * this.speed;
       if (b.ay) b.vy += b.ay * s;
       b.x += b.vx * s; b.y += b.vy * s; if (b.spin) b.rot += b.spin * s;
       b.step?.(b, s, this);
       if (b.life - (b.age - b.delay) < 0) { b.dead = true; continue; }
+      if (b.orb) b.r = b.orb * Math.sin(Math.min(1, (b.age - b.delay) / b.life) * Math.PI) ** 0.6;
       const g = this.gap(b);
-      if (g < HIT) { if (this.inv <= 0) { this.inv = 0.95; this.hits++; this.burst('#ff6f86', 8); this.onHit(b); if (!b.w) b.dead = true; } }
+      if (g < HIT) { if (this.inv <= 0) { this.inv = 0.95; this.hits++; this.burst('#ff6f86', 8); this.onHit(b); if (!b.w && !b.orb) b.dead = true; } }
       else if (g < GRAZE && this.inv <= 0 && b.grazeT <= 0) {
-        b.grazeT = b.w ? 0.55 : 99; this.grazes++; this.burst('#ffe26a', 4); sfx('graze', this.grazes); this.onGraze(b);
+        b.grazeT = b.w || b.orb ? 0.55 : 99; this.grazes++; this.burst('#ffe26a', 4); sfx('graze', this.grazes); this.onGraze(b);
       }
+      if (g >= HIT && g < CLOSE && this.inv <= 0 && !b.close) { b.close = true; this.closes++; this.burst('#fff6d8', 7); sfx('close'); this.onClose?.(b); }
     }
     this.bullets = this.bullets.filter((b) => !b.dead && (b.w || (b.x > -26 && b.x < BOX.w + 26 && b.y > -34 && b.y < BOX.h + 26)));
     for (const s of this.sparks) { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; }
@@ -62,9 +74,11 @@ export class Dodge {
     c.fillStyle = tint; c.fillRect(-2, -2, BOX.w + 4, BOX.h + 4);
     c.fillStyle = '#17142380'; c.fillRect(0, 0, BOX.w, BOX.h); c.fillStyle = '#171423'; c.globalAlpha = 0.86; c.fillRect(0, 0, BOX.w, BOX.h); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(0, 0, BOX.w, BOX.h); c.clip();
-    for (const b of this.bullets) if (b.w) this.drawZone(c, b);
+    for (const b of this.bullets) if (b.w) { if (b.tell > 0) this.drawTell(c, b, still); else this.drawZone(c, b); }
     c.restore();
     for (const b of this.bullets) if (!b.w) {
+      if (b.tell > 0) { this.drawTell(c, b, still); continue; }
+      if (b.orb) { this.drawOrb(c, b); continue; }
       if (b.age < b.delay) { c.globalAlpha = 0.45; }
       put(c, b.art, b.x, b.y, { rot: b.rot, arg: b.art === 'b-moth' ? String(Math.floor(b.age * 9) % 2) : b.arg || '', sx: b.scale || 1, sy: b.scale || 1, q: 1.5 });
       c.globalAlpha = 1;
@@ -72,6 +86,24 @@ export class Dodge {
     for (const s of this.sparks) { c.strokeStyle = s.color; c.lineWidth = 1; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * 0.07, s.y - s.vy * 0.07); c.stroke(); }
     const a = this.inv > 0 ? (still ? 0.5 : 0.45 + 0.4 * Math.sin(this.t * 22)) : 1;
     put(c, 'heart', this.x, this.y, { rot: clamp(this.vx * 0.09, -0.4, 0.4), alpha: a, q: 1.5 });
+    c.restore();
+  }
+  /** Where something is about to come in: a pencil arrow at the edge, or a dashed line the width of a wall. */
+  drawTell(c, b, still) {
+    const k = 1 - b.tell / b.tell0; c.save(); c.globalAlpha = 0.45 + 0.55 * k; c.strokeStyle = c.fillStyle = b.dmg >= 6 ? '#ffb46a' : '#ffe58a'; c.lineCap = 'round';
+    if (b.w) {
+      c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); const tall = Math.abs(b.vx) > Math.abs(b.vy);
+      if (tall) { const x = b.vx > 0 ? 1.5 : BOX.w - 1.5; c.moveTo(x, b.y); c.lineTo(x, b.y + b.h); } else { const y = b.vy > 0 ? 1.5 : BOX.h - 1.5; c.moveTo(b.x, y); c.lineTo(b.x + b.w, y); } c.stroke();
+    } else {
+      const x = clamp(b.x, 2, BOX.w - 2), y = clamp(b.y, 2, BOX.h - 2), a = Math.atan2(b.vy, b.vx || 0.001), z = still ? 3 : 1.8 + k * 2; c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(z * 1.5, 0); c.lineTo(-z * 0.6, -z); c.lineTo(-z * 0.6, z); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+  /** A bubble that swells where it says it will. The dashed ring is as big as it gets. */
+  drawOrb(c, b) {
+    const warn = b.age < b.delay; c.save(); c.translate(b.x, b.y); c.strokeStyle = b.color; c.lineWidth = 1; c.setLineDash([3, 3]); c.globalAlpha = 0.75; c.beginPath(); c.arc(0, 0, b.orb, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.fillStyle = b.color; if (warn) { c.globalAlpha = 0.28; c.beginPath(); c.arc(0, 0, b.orb * (b.age / b.delay), 0, TAU); c.fill(); } else {
+      c.globalAlpha = 0.8; c.beginPath(); c.arc(0, 0, Math.max(0.1, b.r), 0, TAU); c.fill(); c.clip(); c.globalAlpha = 0.6; c.strokeStyle = mix(b.color, PAPER, 0.6); c.beginPath(); for (let i = -24; i < 24; i += 4) { c.moveTo(i, 12); c.lineTo(i + 12, -12); } c.stroke(); }
     c.restore();
   }
   drawZone(c, b) {
@@ -87,7 +119,21 @@ export class Dodge {
   }
 }
 
+/** 'a+b' runs two patterns at once, each a little thinner. 'a>b>c' runs them one after another, faster than you'd like. */
+const made = {};
+export function attackFor(name) {
+  if (ATTACKS[name]) return ATTACKS[name]; if (made[name]) return made[name];
+  const side = name.includes('+'), parts = name.split(side ? '+' : '>').map((n) => ATTACKS[n]); if (parts.some((p) => !p)) throw new Error(`no attack called ${name}`);
+  const EACH = 3.5;
+  return (made[name] = side
+    ? { dur: Math.max(...parts.map((p) => p.dur)), tick(d, s) { const q = d.density; d.density = q * 0.72; parts.forEach((p, i) => { d.scope = i + ':'; p.tick(d, s); }); d.scope = ''; d.density = q; } }
+    : { dur: EACH * parts.length + 0.9, tick(d, s) { const i = Math.min(parts.length - 1, Math.floor(d.t / EACH)); d.scope = i + ':'; d.from = i * EACH; d.until = (i + 1) * EACH + 0.7; parts[i].tick(d, s); d.scope = ''; } });
+}
 export const ATTACKS = {
+  /* ---- Bubbles that swell in time ---- */
+  pulse: { dur: 7.4, tick(d) {
+    d.every('o', 1.5, () => { sfx('warn'); const m = d.mem, col = (m.n = (m.n || 0) + 1) % 2 ? '#ffb48a' : '#a9d8c4', near = [clamp(d.x + rand(-12, 12), 12, BOX.w - 12), clamp(d.y + rand(-10, 10), 12, BOX.h - 12)]; for (const [x, y] of [near, ...Array.from({ length: d.density >= 0.8 ? 2 : 1 }, () => [rand(12, BOX.w - 12), rand(12, BOX.h - 12)])]) d.add({ orb: 13, x, y, r: 0, delay: 0.95 / d.speed, life: 0.95, color: col, dmg: 5 }); });
+  } },
   /* ---- Streetlamp ---- */
   beams: { dur: 7.4, tick(d) {
     d.every('b', 1.45, () => {
@@ -96,7 +142,6 @@ export const ATTACKS = {
       sfx('warn');
       for (const i of cols) d.add({ x: i * w + 1.5, y: 0, w: w - 3, h: BOX.h, delay: 0.85 / d.speed, life: 0.42, color: '#ffe26a', dmg: 6 });
     });
-    d.every('s', 0.8, () => d.add({ art: 'b-spark', x: rand(6, BOX.w - 6), y: -5, vy: rand(26, 38), vx: rand(-6, 6), spin: 2, r: 2.2, dmg: 4 }), 1.2);
   } },
   moths: { dur: 7, tick(d) {
     d.every('m', 0.46, () => {
@@ -119,7 +164,7 @@ export const ATTACKS = {
     const m = d.mem; m.a = (m.a || 0) + s * 0.8;
     if (!m.init) {
       m.init = 1; const n = d.density >= 1 ? 9 : 7;
-      for (let i = 0; i < n; i++) d.add({ art: 'b-sock', arg: String(i % 4), x: 0, y: -20, r: 3.6, delay: 0.5, dmg: 5, spin: 3, life: 6.2,
+      for (let i = 0; i < n; i++) d.add({ art: 'b-sock', arg: String(i % 4), x: 0, y: -20, r: 3.6, delay: 0.7, ghost: 1, dmg: 5, spin: 3, life: 6.2,
         step: (b) => { const R = 27 + Math.sin(b.age * 1.25) * 13, a = m.a + (i / (n + 1.6)) * TAU; b.x = BOX.w / 2 + Math.cos(a) * R * 1.3; b.y = BOX.h / 2 + Math.sin(a) * R; } });
     }
     d.every('p', 1.15, () => d.add({ art: 'b-pin', ...d.aim(pick([-6, BOX.w + 6]), rand(6, BOX.h - 6), 36), spin: 5, r: 2.8, dmg: 4 }), 1.4);
@@ -177,7 +222,7 @@ export const ATTACKS = {
   drops: { dur: 7, tick(d) { // each drop splashes when it lands
     d.every('d', 0.5, () => d.add({ art: 'b-drop', x: clamp(d.x + rand(-34, 34), 5, BOX.w - 5), y: -6, vy: 34, ay: 26, r: 2.8, dmg: 5, step: (b) => {
       if (b.y < BOX.h - 3) return; b.dead = true;
-      for (const vx of [-26, 26]) d.add({ art: 'b-drop', x: b.x, y: BOX.h - 5, vx: vx + rand(-7, 7), vy: -44, ay: 76, r: 1.8, scale: 0.65, dmg: 3 });
+      for (const vx of [-26, 26]) d.add({ art: 'b-drop', x: b.x, y: BOX.h - 5, tell: 0, vx: vx + rand(-7, 7), vy: -44, ay: 76, r: 1.8, scale: 0.65, dmg: 3 });
     } }));
   } },
   whistle: { dur: 7.4, tick(d) {
@@ -222,7 +267,7 @@ export const ATTACKS = {
   } },
   hands: { dur: 7.8, tick(d, s) { // the minute hand and the hour hand, going round
     const m = d.mem; m.a = (m.a ?? -1.57) + s * 0.62; if (m.init) return; m.init = 1;
-    for (const [n, k, r0] of [[6, 1, 13], [4, -0.55, 13]]) for (let i = 0; i < n; i++) d.add({ art: 'b-dust', x: BOX.w / 2, y: -20, r: 3, scale: 1.7, delay: 0.7, life: 6.4, dmg: 5, step: (b) => { const a = k > 0 ? m.a : m.a * k + 2.4, R = r0 + i * 8.4; b.x = BOX.w / 2 + Math.cos(a) * R; b.y = BOX.h / 2 + Math.sin(a) * R; } });
+    for (const [n, k, r0] of [[6, 1, 13], [4, -0.55, 13]]) for (let i = 0; i < n; i++) d.add({ art: 'b-dust', x: BOX.w / 2, y: -20, r: 3, scale: 1.7, delay: 0.8, ghost: 1, life: 6.4, dmg: 5, step: (b) => { const a = k > 0 ? m.a : m.a * k + 2.4, R = r0 + i * 8.4; b.x = BOX.w / 2 + Math.cos(a) * R; b.y = BOX.h / 2 + Math.sin(a) * R; } });
   } },
   punch: { dur: 7.4, tick(d) {
     d.every('c', 1.35, () => { const n = 4, w = BOX.w / n, mine = clamp(Math.floor(d.x / w), 0, n - 1), cols = new Set([mine]); if (d.density >= 1) cols.add(Math.floor(rand(0, n))); sfx('warn'); for (const i of cols) d.add({ x: i * w + 1, y: 0, w: w - 2, h: BOX.h, delay: 0.85 / d.speed, life: 0.34, color: '#d9b266', dmg: 6 }); });
@@ -251,7 +296,7 @@ export const ATTACKS = {
     d.every('b', 1.5, () => d.add({ art: 'b-blot', ...d.aim(pick([-5, BOX.w + 5]), rand(6, BOX.h * 0.6), 34), rot: 0, r: 2.8, dmg: 4 }), 1);
   } },
   ink: { dur: 7, tick(d) { // drips, and what the drips do when they land
-    d.every('i', 0.6, () => d.add({ art: 'b-blot', x: clamp(d.x + rand(-40, 40), 5, BOX.w - 5), y: -5, vy: 30, ay: 16, r: 2.8, dmg: 5, step: (b) => { if (b.y < BOX.h - 3) return; b.dead = true; for (const vx of [-18, 18]) d.add({ art: 'b-blot', scale: 0.7, x: b.x, y: BOX.h - 5, vx: vx + rand(-6, 6), vy: -38, ay: 70, r: 1.8, dmg: 3 }); } }));
+    d.every('i', 0.6, () => d.add({ art: 'b-blot', x: clamp(d.x + rand(-40, 40), 5, BOX.w - 5), y: -5, vy: 30, ay: 16, r: 2.8, dmg: 5, step: (b) => { if (b.y < BOX.h - 3) return; b.dead = true; for (const vx of [-18, 18]) d.add({ art: 'b-blot', scale: 0.7, x: b.x, y: BOX.h - 5, tell: 0, vx: vx + rand(-6, 6), vy: -38, ay: 70, r: 1.8, dmg: 3 }); } }));
   } },
   /* ---- Saturday: The Rewind ---- */
   rewind: { dur: 8, tick(d) { // everything falls, thinks better of it, and goes back up

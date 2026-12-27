@@ -39,7 +39,7 @@ export const person = (id, x, y, convo, o = {}) => {
     talk: async (W) => { const f = game.state.flags, m = (f.met2 ||= {}), n = m[k()] || 0, l = list(); m[k()] = n + 1; await talkThrough(l[Math.min(n, l.length - 1)], W, f); W.refresh(); }, ...o };
 };
 /** A door you tap to go through. */
-export const door = (x, y, to, spawn, o = {}) => ({ x, y, art: null, draw() {}, reach: [11, 20], tall: 40, key: to, mark: () => { const f = game.state.flags; return o.star?.(f) ? 'star' : f.went?.[to + hour(f)] ? 'done' : 'new'; },
+export const door = (x, y, to, spawn, o = {}) => ({ door: true, x, y, art: null, draw() {}, reach: [11, 20], tall: 40, key: to, mark: () => { const f = game.state.flags; return o.star?.(f) ? 'star' : f.went?.[to + hour(f)] ? 'done' : 'new'; },
   talk: async (W) => { const f = game.state.flags; if (o.shut?.(f)) return talkThrough(o.shut(f), W, f); (f.went ||= {})[to + hour(f)] = true; await W.goto(to, spawn); }, ...o });
 /** A plain square room with a way out at the bottom. */
 export function inside({ name, wall, floor, w = 13, h = 12, exit, music = 'town', ambient = ['#f3e6d0', '#d9c4b4'], tiles, extra, ents, light = '#ffd9a0' }) {

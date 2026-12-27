@@ -1,4 +1,5 @@
 // Pure battle rules. No DOM, no canvas, so they can be unit-tested in Node.
+import { carryRituals } from './rituals.js';
 
 export const MOODS = ['neutral', 'focused', 'rattled', 'mellow'];
 const BEATS = { focused: 'rattled', rattled: 'mellow', mellow: 'focused' };
@@ -24,11 +25,17 @@ export const moodFx = (mood, deep = false) => ({
 /** Multiplier for damage taken by `a` from `b`. */
 export const takenMult = (a, b) => [1.25, 1, 0.7][advantage(a, b) + 1];
 
-/** Calm gained by an ACT. Repeating the same one is worth less each time. */
-export function calmGain(base, timesUsed, mine, theirs, deep = false) {
-  const fade = [1, 0.75, 0.55][Math.min(timesUsed, 2)];
-  return Math.round(base * fade * dealtMult(mine, theirs, deep));
+/** Calm gained by an ACT. Repeating the same one is worth less each time; answering what it just said is worth more. */
+export const HEARD = 1.4;
+export function calmGain(base, timesUsed, mine, theirs, deep = false, { scale = 1, again = [1, 0.75, 0.55], heard = false } = {}) {
+  return Math.round(base * scale * again[Math.min(timesUsed, 2)] * dealtMult(mine, theirs, deep) * (heard ? HEARD : 1));
 }
+/** Where a foe changes on the way to 100. Bosses turn twice; Saturday's foes turn once, halfway. */
+export const stagesOf = (def) => (def.boss ? [33, 66] : def.turn ? [50] : []);
+/** Calm can carry a foe into its next stage, but never past it: nobody skips the part where it changes. */
+export const calmCap = (stages, phase) => (phase >= stages.length ? 100 : phase + 1 < stages.length ? stages[phase + 1] - 1 : 99);
+/** Slipping right past something earns a little calm, up to a limit each turn. */
+export const CLOSE_CALM = 1, CLOSE_MAX = 6;
 /** Swing damage. accuracy is 0..1 from the timing bar. */
 export function swingDamage(level, accuracy, mine, theirs, deep = false) {
   return Math.max(1, Math.round((8 + level * 2 + accuracy * 14) * dealtMult(mine, theirs, deep)));
@@ -85,7 +92,7 @@ export const SMALL_TOTAL = SMALL_THINGS.length + DEEDS.length;
 export const CARDS = ['mom', 'dad', 'rena', 'dot', 'gerald', 'bev', 'pruitt', 'okafor', 'opal', 'dell', 'friend'];
 export const cards = (f) => CARDS.filter((k) => f.card?.[k]).length;
 /** What Friday needs to know about Thursday night. */
-export const carry = (s) => { const f = s.flags; return { ending: f.ending || null, noticed: noticed(f), lamp: f.lamp, basket: f.basket, porch: f.porch, envelope: f.envelope, replied: !!f.replied, gladys: !!f.gladysHome, harsh: harsh(s.stats), headphones: s.items.headphones, keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {} }; };
+export const carry = (s) => { const f = s.flags; return { rit: carryRituals(f), ending: f.ending || null, noticed: noticed(f), lamp: f.lamp, basket: f.basket, porch: f.porch, envelope: f.envelope, replied: !!f.replied, gladys: !!f.gladysHome, harsh: harsh(s.stats), headphones: s.items.headphones, keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {} }; };
 export const ERRANDS = ['jacket', 'urn', 'bulb'];
 export const errands = (f) => ERRANDS.filter((k) => f[k]).length;
 /** morning, dusk or night: the time of day in Wickett. */
@@ -99,7 +106,7 @@ export const FRIDAYS = {
 export const fridayFor = (f, stats) => (harsh(stats) ? 'rough' : cards(f) >= 8 ? 'asked' : 'some');
 /* ---------- The weekend ----------
    Each day hands the next one everything it needs. `was` always holds the days before it, laid flat. */
-const kept = (s) => ({ keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
+const kept = (s) => ({ rit: carryRituals(s.flags), keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
 export const carryFriday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), with: f.with, den: f.den, wlt: f.wlt, recipe: !!f.recipe, leaf: !!f.leaf, tag: !!f.tag, friday: f.friday, casserole: f.casserole, hand: f.hand, harsh: harsh(s.stats) }; };
 export const carrySaturday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), visit: f.visit, sign: f.sign, saturday: f.saturday, stork: !!f.stork, redleaf: !!f.redleaf, rewind: f.rewind, harsh: harsh(s.stats) }; };
 /** Going in, going as far as the door, or not going: all three are Saturday done properly. */

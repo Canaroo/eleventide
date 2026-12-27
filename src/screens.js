@@ -1,5 +1,5 @@
 // Title, pause menu, settings, help and the chapter-complete screen.
-import { game, setScene, transition, applySettings, save } from './core.js';
+import { game, setScene, transition, applySettings, save, TEXT_SPEED } from './core.js';
 import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, INK, PAPER, clamp } from './gfx.js';
 import { say, choose, setTextBox, wait, worldBox, inked } from './ui.js';
 import { showPad, currentList } from './touch.js';
@@ -19,17 +19,19 @@ const PLACES = { fhome: 'Home, Friday', fside: 'Alder Street', main: 'Main Stree
 const COL = ['#ffd66e', '#8fd0f0', '#9fdc9c', '#ff9a7e', '#c9c5da', '#b9b2d6'];
 
 const HELP = [
-  'Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look. Tap {me} for his bag, and Crouton for reasons of your own.',
-  'A gold star moves the story on. Dots mean something you haven\'t looked at. A question mark means there\'s more to it, so look again. A gray check means you\'ve heard everything it has to say.',
-  'In a battle, tap the foe to ACT until it\'s calm, then tap the paper heart to SPARE it. The flashlight is there if you must FIGHT, but the street remembers.',
-  'Tap Crouton for his moves and {me} for the bag. Changed your mind? Tap the picture above the cards.',
+  'Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look. Tap {me} for his journal, and Crouton for reasons of your own.',
+  'A gold star moves the story on. A glint is something you haven\'t looked at. A green eye means look twice: there\'s more in it. A gray check means that\'s all of it.',
+  'When you\'re reading, a folded corner means the same thing: come back and look again. Stand still near a way out and it\'ll warm up.',
+  'In a battle, read what it says over its head, then ACT. If you answer what it\'s really asking, it calms much faster. At 100 Calm, SPARE always ends it.',
+  'The marks on the Calm bar are where it changes how it\'s behaving. The big ones change more than once.',
+  'BREATHE when you\'re low. It gives you a little of everything, and you\'ll see the next thing coming sooner. Hold any card down to see what it does.',
   'Moods: Focused beats Rattled, Rattled beats Mellow, Mellow beats Focused. Acts and items change yours. Feel the same thing twice and it deepens: stronger, but it costs you.',
   'When you\'re hit, HP rolls down like an old meter. You\'re only out if it reaches zero, so heal fast, or let Crouton purr.',
-  'While dodging, drag anywhere and the heart follows your thumb. Skimming close to things earns Focus, which powers Crouton\'s moves.',
-  'When Crouton sees an opening he\'ll offer to follow up. Keepsakes go in your pocket, one at a time, and each changes how a battle feels.',
+  'While dodging, drag anywhere and the heart follows your thumb. Little arrows show where things will come in. Close calls earn Focus, and calm it a bit.',
+  'FIGHT is there, off to the side. It works. The street remembers, though.',
   'Some drawings arrive with no color in them. Rub the page with a finger to color them in.',
   'On the walk home, people talk while you walk. Tap an answer, or say nothing. That\'s an answer too.',
-  'There\'s more than one way for the night to end. The question marks are worth a second look.',
+  'If it\'s ever too much, Cozy mode in Settings makes everything slower and softer. Nothing in the story changes.',
   'This story is mostly gentle. Some of it is about losing someone.',
 ];
 export async function settingsMenu() {
@@ -40,35 +42,48 @@ export async function settingsMenu() {
       { id: 'cozy', label: `Cozy mode: ${on(s.cozy)}`, sub: 'Slower bullets, softer hits', color: COL[2] },
       { id: 'autoWin', label: `Skip weak foes: ${on(s.autoWin)}`, sub: 'They wander off on contact', color: COL[0] },
       { id: 'music', label: `Music: ${on(s.music)}`, color: COL[1] }, { id: 'sfx', label: `Sounds: ${on(s.sfx)}`, color: COL[1] },
-      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
+      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'text', label: `Text: ${{ slow: 'Slow', quick: 'Quick' }[s.text] || 'Normal'}`, sub: 'How fast people talk', color: COL[0] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
     ], { cols: 2, cancel: true, start: at });
     if (!id || id === 'done') return false;
     if (id === 'names') { await nameThem(); if (game.scene instanceof Title) return true; continue; } // coming back to the title opens its own menu
-    at = id; s[id] = !s[id]; applySettings();
+    at = id; if (id === 'text') { const k = Object.keys(TEXT_SPEED); s.text = k[(k.indexOf(s.text in TEXT_SPEED ? s.text : 'normal') + 1) % k.length]; } else s[id] = !s[id]; applySettings();
   }
 }
-/** Your bag: food, notes, settings. The game saves itself. */
+/** The pocket journal: what day it is, what you were doing, what you've kept. Tap {me} to open it. The game saves itself. */
 export async function openMenu(world) {
-  const s = game.state, two = s.chapter >= 2;
+  const s = game.state, f = s.flags, two = s.chapter >= 2; world.journal = true; sfx('click');
+  try {
+    for (;;) {
+      const food = Object.entries(s.items).filter(([k, n]) => n > 0 && ITEMS[k].hp), n = food.reduce((a, [, q]) => a + q, 0);
+      const id = await choose([
+        ...(food.length ? [{ id: 'snacks', label: 'Snacks', sub: s.hp >= maxHpFor(s.level) ? `${n} in the bag` : `${n} in the bag. Have one?`, color: COL[2] }] : []),
+        { id: 'phone', label: 'Phone', sub: f.tue ? '1 new message' : ['14 new messages', '31 new messages', '46 new messages', '3 new messages'][s.chapter - 1], color: COL[5] },
+        two ? { id: 'cards', label: 'Index Cards', sub: `${cards(f)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(f)} small things`, color: COL[0] },
+        ...(s.chapter === 2 && f.list ? [{ id: 'list', label: 'The List', sub: f.dusk ? 'All crossed out' : 'Three things', color: COL[0] }] : []),
+        ...(s.keeps.length ? [{ id: 'pocket', label: 'Pocket', sub: KEEPSAKES[s.keep]?.label || 'Empty', color: COL[3] }] : []),
+        { id: 'help', label: 'Notes', sub: 'How things work', color: COL[4] }, { id: 'settings', label: 'Settings', sub: 'Sound, text, cozy', color: COL[1] },
+        { id: 'title', label: 'Rest for now', sub: 'Save and stop', color: COL[4] },
+      ], { cols: 2, cancel: true });
+      if (!id) return;
+      if (id === 'settings') await settingsMenu();
+      else if (id === 'snacks') await snacks();
+      else if (id === 'phone') await openPhone();
+      else if (id === 'book') await openSketchbook(); else if (id === 'cards') await openCards();
+      else if (id === 'list') { const m = (k, t) => (f[k] ? `^Done:^ ${t}` : `To do: ${t}`); await say('narrator', [m('jacket', 'jacket. Crisp & Clean, the green awning.'), m('urn', 'coffee urn. Bev\'s, the first door on Main.'), m('bulb', f.askedBulb && !f.bulbKey ? 'porch bulb. Mr. Pruitt\'s at the lake, past the end of Main.' : 'porch bulb. Pruitt Hardware, next to Bev\'s.')]); }
+      else if (id === 'pocket') { const k = await choose(s.keeps.map((q) => ({ id: q, label: KEEPSAKES[q].label, sub: KEEPSAKES[q].sub, color: COL[3], glow: s.keep === q })), { cols: 2, cancel: true, title: 'One fits in your pocket.' }); if (k) { s.keep = k; sfx('item'); } }
+      else if (id === 'help') await say('narrator', HELP);
+      else if (id === 'title') { world.checkpoint(); await transition(() => setScene(new Title())); return; }
+    }
+  } finally { world.journal = false; }
+}
+async function snacks() {
+  const s = game.state;
   for (;;) {
-    const food = Object.entries(s.items).filter(([k, n]) => n > 0 && ITEMS[k].hp);
-    const id = await choose([
-      ...food.map(([k, n]) => ({ id: k, label: `${ITEMS[k].label} x${n}`, sub: ITEMS[k].sub, color: COL[2] })),
-      ...(s.chapter === 2 && s.flags.list ? [{ id: 'list', label: 'The List', sub: s.flags.dusk ? 'All crossed out' : 'Three things', color: COL[0] }] : []), { id: 'phone', label: 'Phone', sub: s.flags.tue ? '1 new message' : ['14 new messages', '31 new messages', '46 new messages', '3 new messages'][s.chapter - 1], color: COL[5] }, two ? { id: 'cards', label: 'Index Cards', sub: `${cards(s.flags)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(s.flags)} small things`, color: COL[0] },
-      ...(s.keeps.length ? [{ id: 'pocket', label: 'Pocket', sub: KEEPSAKES[s.keep]?.label || 'Empty', color: COL[3] }] : []),
-      { id: 'help', label: 'Notes', sub: 'How things work', color: COL[0] }, { id: 'settings', label: 'Settings', sub: 'Cozy mode, sound', color: COL[1] },
-      { id: 'title', label: 'Rest for now', sub: 'Save and go to the title', color: COL[4] },
-    ], { cols: 2, cancel: true });
-    if (!id) return;
-    if (id === 'settings') await settingsMenu();
-    else if (id === 'phone') await openPhone();
-    else if (id === 'book') await openSketchbook(); else if (id === 'cards') await openCards();
-    else if (id === 'list') { const f = s.flags, m = (k, t) => (f[k] ? `^Done:^ ${t}` : `To do: ${t}`); await say('narrator', [m('jacket', 'jacket. Crisp & Clean, the green awning.'), m('urn', 'coffee urn. Bev\'s, the first door on Main.'), m('bulb', f.askedBulb && !f.bulbKey ? 'porch bulb. Mr. Pruitt\'s at the lake, past the end of Main.' : 'porch bulb. Pruitt Hardware, next to Bev\'s.')]); }
-    else if (id === 'pocket') { const k = await choose(s.keeps.map((q) => ({ id: q, label: KEEPSAKES[q].label, sub: KEEPSAKES[q].sub, color: COL[3], glow: s.keep === q })), { cols: 2, cancel: true, title: 'One fits in your pocket.' }); if (k) { s.keep = k; sfx('item'); } }
-    else if (id === 'help') await say('narrator', HELP);
-    else if (id === 'title') { world.checkpoint(); await transition(() => setScene(new Title())); return; }
-    else if (s.hp >= maxHpFor(s.level)) await say('narrator', 'You\'re already as fine as you get.');
-    else { s.items[id]--; s.hp = Math.min(maxHpFor(s.level), s.hp + ITEMS[id].hp); sfx('heal'); await say('narrator', ITEMS[id].text); }
+    const food = Object.entries(s.items).filter(([k, n]) => n > 0 && ITEMS[k].hp); if (!food.length) return;
+    const id = await choose([...food.map(([k, n]) => ({ id: k, label: `${ITEMS[k].label} x${n}`, sub: ITEMS[k].sub, color: COL[2] })), { id: 'done', label: 'Back', color: COL[5] }], { cols: 2, cancel: true });
+    if (!id || id === 'done') return;
+    if (s.hp >= maxHpFor(s.level)) { await say('narrator', 'You\'re already as fine as you get.'); continue; }
+    s.items[id]--; s.hp = Math.min(maxHpFor(s.level), s.hp + ITEMS[id].hp); sfx('heal'); await say('narrator', ITEMS[id].text);
   }
 }
 

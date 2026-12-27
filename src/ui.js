@@ -34,6 +34,13 @@ export function abortAll() {
 }
 export function wait(sec) { const [p, o] = defer(); waits.push({ t: sec, o }); return p; }
 
+/** Reading speed, from the settings: 1 is as written. */
+let pace = 1;
+export const setPace = (n) => { pace = n || 1; };
+/** What the corner of the page says about the thing you're looking at: 'more' folds it over, 'done' ticks it, 'star' means it mattered. */
+let corner = null;
+export const setCorner = (k) => { corner = k; };
+
 let boxFn = () => ({ x: 6, y: view.H - view.sb - 66, w: view.W - 12, h: 56 });
 export const setTextBox = (fn) => { boxFn = fn; };
 let measure = null;
@@ -50,7 +57,7 @@ export async function say(who, ...lines) {
     document.getElementById('live').textContent = (WHO[who]?.[0] ? fill(WHO[who][0]) + ': ' : '') + plain(text);
     for (let i = 0; i < rows.length; i += PAGE) {
       const [p, o] = defer(), part = rows.slice(i, i + PAGE), same = talk?.who === who;
-      talk = { who, mood: mood || 'calm', rows: part, end: schedule(part, TEMPO[who] || 40), t: 0, heard: 0, size, slide: same ? 1 : 0, squash: same && talk.mood !== mood ? 1 : 0, o };
+      talk = { who, mood: mood || 'calm', rows: part, end: schedule(part, (TEMPO[who] || 40) * pace), t: 0, heard: 0, size, slide: same ? 1 : 0, squash: same && talk.mood !== mood ? 1 : 0, o };
       await p;
     }
   }
@@ -118,6 +125,11 @@ export function drawUi(c, dt) {
     put(c, 'face-' + talk.who, x + P / 2, y + P - 3 - bob, { arg: talk.mood, sy: 1 - talk.squash * 0.08, sx: 1 + talk.squash * 0.05 }); c.restore();
   }
   panel(c, b.x, b.y, b.w, b.h, col, PAPER, true);
+  if (corner) { // folded over: look again. A tick, or a star: that's all of it
+    const x = b.x + b.w - 2, y = b.y + 2;
+    if (corner === 'more') { c.fillStyle = mix(col, PAPER, 0.35); c.strokeStyle = INK; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 17, y); c.lineTo(x - 17, y + 17); c.lineTo(x, y + 17); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#1d1a2c'; c.beginPath(); c.moveTo(x - 17, y - 2.5); c.lineTo(x + 2.5, y - 2.5); c.lineTo(x + 2.5, y + 17); c.closePath(); c.globalAlpha *= 0.55; c.fill(); c.globalAlpha = s; c.fillStyle = INK; for (const o of [0, 1]) { c.beginPath(); c.arc(x - 12.6 + o * 4.6, y + 8 + o * 4.6, 1.4, 0, 7); c.fill(); } }
+    else { c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (corner === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 2.8 : 6.2; c.lineTo(x - 10 + Math.cos(a) * r, y + 10 + Math.sin(a) * r); } c.closePath(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.fillStyle = '#ffd13d'; c.fill(); } else { c.moveTo(x - 14, y + 9); c.lineTo(x - 11, y + 12); c.lineTo(x - 5, y + 5); c.strokeStyle = '#8d8899'; c.lineWidth = 1.7; c.stroke(); } }
+  }
   if (name) {
     const left = !face || talk.who === 'me' || talk.who === 'crouton', w = textWidth(c, name, 11.5) + 14, x = left ? b.x + (face ? P + 5 : 6) : b.x + b.w - P - 5 - w;
     panel(c, x, b.y - 12, w, 17, col, '#fffaf0'); drawText(c, name, x + 7, b.y - 9.6, INK, 11.5);

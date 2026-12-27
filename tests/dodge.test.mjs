@@ -14,7 +14,7 @@ function sim(name, bot, opts = {}) {
         const x = Math.max(5, Math.min(BOX.w - 5, d.x + Math.cos(a) * r)), y = Math.max(5, Math.min(BOX.h - 6, d.y + Math.sin(a) * r));
         let s = -Math.hypot(x - BOX.w / 2, y - BOX.h * 0.6) * 0.05;
         for (const b of d.bullets) for (const t of [0.12, 0.3, 0.5]) {
-          const k = Math.min(1, t * 3.5), px = d.x + (x - d.x) * k, py = d.y + (y - d.y) * k, q = { ...b, x: b.x + b.vx * t, y: b.y + b.vy * t };
+          const k = Math.min(1, t * 3.5), px = d.x + (x - d.x) * k, py = d.y + (y - d.y) * k, go = Math.max(0, t - Math.max(0, b.tell || 0)), q = { ...b, r: b.orb || b.r, x: b.x + b.vx * go, y: b.y + b.vy * go };
           const sx = d.x, sy = d.y; d.x = px; d.y = py; const g = d.gap(q); d.x = sx; d.y = sy;
           if (g < 7) s -= (7 - g) * (g < 2.5 ? 9 : 1.5);
         }
@@ -38,3 +38,14 @@ for (const name of Object.keys(ATTACKS)) {
     assert.ok(good <= 2, `too hard: ${good}`); assert.ok(idle > 0.2, `harmless: ${idle}`);
   });
 }
+
+test('nothing can hurt you until it has been pointed at for a third of a second, even at its fastest', () => {
+  for (const name of Object.keys(ATTACKS)) {
+    const d = new Dodge(name, { speed: 1.7, density: 1.6, tell: 0.4, onHit() {}, onGraze() {} }), seen = new Map(), warned = new Map(); let bits = 0;
+    for (let t = 0; !d.done; t += 1 / 60) {
+      for (const b of d.bullets) { if (!seen.has(b)) { seen.set(b, t); if (!b.tell && !b.delay) bits++; } if ((b.tell0 || b.delay) && !(b.tell > 0) && b.age >= b.delay && !warned.has(b)) warned.set(b, t - seen.get(b)); }
+      d.update(1 / 60);
+    }
+    const least = Math.min(...warned.values()); assert.ok(least >= 0.33, `${name}: ${least.toFixed(2)}`); if (bits) assert.ok(['drops', 'ink'].includes(name), `${name} has ${bits} things with no warning`); // those two only splash, from something you've watched land
+  }
+});

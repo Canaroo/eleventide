@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as R from '../src/rules.js';
 import { FOES, allLines } from '../src/enemies.js';
 import { ATTACKS } from '../src/dodge.js';
+import { paceOf } from '../src/voices.js';
+import { ritual, carryRituals, dailyOf, LINES } from '../src/rituals.js';
 
 test('emotion triangle is a full loop', () => {
   for (const [a, b] of [['focused', 'rattled'], ['rattled', 'mellow'], ['mellow', 'focused']]) {
@@ -36,14 +38,14 @@ test('every foe can be spared by acts alone', () => {
     let calm = 0, me = 'neutral', foe = f.mood; const used = {};
     let turns = 0;
     for (; calm < 100 && turns < 30; turns++) {
-      const a = f.acts.filter((x) => x.id !== 'check')[turns % (f.acts.length - 1)], n = used[a.id] || 0; used[a.id] = n + 1;
+      const kind = f.acts.filter((x) => x.id !== 'check' && !x.rush), a = kind[turns % kind.length], n = used[a.id] || 0; used[a.id] = n + 1;
       const r = a.run({ phase: 0 }, n); me = r.me || me; calm += R.calmGain(r.calm, n, me, foe); foe = r.foe || foe;
     }
     assert.ok(turns <= 9, `${id} took ${turns} turns`);
   }
 });
 test('attacks exist and every line fits a dialogue page', () => {
-  for (const f of Object.values(FOES)) for (const a of [...f.attacks, ...(f.phases || []).flatMap((p) => p.attacks)]) assert.ok(ATTACKS[a], a);
+  for (const f of Object.values(FOES)) for (const a of [...f.attacks, ...(f.turn?.attacks || []), ...(f.phases || []).flatMap((p) => p.attacks)]) for (const one of a.split(/[+>]/)) assert.ok(ATTACKS[one], a);
   for (const l of allLines()) assert.ok(l && l.length < 125, `too long: ${l}`);
 });
 test('a feeling gets stronger when it deepens, and always costs something', () => {
@@ -64,4 +66,24 @@ test('every ending can be reached, and only one at a time', () => {
 test('the door that sticks says what it is missing', () => {
   const kind = { mercy: 5, fight: 0 }, f = { sea: true, mend: true, open: 2 };
   assert.equal(R.doorNeeds(f, kind, 0), 'later'); assert.equal(R.doorNeeds(f, kind, 1), null); assert.equal(R.doorNeeds({ ...f, sea: false }, kind, 1), 'warm'); assert.equal(R.doorNeeds({ ...f, mend: false }, kind, 1), 'mended'); assert.equal(R.doorNeeds({ ...f, open: 1 }, kind, 1), 'true'); assert.equal(R.doorNeeds(f, { mercy: 1, fight: 4 }, 1), 'gentle');
+});
+
+test('every foe says things, and there is a fitting answer to each of them', () => {
+  for (const [id, f] of Object.entries(FOES)) { if (f.minor) continue; assert.ok(f.cues?.length >= 3, id); assert.ok(f.breathe, id); assert.equal(f.acts.some((a) => a.rush), f.day > 1, id);
+    for (const { text, act } of f.cues) { const a = f.acts.find((x) => x.id === act); assert.ok(a && !a.rush && act !== 'check', `${id}: ${act}`); assert.ok(text.length < 90, text); } }
+});
+test('listening is worth more, repeating is worth less, and later days ask for more', () => {
+  const g = (d, n, heard) => R.calmGain(20, n, 'neutral', 'neutral', false, { scale: paceOf('x', d).calm, again: paceOf('x', d).again, heard });
+  for (const d of [1, 2, 3]) { assert.ok(g(d, 0, true) > g(d, 0, false)); assert.ok(g(d, 0) > g(d, 1) && g(d, 1) > g(d, 2) && g(d, 2) > 0); if (d > 1) { assert.ok(g(d, 0) < g(d - 1, 0)); assert.ok(paceOf('x', d).speed > paceOf('x', d - 1).speed && paceOf('x', d).density > paceOf('x', d - 1).density); } }
+  for (const id of Object.keys(FOES)) assert.ok(paceOf(id, FOES[id].day).tell >= 0.35, id);
+});
+test('calm can start the next stage but never skip one', () => {
+  assert.deepEqual(R.stagesOf({ boss: true }), [33, 66]); assert.deepEqual(R.stagesOf({ turn: {} }), [50]); assert.deepEqual(R.stagesOf({}), []);
+  assert.equal(R.calmCap([33, 66], 0), 65); assert.equal(R.calmCap([33, 66], 1), 99); assert.equal(R.calmCap([33, 66], 2), 100);
+});
+test('looking at the same thing on different days is noticed, once a day, and carried over', () => {
+  const f = {}; assert.equal(ritual(f, 1, 'photo'), null); assert.equal(ritual(f, 1, 'photo'), null); const was = { rit: carryRituals(f) }, g = { was };
+  assert.equal(ritual(g, 2, 'photo'), LINES.photo[0]); assert.equal(ritual(g, 2, 'photo'), null); const h = { was: { rit: carryRituals(g) } }; assert.equal(ritual(h, 3, 'photo'), LINES.photo[1]); assert.equal(ritual({ was: { rit: carryRituals(h) } }, 4, 'photo'), LINES.photo[2]);
+  assert.equal(ritual({ was: {} }, 4, 'photo'), null); assert.deepEqual(carryRituals({}), {}); // old saves never had any
+  assert.equal(dailyOf('photo', 'home'), 'photo'); assert.equal(dailyOf('photo', 'back'), null); for (const l of Object.values(LINES).flat()) assert.ok(l.length < 125, l);
 });

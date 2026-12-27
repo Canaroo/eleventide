@@ -6,13 +6,14 @@ const by = (list) => (n) => list[Math.min(n, list.length - 1)];
 
 import { FRIDAY_FOES } from './foes-friday.js';
 import { WEEKEND_FOES } from './foes-weekend.js';
+import { VOICES } from './voices.js';
 
 export const FOES = {
   lamp: {
     name: 'Insomniac Streetlamp', art: 'foe-lamp', level: 1, xp: 10, hp: 62, mood: 'rattled', music: 'battle',
     intro: ['A streetlamp bends down into your personal space.', 'It has not blinked since 1987.'],
     again: 'It peers at you. "Have we done this? I feel like I slept, once."',
-    attacks: ['beams', 'moths', 'shards'],
+    attacks: ['beams', 'shards', 'moths'],
     taunts: ["I'm not tired. YOU'RE tired.", 'Is that a moth? THAT\'S A MOTH.', 'What if morning forgets?', 'I counted sheep. They unionized.', 'Bzzt. I\'m fine. Bzzzt.'],
     calmTaunts: ['...is it always this quiet?', 'I stay on in case someone\'s late home.', 'Somebody has to.', 'My filament feels... soft.'],
     status: (b) => b.calm >= 100 ? 'The lamp is dimming itself. You could let it rest. (SPARE)' : b.calm >= 60 ? 'The buzzing has dropped to a hum.' : b.calm >= 30 ? 'The lamp sags a little. Its bulb looks heavy.' : 'The lamp buzzes like it owes someone money.',
@@ -35,7 +36,7 @@ export const FOES = {
     name: 'Lost Laundry Basket', art: 'foe-basket', level: 1, xp: 12, hp: 74, mood: 'mellow', music: 'battle',
     intro: ['A laundry basket shuffles out, overflowing with single socks.', 'It has the look of someone on their third bus stop.'],
     again: 'It flinches before you\'ve done anything. Or it leans in. It can\'t decide which it remembers.',
-    attacks: ['socks', 'tumble', 'pins'],
+    attacks: ['pins', 'socks', 'tumble'],
     taunts: ['Is this yours? Is THIS yours?', 'I was only on the porch a minute.', 'Every sock is somebody\'s other sock.', 'Warm cycle. That was the good life.', 'Careful! That one\'s delicates.'],
     calmTaunts: ['You folded that really nicely.', 'I think I remember a hallway...'],
     status: (b) => b.calm >= 100 ? 'Everything is folded. The basket looks light. (SPARE)' : b.calm >= 60 ? 'Some of the socks have found partners.' : b.calm >= 30 ? 'The basket is watching your hands, hopeful.' : 'The basket sulks. It smells of lavender and regret.',
@@ -71,7 +72,7 @@ export const FOES = {
     name: 'The Kettle That Was Left On', art: 'foe-kettle', level: 2, xp: 14, hp: 88, mood: 'rattled', music: 'battle',
     intro: ['A kettle the size of a car is boiling in the middle of the floor.', 'It has been boiling for days. Nobody has come.'],
     again: 'Its lid lifts, just slightly. "You came back. People don\'t."',
-    attacks: ['steam', 'drops', 'whistle'],
+    attacks: ['drops', 'steam', 'whistle'],
     taunts: ['ANY MINUTE NOW.', 'He just stepped out.', 'I\'m READY. I\'ve been READY.', 'Two cups! It\'s always two cups!', 'If I stop, it means he isn\'t coming.'],
     calmTaunts: ['...is it cold out?', 'He never let me whistle. He\'d catch me just before.', 'So as not to wake anybody.'],
     status: (b) => b.calm >= 100 ? 'It has gone off the boil. You could take it off the heat. (SPARE)' : b.calm >= 60 ? 'The whistle has dropped to a sort of sigh.' : b.calm >= 30 ? 'The lid is rattling less.' : 'It\'s screaming, politely, through its spout.',
@@ -90,7 +91,7 @@ export const FOES = {
     name: 'The Wobbly Chair', art: 'foe-chair', fit: 0.84, level: 2, xp: 14, hp: 92, mood: 'focused', music: 'battle',
     intro: ['A chair steps out in front of you, on three good legs and a folded matchbook.', 'It is concentrating extremely hard on not falling over.'],
     again: 'It looks at your hands first this time. "Did you bring the tape?"',
-    attacks: ['screws', 'saw', 'tape'],
+    attacks: ['tape', 'screws', 'saw'],
     taunts: ['I\'m FINE. I\'m load-bearing.', 'Don\'t LEAN on me. Everyone LEANS on me.', 'He said Thursday. He said he\'d do me Thursday.', 'It\'s only a wobble.', 'If I sit down, who\'s the chair?'],
     calmTaunts: ['...it does hurt a little, actually.', 'He was going to get around to me.', 'You\'re holding the light in the right place.'],
     status: (b) => b.calm >= 100 ? 'It\'s standing on all four feet, amazed. (SPARE)' : b.calm >= 60 ? 'It has let you hold one of its legs.' : b.calm >= 30 ? 'The wobble is out in the open now. That\'s a start.' : 'It\'s holding itself so stiffly it\'s humming.',
@@ -150,12 +151,17 @@ export const FOES = {
   },
   ...FRIDAY_FOES, ...WEEKEND_FOES,
 };
+// Give every foe its voice: what it says while it waits, the tempting wrong answer, and how much its day asks of you.
+for (const [id, v] of Object.entries(VOICES)) {
+  const f = FOES[id]; Object.assign(f, { day: v.day, cues: (v.cues || []).map(([text, act]) => ({ text, act })), breathe: v.breathe, turn: v.turn });
+  if (v.rush) f.acts.push({ id: 'rush', label: v.rush.label, sub: 'Get it over with', rush: true, run: (b, n) => ({ calm: -9, foe: 'rattled', text: by(v.rush.text)(n) }) });
+}
 /** Flat list of all the text, for tests. */
 export function allLines() {
   const out = [];
   const walk = (v) => { if (typeof v === 'string') out.push(v); else if (!v) return; else if (Array.isArray(v)) v.forEach(walk); };
   for (const f of Object.values(FOES)) {
-    [f.intro, f.taunts, f.calmTaunts, f.spare, f.notYet, f.beaten, f.phaseText, f.stubborn, f.dent, f.mortalText, f.humText, f.after, ...Object.values(f.cat)].forEach(walk);
+    [f.intro, f.taunts, f.calmTaunts, f.spare, f.notYet, f.beaten, f.phaseText, f.stubborn, f.dent, f.breathe, f.turn?.text, f.cues.map((q) => q.text), f.mortalText, f.humText, f.after, ...Object.values(f.cat)].forEach(walk);
     for (const a of f.acts) for (const n of [0, 1, 2, 3]) for (const phase of [0, 1]) walk(a.run({ phase, calm: 0 }, n).text);
   }
   return out;

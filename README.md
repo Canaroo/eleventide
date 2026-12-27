@@ -9,9 +9,9 @@ A story RPG drawn in colored pencil, about a fifteen-year-old you name yourself,
 It's made for a phone and played entirely by touch, with no buttons on screen:
 
 - Drag anywhere to walk, or tap a spot to go there. Tap people and things to talk or look.
-- Marks over things: a gold star moves the story on, dots are unread, a question mark has more to say, and a gray check is finished.
-- Tap Crouton to pet him. Tap yourself for the bag, notes and settings.
-- In battle, tap the foe (ACT), yourself (ITEM), Crouton (CAT), the flashlight (FIGHT) or the paper heart (SPARE). Tap the picture to back out of the cards.
+- Marks over things: a gold star moves the story on, a glint is something new, a green eye means look twice, and a gray check is finished.
+- Tap Crouton to pet him. Tap yourself for the journal: the day, what you've kept, snacks, phone, notes and settings.
+- In battle, read what the foe says, then pick a card: ACT, CAT, ITEM, BREATHE or SPARE. The flashlight (FIGHT) is off to the side. Hold a card to see what it does. Tap the picture to back out.
 - While dodging, drag anywhere.
 - On the walk home people talk while you walk. Tap an answer, or let the moment pass.
 - When a drawing has no color, rub it in with a finger.
@@ -20,13 +20,17 @@ You name the hero and his little sister when you start (Sam and Nell are filled 
 
 For testing on a computer, a mouse works the same way, and so do the arrow keys with Z and X.
 
-The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The design notes, including the hidden story and how to reach every ending (spoilers), are in `docs/OMORI-VIBE.md`. How the music works is in `docs/MUSIC.md`.
+The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The design notes, including the hidden story and how to reach every ending (spoilers), are in `docs/OMORI-VIBE.md`. How the music works is in `docs/MUSIC.md`. What version 5 changed and why is in `docs/REFINEMENT.md`.
 
 ## Change it
 
 | To change | Edit |
 | --- | --- |
 | Foes: lines, moods, acts, HP, which attacks they use | `src/enemies.js` |
+| What foes say, which act answers it, BREATHE lines, and how hard each day and foe is | `src/voices.js` |
+| Things noticed day after day, Crouton's places | `src/rituals.js` |
+| Marks, glints, walk rings and exit arrows | `src/cues.js` |
+| The journal page | `src/journal.js` |
 | Dodge patterns | `src/dodge.js` |
 | Rolling HP, emotion triangle, damage, levels | `src/rules.js` |
 | The house, the street and the corner | `src/rooms.js` |
@@ -60,6 +64,7 @@ After any change run `npm run stamp`, so installed copies pick up the new versio
 ## Test it
 
 - `npm test`: rules, plus a simulation of every dodge pattern that fails if one is unfair or harmless.
+- `node tests/lab/lab.mjs`: how hard every fight is, for three kinds of pretend player, in under a minute. Add `dodge` for single patterns; set `FOES=bus,rewind`, `RUNS=40` or `COZY=1` to narrow it down. Run it after changing any number in a fight.
 - `npm run e2e`: a bot plays Thursday four times (once for each ending) Friday three times (once with each friend) and the weekend three times (each kind of Saturday and Sunday), then checks the layout on six screens, offline play, every spot you could be left standing, and that every track makes sense as sound. Pictures land in `tests/out/`. Add `naming`, `marks`, `mercy`, `fight`, `quick`, `second`, `ui`, `offline`, `trap`, `reach`, `pages`, `music`, `marcus`, `june`, `theo`, `wander`, `linger` or `quiet` to run one part.
 
 ## Credits

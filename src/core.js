@@ -3,6 +3,10 @@ import { loadSettings, saveSettings, saveState, newState } from './state.js';
 import { setAudio, setTension, duck } from './audio.js';
 import { setNames } from './names.js';
 import { view } from './gfx.js';
+import { setPace } from './ui.js';
+
+/** How fast lettering is drawn. Anything missing or odd reads at the usual speed. */
+export const TEXT_SPEED = { slow: 0.65, normal: 1, quick: 2.2 };
 
 export const game = { state: newState(), settings: loadSettings(), scene: null, trans: null, installPrompt: null, playing: false };
 
@@ -28,6 +32,6 @@ export function goQuiet(sec = 0.5) { hush.t = sec; duck(sec); }
 export function save() { saveState(game.state); }
 export function applySettings() {
   const s = game.settings;
-  setNames(s.names); setAudio(s); view.still = s.lessFlash; setTension(game.state.tension); saveSettings(s);
+  setNames(s.names); setPace(TEXT_SPEED[s.text]); setAudio(s); view.still = s.lessFlash; setTension(game.state.tension); saveSettings(s);
 }
 export function changeTension(d) { game.state.tension = Math.max(0, Math.min(100, game.state.tension + d)); setTension(game.state.tension); }

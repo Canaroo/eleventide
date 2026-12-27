@@ -68,6 +68,7 @@ const tentTalk = async () => {
   const s = (F().seen ||= {}), n = (s.tent = (s.tent || 0) + 1);
   if (n === 1) { await T(['narrator', 'There\'s a blanket over the table, with a sign taped on it. "CLOSED FOR CHEEK REPAIRS."'], ['sis', [':firm:Password.']], ['me', ':soft:...Regards.'], ['sis', [':soft:You may enter.', 'It\'s okay in here. I\'ve got crackers and the fern. Eleven people have touched my face.']]); return; }
   if (n === 2) { await T(['sis', [':worry:Are you going to the visiting?', ':worry:I went this morning with Mom. Before it was open. I wanted to go when it was just _us._']], ['me', ':worry:...Was it okay?'], ['sis', [':soft:It was him, but it was like when you leave your coat on a chair.', ':soft:I put a cracker in his pocket. _Don\'t tell._']], ['me', ':soft:What kind?'], ['sis', ':soft:The good kind.']); return; }
+  if (n === 3) return say('sis', [':soft:I told Crouton the whole thing. He told me nothing. It was perfect.', ':soft:You don\'t have to tell me anything, either. You can just eat crackers in here, and I\'ll get it.']);
   await say('sis', ':soft:The tent\'s open till six.');
 };
 export const makeSatHome = (home) => ({

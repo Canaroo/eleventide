@@ -2,12 +2,15 @@
 import { game, transition, save } from './core.js';
 import { view, put, canvas, Pencil, clamp, lerp, mix, drawText, panel, textWidth, wrapText, INK } from './gfx.js';
 import { plain } from './richtext.js';
-import { say, voiceColor, setTextBox, drawNote, talking, worldBox, inked, ABORT } from './ui.js';
+import { say, voiceColor, setTextBox, talking, worldBox, inked, ABORT } from './ui.js';
 import { showPad, dir, padMode, setDrag, walkStick } from './touch.js';
 import { play, sfx, voice, setHum } from './audio.js';
 import { ROOMS } from './rooms.js';
 import { openMenu } from './screens.js';
-import { maxHpFor, noticed, coloured, hour } from './rules.js';
+import { noticed, coloured, hour } from './rules.js';
+import { drawMarks, drawGoal, drawExits, glint } from './cues.js';
+import { spotNear, SPOT_LINES } from './rituals.js';
+import { drawJournal } from './journal.js';
 
 const T = 16, SPEED = 80, GAP = 21;
 
@@ -95,7 +98,7 @@ export class World {
       if (this.goal) this.goal.still = d < 0.15 ? this.goal.still + dt : 0;
       if (d > 0.01) { p.moving = true; p.step += d; this.pushTrail(); }
     }
-    if (!p.moving) p.step = 0;
+    if (!p.moving) p.step = 0; this.rest = p.moving || this.busy ? 0 : (this.rest || 0) + dt;
     this.updateCat(dt); this.updatePal(dt); this.updateTalk(dt);
     for (const e of this.ents) e.update?.(e, dt, this);
     this.near = this.busy ? null : this.findNear();
@@ -118,6 +121,8 @@ export class World {
       const s = Math.min(d, SPEED * 1.12 * dt); c.x += (dx / d) * s; c.y += (dy / d) * s; c.step += s; c.moving = true; c.idle = 0;
       c.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
     } else { c.moving = false; c.idle += dt; }
+    // Leave him alone for a moment near one of his places, and he gets on with whatever it is he does there
+    const s = !c.moving && !this.busy && this.hasCat && c.idle > 1.4 ? spotNear(this.id, c.x, c.y) : null; if (s && !this.catAct) { sfx(s.act === 'purr' ? 'purr' : 'tick'); s.t = 0; this.catAct = s; } else if (!s) this.catAct = null; if (this.catAct) this.catAct.t += dt;
   }
   /** Your sister walks beside you, half a step behind, on whichever side she's been given. */
   updatePal(dt) {
@@ -184,24 +189,6 @@ export class World {
     (game.state.flags.read ||= {})[this.id + (e.art || '') + e.x] = true;
     return this.run(() => e.talk(this, e));
   }
-  drawMarks(c) {
-    const p = this.p, t = view.still ? 0 : this.t;
-    for (const e of this.ents) {
-      const m = this.markOf(e), d = Math.hypot(e.x - p.x, e.y - p.y); if (!m || d > (m === 'star' ? 999 : m === 'done' ? 44 : 62)) continue; // the story can be seen from across the street
-      const x = e.x, sy = e.y - this.cam.y, y = Math.max(e.y - (e.tall || 30) - 3 + (m === 'done' ? 0 : Math.sin(t * 4 + e.x) * 1.4), sy > view.st + 24 ? this.cam.y + view.st + 16 : -1e9); // never under the notch
-      if (Math.abs(x - p.x) < 15 && y > p.y - 40 && y < p.y + 10) continue;
-      c.lineCap = c.lineJoin = 'round';
-      if (m === 'done') { c.globalAlpha = 0.8; panel(c, x - 7, y - 11, 14, 12, '#8d8899', '#c3bfca'); c.strokeStyle = '#6b6678'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 3.2, y - 5); c.lineTo(x - 0.8, y - 2.7); c.lineTo(x + 3.4, y - 7.8); c.stroke(); c.globalAlpha = 1; continue; }
-      if (m === 'star') {
-        const k = 1 + Math.sin(t * 3) * 0.09, g = c.createRadialGradient(x, y - 6, 1, x, y - 6, 17); g.addColorStop(0, '#ffe58aaa'); g.addColorStop(1, '#ffe58a00'); c.fillStyle = g; c.fillRect(x - 17, y - 23, 34, 34);
-        c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = (i % 2 ? 3.7 : 8.2) * k; c.lineTo(x + Math.cos(a) * r, y - 6 + Math.sin(a) * r); } c.closePath(); c.strokeStyle = INK; c.lineWidth = 2.8; c.stroke(); c.fillStyle = '#ffd13d'; c.fill(); continue;
-      }
-      panel(c, x - 7, y - 11, 14, 12, m === 'more' ? '#2fa79c' : m === 'rest' ? '#4f9a57' : '#d9a21f', '#fffaf0');
-      if (m === 'more') drawText(c, '?', x, y - 11.5, INK, 11, 'center');
-      else if (m === 'rest') { c.fillStyle = '#e0604c'; c.beginPath(); c.moveTo(x, y - 1.6); c.bezierCurveTo(x - 6.5, y - 6, x - 3, y - 10.2, x, y - 7); c.bezierCurveTo(x + 3, y - 10.2, x + 6.5, y - 6, x, y - 1.6); c.fill(); }
-      else { c.fillStyle = INK; for (const o of [-3, 0, 3]) { c.beginPath(); c.arc(x + o, y - 5, 0.95, 0, 7); c.fill(); } }
-    }
-  }
   findNear() {
     const p = this.p, [fx, fy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[p.dir];
     let best = null, bd = 1e9;
@@ -256,7 +243,7 @@ export class World {
       for (const [can, m] of [[L, n - 1], [R, n + 1], [U, n - w], [D, n + w], [L && U && ok(n - w - 1), n - w - 1], [R && U && ok(n - w + 1), n - w + 1], [L && D && ok(n + w - 1), n + w - 1], [R && D && ok(n + w + 1), n + w + 1]]) if (can && !from.has(m)) { from.set(m, n); q.push(m); }
     }
     const path = []; for (let n = best; n >= 0; n = from.get(n)) path.unshift(pos(n));
-    this.goal = { path, e, still: 0 };
+    this.goal = { path, e, still: 0, end: path.at(-1) };
   }
   follow() {
     const g = this.goal, p = this.p;
@@ -278,9 +265,12 @@ export class World {
     } else if (k === 'b') this.run(() => this.bag());
   }
   bag() { return this.room.pocket ? this.room.pocket(this) : openMenu(this); }
+  get hasCat() { return !!game.state.flags.cat; }
   facingCat() { const p = this.p, dx = this.cat.x - p.x, dy = this.cat.y - p.y; return { up: dy < -6, down: dy > 6, left: dx < -6, right: dx > 6 }[p.dir]; }
   async petCat() {
-    sfx('purr'); game.state.pets = (game.state.pets || 0) + 1;
+    sfx('purr'); const at = this.catAct, f = game.state.flags;
+    if (at) { const m = (f.spots ||= {}), n = m[at.id] || 0; if (n < 2) { m[at.id] = n + 1; await say(...SPOT_LINES[at.act][n]); return; } }
+    game.state.pets = (game.state.pets || 0) + 1;
     const lines = [':soft:~Prrrp.~ (He permits this.)', ':happy:~Mrrrrr.~ (He would like it noted that he was already warm.)', ':smug:Mrow. (A gray paw is placed on your shoe. A contract, probably.)'];
     await say('crouton', lines[(game.state.pets - 1) % lines.length]);
   }
@@ -290,7 +280,12 @@ export class World {
     const r = this.room, k = Math.min(view.k, 4.2), w = r.w * T, h = r.h * T;
     this.baked = canvas(w * k, h * k);
     const c = this.baked.getContext('2d'); c.scale(k, k);
-    r.paint(new Pencil(c, 21), w, h);
+    const p = new Pencil(c, 21); r.paint(p, w, h);
+    // It's autumn, and nobody's raked since Thursday. By Sunday somebody has: it's all in neat piles by the hedges
+    const day = game.state.chapter, piles = day >= 4; if (r.air !== 'leaves' || this.hero) return;
+    const leaf = (x, y) => p.dot(x, y, 1.1 + p.r() * 0.9, ['#e8a13a', '#d8705a', '#c9b04a', '#b5653f'][Math.floor(p.r() * 4)]), open = (x, y) => !r.solid(Math.floor(x / T), Math.floor(y / T), game.state.flags) && y > 40;
+    const n = Math.round((w * h) / 16000 * (piles ? 3 : [0.8, 2.4, 5][day - 1] || 1)); for (let i = 0; i < n * 4; i++) { const x = p.r() * w, y = p.r() * h; if (open(x, y)) leaf(x, y); }
+    if (piles) for (let i = 0; i < 9; i++) { const x = p.r() < 0.5 ? 26 + p.r() * 14 : w - 26 - p.r() * 14, y = h * (0.12 + i * 0.09); if (open(x, y)) for (let k = 0; k < 46; k++) { const a = p.r() * 6.3, q = Math.sqrt(p.r()); leaf(x + Math.cos(a) * q * 11, y + Math.sin(a) * q * 4 - (1 - q) * 5); } }
   }
   draw(c) {
     if (this.id === 'home' && !game.state.flags.intro && !game.state.flags.prologue) { c.fillStyle = INK; c.fillRect(0, 0, view.W, view.H); return; }
@@ -303,18 +298,17 @@ export class World {
     const X = this.cam.x, Y = this.cam.y, tense = game.state.tension / 100;
     c.fillStyle = r.outside || '#1d1a2c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(-X, -Y);
-    c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t);
+    c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t); if (!this.busy && !game.trans) drawGoal(c, this);
     const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95);
     list.push({ y: p.y, draw: () => { this.shadow(c, p.x, p.y, 6); const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = (side ? 'side' : p.dir) + f; put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
     if (game.state.flags.cat || this.catHop) list.push({ y: this.catHop ? this.catHop.y1 + 1 : this.cat.y, draw: () => this.drawCat(c) });
     if (this.pal) list.push({ y: this.pal.y, draw: () => { const k = this.pal; this.shadow(c, k.x, k.y, 6); const side = k.dir === 'left' || k.dir === 'right'; const pose = (side ? 'side' : k.dir) + (k.idle > 0.1 ? 0 : Math.floor(k.step / 6) % 4), who = this.palWho; put(c, who === 'sis' ? 'sis' : 'folk', k.x, k.y, { arg: who === 'sis' ? pose : who + ':' + pose, flip: k.dir === 'left' }); } });
     list.sort((a, b) => (a.z ?? a.y) - (b.z ?? b.y));
-    for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { if (e.shadow) this.shadow(c, e.x, e.y, e.shadow); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: e.rot || 0, sx: e.scale || 1, sy: e.scale || 1 }); }
+    for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { const wob = e === this.closest && !view.still && !this.busy ? (Math.floor(this.t * 5) % 3 - 1) * 0.014 : 0; if (e.shadow) this.shadow(c, e.x, e.y, e.shadow); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: (e.rot || 0) + wob, sx: e.scale || 1, sy: e.scale || 1 }); }
     c.restore();
     this.light(c, X, Y, W, H, tense); if (r.over) { c.save(); c.translate(-X, -Y); r.over(c, this.t); c.restore(); } this.drawAir(c, W, H, X, Y);
     c.save(); c.translate(-X, -Y);
-    if (!this.busy && !game.trans) this.drawMarks(c);
-    if (this.ring && this.ring.t < 1) { const r = this.ring; c.strokeStyle = '#ffe58a'; c.globalAlpha = 1 - r.t; c.lineWidth = 1.4; c.beginPath(); c.ellipse(r.x, r.y, 3 + r.t * 8, 2 + r.t * 5, 0.2, 0, 7); c.stroke(); c.globalAlpha = 1; }
+    if (!this.busy && !game.trans) { drawExits(c, this); drawMarks(c, this); if (this.catAct?.act === 'bat') glint(c, this.cat.x + 11, this.cat.y - 17, this.t * 1.6, '#dff1ff'); }
     for (const e of this.ents) e.over?.(c, this.t, e);
     c.restore();
     if (this.banner > 0 && !this.busy && !game.trans) {
@@ -322,9 +316,7 @@ export class World {
       c.globalAlpha = a; panel(c, W / 2 - w / 2, view.st + 8, w, 22, '#d9a21f'); drawText(c, name, W / 2, view.st + 12, INK, 13, 'center'); c.globalAlpha = 1;
     }
     this.drawTalk(c, X, Y, W, H); this.drawHints(c, W, H);
-    if (this.busy && !this.settings && padMode() === 'list' && !talking()) {
-      const s = game.state; drawNote(c, `Nerve ${s.level}   HP ${s.hp}/${maxHpFor(s.level)}\n${this.room.task ? this.room.task(s.flags) : this.id === 'night' || this.id === 'back' ? 'Turn the television off. Go to bed.' : this.id === 'walk' ? 'Walk {sis} home.' : this.room.dream ? 'Look around. Something here is for you.' : s.flags.keys ? 'Find {sis}. She went looking for the good quiet.' : 'Get your keys. Get your cat. Find {sis}.'}`, '#d9a21f', { x: 6, y: view.st + 8, w: W - 12, h: 56 });
-    }
+    if (this.busy && this.journal && padMode() === 'list' && !talking()) drawJournal(c, this, W);
   }
   drawHints(c, W, H) {
     const st = walkStick();
@@ -332,7 +324,7 @@ export class World {
       c.lineCap = 'round'; c.globalAlpha = 0.55; c.strokeStyle = '#fff3d6'; c.lineWidth = 1.2; c.beginPath(); c.arc(st.ax, st.ay, 11, 0.3, 6.4); c.stroke(); c.beginPath(); c.moveTo(st.ax, st.ay); c.lineTo(st.x, st.y); c.stroke(); c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(st.x, st.y, 5, 0, 7); c.fill(); c.globalAlpha = 1;
     }
     if (this.busy || game.trans) return;
-    const l = game.state.learned || {}, hint = !l.drag ? 'Drag anywhere to walk' : !l.tap ? 'Tap things to look or talk' : !l.star && this.id === 'home' && !game.state.flags.keys ? 'The star moves the story on' : !l.bag && game.state.flags.cat && !this.room.pocket ? 'Tap {me} to open his bag' : '';
+    const l = game.state.learned || {}, hint = !l.drag ? 'Drag anywhere to walk' : !l.tap ? 'Tap things to look or talk' : !l.star && this.id === 'home' && !game.state.flags.keys ? 'The star moves the story on' : !l.bag && game.state.flags.cat && !this.room.pocket ? 'Tap {me} to open his journal' : '';
     if (hint) { c.globalAlpha = 0.75 + Math.sin(this.t * 3) * 0.25; inked(c, hint, W / 2, H - view.sb - 34, 16, '#ffe9a8'); c.globalAlpha = 1; }
   }
   shadow(c, x, y, r) { c.fillStyle = '#1a182455'; c.beginPath(); c.ellipse(x, y, r, r * 0.36, 0, 0, 7); c.fill(); }
@@ -340,6 +332,7 @@ export class World {
     const h = this.catHop, k = this.cat;
     if (h) { const x = lerp(h.x0, h.x1, h.t), y = lerp(h.y0, h.y1, h.t) - Math.sin(h.t * Math.PI) * 16; put(c, 'crouton', x, y, { arg: 'side1' }); return; }
     this.shadow(c, k.x, k.y, 6);
+    const act = this.catAct; if (act) { const q = view.still ? 0 : act.t; put(c, 'crouton', k.x, k.y, act.act === 'bat' ? { arg: q % 1.3 < 0.3 ? 'side1' : 'sit', rot: q % 1.3 < 0.3 ? -0.16 : 0 } : { arg: act.act === 'purr' ? (q > 4 ? 'loaf' : 'blink') : 'back', sx: 1 + (act.act === 'purr' ? Math.sin(q * 22) * 0.012 : 0) }); return; }
     const f = Math.floor(k.step / 6) % 4, side = k.dir === 'left' || k.dir === 'right';
     if (!k.moving && k.idle > 0.7) { const blink = (this.t % 3.7) < 0.18; put(c, 'crouton', k.x, k.y, { arg: k.idle > 9 ? 'loaf' : k.dir === 'up' && k.idle < 3 ? 'back' : blink ? 'blink' : 'sit' }); } else put(c, 'crouton', k.x, k.y, { arg: (side ? 'side' : k.dir) + (k.moving ? f : 0), flip: k.dir === 'left' });
   }

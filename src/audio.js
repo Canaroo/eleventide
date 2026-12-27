@@ -288,6 +288,8 @@ function playStep(t, len) {
   // Somebody humming along underneath, as clearly as he has been noticed
   const hum = fierce || T === TRACKS.long || T === TRACKS.page ? 0 : Math.max(T.hum || 0, live.hum);
   if (hum && (s === 0 || s === 4)) { const f = freq(chord[s ? 2 : 1]) / 2; tone(musicBus, 'sine', f, at, len * 4.2, 0.03 + hum * 0.022, { attack: 0.14, cents: detune + Math.sin(at * 5) * 6 }); if (hum > 1) tone(musicBus, 'triangle', f, at, len * 3.8, hum * 0.008, { attack: 0.2, cents: detune - 7 }); }
+  // And when all of him has been noticed, small warm bells under everything. They only play the chords: the tune still isn't theirs to finish
+  if (hum >= 3 && s % 2 === 1 && T !== TRACKS.eleven) tone(musicBus, 'sine', freq(chord[(s >> 1) % chord.length]) * 2, at, len * 1.9, 0.026, { attack: 0.006, cents: detune });
   if (T.hiss) noise(musicBus, at, len * 1.25, T.hiss, 3200, 'bandpass');
   if (drums > 0.02) {
     if (T.kick[s] === 'x') tone(musicBus, 'sine', 120, at, 0.16, 0.24 * drums, { to: 42 });
@@ -371,6 +373,10 @@ const FX = {
   lose: (t) => [392, 349, 311, 262].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.22, 0.4, 0.11)),
   door: (t) => { noise(sfxBus, t, 0.1, 0.16, 500, 'lowpass'); tone(sfxBus, 'sine', 150, t + 0.08, 0.12, 0.16, { to: 90 }); },
   mood: (t) => tone(sfxBus, 'sine', 392, t, 0.3, 0.1, { to: 587 }),
+  breathe: (t) => { noise(sfxBus, t, 0.7, 0.05, 900, 'bandpass'); noise(sfxBus, t + 0.8, 0.9, 0.045, 520, 'bandpass'); },
+  heard: (t) => [587, 880].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.1, 0.35, 0.1)),
+  close: (t) => { tone(sfxBus, 'sine', 1568, t, 0.16, 0.08); tone(sfxBus, 'sine', 2093, t + 0.05, 0.22, 0.06); },
+  tell: (t) => tone(sfxBus, 'triangle', 740, t, 0.04, 0.02),
   warn: (t) => tone(sfxBus, 'square', 980, t, 0.05, 0.025),
   rub: (t) => noise(sfxBus, t, 0.09, 0.045, 1900 + Math.random() * 1400, 'bandpass'),
   cut: (t) => { noise(sfxBus, t, 0.2, 0.14, 2600, 'bandpass'); tone(sfxBus, 'triangle', 392, t + 0.05, 0.25, 0.1, { to: 784 }); },

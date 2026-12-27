@@ -1,15 +1,19 @@
 // Shared pieces for building places: things to look at, ground, the figure in the distance.
 import { put, mix, INK } from './gfx.js';
-import { say, wait } from './ui.js';
+import { say, wait, setCorner } from './ui.js';
+import { dailyOf, ritual } from './rituals.js';
 import { game, goQuiet } from './core.js';
-import { noticed, coloured } from './rules.js';
+import { noticed, coloured, SMALL_THINGS } from './rules.js';
 
 export const T = 16;
 /** Something to look at. `re` is what it says every time after the first; `odd` makes the page flinch when it changes. */
 export const look = (x, y, art, lines, o = {}) => ({ x, y, art, lines, talk: async () => {
   const seen = (game.state.flags.seen ||= {}), k = o.key || art + x, n = (seen[k] = (seen[k] || 0) + 1);
   if (n === 2 && o.odd) { goQuiet(0.7); await wait(0.35); }
-  for (const l of n > 1 && o.re ? o.re : lines) if (typeof l === 'function') l(); else await say(...l); // a function in the list is something that happens
+  const f = game.state.flags, id = dailyOf(art, game.state.room), habit = n === 1 && id && !o.plain ? ritual(f, game.state.chapter, id) : null, small = SMALL_THINGS.includes(k);
+  setCorner(n === 1 && o.re ? 'more' : n === 2 && small ? 'star' : 'done'); // is there more to this? the corner of the page knows
+  try { for (const l of n > 1 && o.re ? o.re : lines) if (typeof l === 'function') l(); else await say(...l); // a function in the list is something that happens
+    if (habit) await say('narrator', habit); } finally { setCorner(null); }
 }, mark: () => { const n = game.state.flags.seen?.[o.key || art + x] || 0; return !n ? 'new' : n === 1 && o.re ? 'more' : 'done'; }, ...o });
 export const shade = () => String(coloured(noticed(game.state.flags)));
 /** The one nobody coloured in. Stands a long way off and is gone if you come close. Noticing his small kindnesses colours him in. */
