@@ -18,6 +18,7 @@ export const strands = (p, col, lines) => lines.forEach((l, i) => p.line(l, i % 
 const folds = (p, col, lines) => lines.forEach((l) => p.line(l, mix(col, '#2a1f52', 0.5), 0.55, { alpha: 0.75, wob: 0.1 }));
 
 /* ---------- The boy: arg = direction + step (0..3), or a way of standing about: pocket, look, phones, blink, sidep ---------- */
+let bare = false; // 1956 hasn't got headphones
 const boy = (p, arg) => {
   const c = p.c, how = /^(down|up|side)\d$/.test(arg) ? '' : arg, dir = how === 'sidep' ? 'side' : how === 'upp' ? 'up' : how ? 'down' : arg.slice(0, -1) || 'down', f = how ? 0 : +arg.slice(-1), bob = f % 2 ? 0.6 : 0, T = C.teal, dk = mix(T, '#2a1f52', 0.3);
   if (dir === 'side') {
@@ -32,7 +33,7 @@ const boy = (p, arg) => {
     p.scribble(2.8, -21.4, 2.6, 1.6, '#e8795f', { alpha: 0.45 });
     p.shape([[-7, -20.4], [-8.4, -25], [-7, -29], [-8.2, -31], [-4, -31.4], [-1.6, -33.4], [1.6, -31.6], [6, -31], [8.6, -27.4], [5.4, -27], [4.6, -24.6], [2.6, -26], [1, -22.8], [-0.6, -23.6], [-1, -19.4], [-3.4, -17.8], [-4.6, -19.6]], C.hair, soft); strands(p, C.hair, [[[-6, -29], [-1, -30.8], [5.4, -29.6]], [[-7, -25.6], [-3, -29], [2, -29.4]], [[-6.2, -22], [-4.6, -26], [-0.6, -28]], [[-3.6, -19.2], [-3.2, -22.6]]]);
     if (how === 'blink') p.line([[4, -23], [5.8, -22.8]], INK, 0.8); else eye(p, 5, -23); p.line([[3.8, -25], [5.6, -25.4]], C.hair, 0.8); p.line([[4.8, -19], [6.4, -19.4]], INK, 0.65);
-    p.line([[-3.8, -18], [0, -16], [3.6, -17]], C.coral, 1.7); p.oval(0.4, -17, 2, 2.3, C.coral, soft); p.oval(0.3, -17.2, 0.9, 1.1, mix(C.coral, INK, 0.35), { ...soft, edge: null }); c.restore();
+    if (bare) p.line([[-3.8, -18], [0, -16], [3.6, -17]], C.coral, 1.7); else { const band = [[-4.7, -18.8], [-3, -17], [1.4, -16.2]]; p.line(band, INK, 2.6); p.line(band, C.coral, 1.5); p.oval(2, -15.4, 1.9, 2.3, C.coral, soft); p.oval(2.2, -15.4, 0.8, 1.1, mix(C.coral, INK, 0.35), { ...soft, edge: null }); } c.restore();
     return;
   }
   const back = dir === 'up', la = f === 1 ? 1.8 : 0, ra = f === 3 ? 1.8 : 0, look = how === 'look' ? 1.6 : 0;
@@ -52,6 +53,7 @@ const boy = (p, arg) => {
     for (const s of [-1, 1]) { p.line([[s * 1.4, -16], [s * 1.7, -13 - s * 0.4]], C.white, 0.7); p.dot(s * 1.7, -12.9 - s * 0.4, 0.45, C.white); }
     if (how === 'pocket') for (const s of [-1, 1]) arm(s, [[4.6, -16], [6.8, -12.6], [3.4, -10.6]]);
     c.save(); c.translate(look, look ? 0.3 : how === 'pocket' ? 0.7 : how === 'phones' ? 0.6 : 0); if (how === 'phones') { c.translate(0, -18); c.rotate(-0.09); c.translate(0, 18); }
+    if (how !== 'phones' && !bare) { const band = [[-5.3, -15.6], [-5.9, -18.4], [0, -21], [5.9, -18.4], [5.3, -15.6]]; p.line(band, INK, 2.7); p.line(band, C.coral, 1.6); } // the band goes round the back of his neck
     p.oval(-6.7, -21.6, 1.3, 1.8, C.skin, skin); p.oval(6.7, -21.6, 1.3, 1.8, C.skin, skin);
     p.shape([[-6.4, -24], [-4, -28.6], [4, -28.6], [6.4, -24], [5.9, -20], [3.2, -16.9], [0, -16.1], [-3.2, -16.9], [-5.9, -20]], C.skin, skin);
     p.scribble(-5.2, -20.6, 2.2, 1.5, '#e8795f', { alpha: 0.5 }); p.scribble(3 + look * 0.4, -20.6, 2.2, 1.5, '#e8795f', { alpha: 0.5 });
@@ -61,12 +63,12 @@ const boy = (p, arg) => {
     p.line([[-4.1, -23.6], [-1.6, -24.2]], C.hair, 0.8); p.line([[1.6, -24.2], [4.1, -23.6]], C.hair, 0.8); p.dot(0.2 + look * 0.5, -19.6, 0.4, '#c9806a');
     p.line(how === 'pocket' ? [[-1.2, -18], [0.4, -18.2], [1.5, -17.9]] : [[-1.4, -18.3], [0.2, -17.7], [1.7, -18.5]], INK, 0.65); c.restore();
   }
-  if (how === 'phones') { for (const s of [-1, 1]) p.oval(s * 7.2, -21.2, 2, 2.7, C.coral, soft); p.line([[-7.4, -23], [-7.6, -29], [0, -34], [7.6, -29], [7.4, -23]], INK, 2.4); p.line([[-7.4, -23], [-7.6, -29], [0, -34], [7.6, -29], [7.4, -23]], C.coral, 1.3); for (const s of [-1, 1]) arm(s, [[4.8, -15.6], [9, -14.4], [8.9, -18.4]], [8.7, -20]); } else { p.line([[-4.8, -18], [0, -15.7], [4.8, -18]], INK, 2.6); p.line([[-4.8, -18], [0, -15.7], [4.8, -18]], C.coral, 1.5); for (const s of [-1, 1]) { p.oval(s * 4.9, -17, 1.9, 2.4, C.coral, soft); p.oval(s * 4.8, -17, 0.8, 1.2, mix(C.coral, INK, 0.35), { ...soft, edge: null }); } }
+  if (how === 'phones') { for (const s of [-1, 1]) p.oval(s * 7.2, -21.2, 2, 2.7, C.coral, soft); p.line([[-7.4, -23], [-7.6, -29], [0, -34], [7.6, -29], [7.4, -23]], INK, 2.4); p.line([[-7.4, -23], [-7.6, -29], [0, -34], [7.6, -29], [7.4, -23]], C.coral, 1.3); for (const s of [-1, 1]) arm(s, [[4.8, -15.6], [9, -14.4], [8.9, -18.4]], [8.7, -20]); } else if (back || bare) { p.line([[-4.8, -18], [0, -15.7], [4.8, -18]], INK, 2.6); p.line([[-4.8, -18], [0, -15.7], [4.8, -18]], C.coral, 1.5); if (!bare) for (const s of [-1, 1]) p.oval(s * 5.2, -17, 1.5, 2.2, C.coral, soft); } else for (const s of [-1, 1]) { p.oval(s * 4.8, -14.9, 1.9, 2.4, C.coral, soft); p.oval(s * 4.6, -14.9, 0.8, 1.2, mix(C.coral, INK, 0.35), { ...soft, edge: null }); }
   c.restore();
 };
 defineArt('me', [-12, -37, 24, 39], boy, 3);
 /** The same boy's drawing in somebody else's clothes. */
-export function boyAs(p, arg, cols) { const was = { ...C }; Object.assign(C, cols); try { boy(p, arg); } finally { Object.assign(C, was); } }
+export function boyAs(p, arg, cols) { const was = { ...C }; Object.assign(C, cols); bare = true; try { boy(p, arg); } finally { bare = false; Object.assign(C, was); } }
 
 /* ---------- Crouton: side0-3, down, up, sit, blink, back, loaf, wash, yawn, stretch ---------- */
 const fur = { wob: 0.2, gap: 0.9, shade: 0.26, hatch: 0.4 };
@@ -396,9 +398,10 @@ defineArt('face-me', FACE, (p, m) => {
   const up = m === 'worry' ? -2.4 : m === 'sad' ? 1.4 : 0, dk = mix(C.teal, '#2a1f52', 0.32); p.shape([[-24, 3], [-22, -5 + up], [-13, -12 + up * 0.6], [13, -12 + up * 0.6], [22, -5 + up], [24, 3]], C.teal, look2); p.shape([[-13, -9], [0, -4.4], [13, -9], [14, -15], [-14, -15]], dk, look2);
   for (const s of [-1, 1]) { p.line([[s * 4, -6], [s * 4.6, 1]], C.white, 1.3); p.line([[s * 15, -5 + up], [s * 12.6, 1]], dk, 0.8); }
   leaning(p, m, () => {
+    const band = [[-13, -10], [-14.4, -16], [-9, -21], [9, -21], [14.4, -16], [13, -10]]; p.line(band, INK, 4.6); p.line(band, C.coral, 3); // round the back of his neck
     p.shape([[-5, -17], [5, -17], [6, -9], [0, -7], [-6, -9]], mix(C.skin, '#a8553f', 0.22), look2); for (const s of [-1, 1]) p.oval(s * 13.6, -25, 2.8, 3.8, C.skin, look2);
     p.shape([[-13.4, -30], [-9, -39], [9, -39], [13.4, -30], [12.8, -22], [7.6, -14.4], [0, -12], [-7.6, -14.4], [-12.8, -22]], C.skin, look2);
-    p.line([[-14, -13], [0, -7.6], [14, -13]], INK, 4.4); p.line([[-14, -13], [0, -7.6], [14, -13]], C.coral, 2.9); for (const s of [-1, 1]) { p.oval(s * 13.4, -13, 4.2, 5.4, C.coral, look2); p.oval(s * 13, -13, 2, 3, mix(C.coral, INK, 0.4), { ...look2, edge: null }); }
+    for (const s of [-1, 1]) { p.oval(s * 12.6, -8, 4.2, 5.2, C.coral, look2); p.oval(s * 12, -8, 2, 3, mix(C.coral, INK, 0.4), { ...look2, edge: null }); }
     blush(p, -21, 9.4, true); nose(p, 0.4, -20.4); eyes(p, -25.4, 5.8, m, 1.75); lips(p, -16.4, m);
     p.shape([[-14.6, -20], [-17, -31], [-14.6, -39], [-18, -43], [-10.6, -43.8], [-6, -49.6], [-1, -46], [5, -50.4], [8.6, -45], [15.4, -44.4], [14.8, -38], [18, -35], [15.8, -28], [14.6, -20], [12.2, -28.4], [9, -33.6], [5.6, -28.6], [2.4, -35], [-2, -28], [-5.4, -34.6], [-10.6, -28]], C.hair, look2);
     strands(p, C.hair, [[[-2, -45], [-8, -40], [-11.6, -31]], [[-1, -45], [-5, -40], [-5.6, -36]], [[0, -45.4], [-1, -39], [-2, -31]], [[1.4, -45.6], [3, -41], [2.8, -36.6]], [[2.6, -46], [7, -41], [6, -31.6]], [[4, -46.4], [11, -41], [12.4, -31]], [[-4, -45.6], [-11.6, -41], [-14.8, -32]], [[6, -46], [13.4, -41], [15, -31]], [[-13.8, -26], [-15, -31]], [[-9, -43], [-13, -42]], [[4.6, -48.4], [3.4, -44]]]);

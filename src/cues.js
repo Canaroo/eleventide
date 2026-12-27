@@ -8,7 +8,7 @@ export const isExit = (e) => !!e.touch && (e.exit ?? (!e.art && !!(e.x || e.y)))
 const pen = (c, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); };
 
 const dots = (c, x, y, n = 3) => { c.fillStyle = INK; for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x + (i - (n - 1) / 2) * 3.2, y, 1, 0, 7); c.fill(); } };
-const PICS = {
+export const PICS = {
   bubble(c, x, y, col, more) { pen(c, 1.1, INK); c.ellipse(x, y - 1, 8.4, 5.8, 0, 2.2, 8); c.lineTo(x - 3.4, y + 8.2); c.closePath(); c.fillStyle = '#fffaf0'; c.fill(); c.stroke(); if (more) drawText(c, '?', x, y - 7.6, col, 11, 'center'); else dots(c, x, y - 1); },
   eye(c, x, y, col) { panel(c, x - 9.5, y - 7, 19, 13.5, col, '#fffaf0'); pen(c, 1.3, INK); c.moveTo(x - 6.2, y); c.quadraticCurveTo(x, y - 6.6, x + 6.2, y); c.quadraticCurveTo(x, y + 5.8, x - 6.2, y); c.stroke(); c.fillStyle = col; c.beginPath(); c.arc(x, y - 0.3, 2.3, 0, 7); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(x, y - 0.3, 1.1, 0, 7); c.fill(); },
   door(c, x, y, col) { panel(c, x - 7, y - 7, 14, 13.5, col, '#fffaf0'); pen(c, 1.7, INK); c.moveTo(x, y + 3.4); c.lineTo(x, y - 3.4); c.moveTo(x - 3, y - 0.8); c.lineTo(x, y - 3.8); c.lineTo(x + 3, y - 0.8); c.stroke(); },

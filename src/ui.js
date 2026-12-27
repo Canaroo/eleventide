@@ -1,5 +1,6 @@
 // Dialogue, choices and waits, all as promises so scenes can be written as plain scripts.
 import { view, panel, mix, put, drawText, wrapText, textWidth, INK, PAPER } from './gfx.js';
+import { PICS } from './cues.js';
 import { showPad, padMode, currentList, showFocus } from './touch.js';
 import { voice, sfx } from './audio.js';
 import { fill } from './names.js';
@@ -37,7 +38,7 @@ export function wait(sec) { const [p, o] = defer(); waits.push({ t: sec, o }); r
 /** Reading speed, from the settings: 1 is as written. */
 let pace = 1;
 export const setPace = (n) => { pace = n || 1; };
-/** What the corner of the page says about the thing you're looking at: 'more' folds it over, 'done' ticks it, 'star' means it mattered. */
+/** What the corner of the page says about the thing you're looking at: 'more' puts an eye on it, 'done' ticks it, 'star' means it mattered. */
 let corner = null;
 export const setCorner = (k) => { corner = k; };
 
@@ -53,7 +54,7 @@ export async function say(who, ...lines) {
   showPad('tap');
   for (const text of lines.flat()) {
     const b = boxFn(), page = who === 'page', size = page ? 15 : SIZE, { mood, chars } = parse(text);
-    const rows = layout(chars, page ? view.W - 36 : b.w - 20, (s) => textWidth(measure, s, size));
+    const rows = layout(chars, page ? view.W - 36 : (i) => b.w - (i % PAGE === PAGE - 1 ? 32 : 20), (s) => textWidth(measure, s, size));
     document.getElementById('live').textContent = (WHO[who]?.[0] ? fill(WHO[who][0]) + ': ' : '') + plain(text);
     for (let i = 0; i < rows.length; i += PAGE) {
       const [p, o] = defer(), part = rows.slice(i, i + PAGE), same = talk?.who === who;
@@ -125,10 +126,9 @@ export function drawUi(c, dt) {
     put(c, 'face-' + talk.who, x + P / 2, y + P - 3 - bob, { arg: talk.mood, sy: 1 - talk.squash * 0.08, sx: 1 + talk.squash * 0.05 }); c.restore();
   }
   panel(c, b.x, b.y, b.w, b.h, col, PAPER, true);
-  if (corner) { // folded over: look again. A tick, or a star: that's all of it
-    const x = b.x + b.w - 2, y = b.y + 2;
-    if (corner === 'more') { c.fillStyle = mix(col, PAPER, 0.35); c.strokeStyle = INK; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 17, y); c.lineTo(x - 17, y + 17); c.lineTo(x, y + 17); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#1d1a2c'; c.beginPath(); c.moveTo(x - 17, y - 2.5); c.lineTo(x + 2.5, y - 2.5); c.lineTo(x + 2.5, y + 17); c.closePath(); c.globalAlpha *= 0.55; c.fill(); c.globalAlpha = s; c.fillStyle = INK; for (const o of [0, 1]) { c.beginPath(); c.arc(x - 12.6 + o * 4.6, y + 8 + o * 4.6, 1.4, 0, 7); c.fill(); } }
-    else { c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (corner === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 2.8 : 6.2; c.lineTo(x - 10 + Math.cos(a) * r, y + 10 + Math.sin(a) * r); } c.closePath(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.fillStyle = '#ffd13d'; c.fill(); } else { c.moveTo(x - 14, y + 9); c.lineTo(x - 11, y + 12); c.lineTo(x - 5, y + 5); c.strokeStyle = '#8d8899'; c.lineWidth = 1.7; c.stroke(); } }
+  if (corner) { // a small tab standing on the top edge, clear of the words: an eye to look again, a check when that's all, a star if it mattered
+    const x = face && talk.who !== 'me' && talk.who !== 'crouton' ? b.x + 16 : b.x + b.w - 16, y = b.y - 5;
+    if (corner === 'more') PICS.eye(c, x, y, '#2fa79c'); else if (corner === 'star') PICS.star(c, x, y, view.still ? 0 : blink); else PICS.check(c, x, y); c.globalAlpha = s;
   }
   if (name) {
     const left = !face || talk.who === 'me' || talk.who === 'crouton', w = textWidth(c, name, 11.5) + 14, x = left ? b.x + (face ? P + 5 : 6) : b.x + b.w - P - 5 - w;

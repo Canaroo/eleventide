@@ -10,11 +10,11 @@ export function parse(s) {
   for (const ch of m ? s.slice(m[0].length) : s) { if (FX[ch]) fx = fx === FX[ch] ? null : FX[ch]; else chars.push({ ch, fx }); }
   return { mood, chars };
 }
-/** Break into rows and give every letter an x position. width(string) measures text. */
+/** Break into rows and give every letter an x position. width(string) measures text; maxW can be a function of the row, to keep words clear of the pencil. */
 export function layout(chars, maxW, width) {
-  const rows = []; let row = [], word = [];
+  const rows = [], max = typeof maxW === 'function' ? maxW : () => maxW; let row = [], word = [];
   const str = (a) => a.map((c) => c.ch).join('');
-  const flush = () => { if (row.length && width(str([...row, ...word]).trimEnd()) > maxW) { rows.push(row); row = []; } row.push(...word); word = []; };
+  const flush = () => { if (row.length && width(str([...row, ...word]).trimEnd()) > max(rows.length)) { rows.push(row); row = []; } row.push(...word); word = []; };
   for (const c of chars) { if (c.ch === '\n') { flush(); rows.push(row); row = []; continue; } word.push(c); if (c.ch === ' ') flush(); }
   flush(); rows.push(row);
   // Letters are drawn one at a time, so pairs a font would join (ff, fi, fl) must keep their full width.
