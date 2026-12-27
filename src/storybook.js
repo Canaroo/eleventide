@@ -31,7 +31,8 @@ export function ridge(p, w, base, top, amp, col, { step = 26, bumps = 0, seed = 
 export function bakeFar(far, mw) {
   const k = Math.min(view.k, 3), W = view.W; return far.map((l, i) => { const w = Math.max(W, W + (mw - W) * l.depth) + 2, cv = canvas(w * k, l.h * k), c = cv.getContext('2d'); c.scale(k, k); l.paint(new Pencil(c, 60 + i), w, l.h); return { cv, w, h: l.h, depth: l.depth }; });
 }
-export const drawFar = (c, baked, X, Y) => { for (const l of baked) c.drawImage(l.cv, X * (1 - l.depth) - (l.depth ? 0 : 0), 0, l.w, l.h); };
+/** Only the part that's on the page is laid down. */
+export const drawFar = (c, baked, X, Y) => { for (const l of baked) { const x = X * (1 - l.depth), k = l.cv.width / l.w, y0 = Math.max(0, Y), h = Math.min(l.h - y0, view.H), off = Math.max(0, X - x), w = Math.min(l.w - off, view.W + 1); if (h > 0 && w > 0) c.drawImage(l.cv, off * k, y0 * k, w * k, h * k, x + off, y0, w, h); } };
 
 /* ---------- Shadows ---------- */
 let flat = new Map(), flatK = 0;

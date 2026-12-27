@@ -97,7 +97,7 @@ class Sketchbook extends Page {
   draw(c) {
     const W = view.W, H = view.H, f = game.state.flags, top = view.st + 6, cols = W > 260 ? 8 : 4, rows = DOODLES.length / cols, cw = (W - 14) / cols, ch = Math.min(82, (H - top - view.sb - 66) / rows), n = noticed(f);
     if (!this.paper) { this.paper = canvas(W * 2, H * 2); const b = this.paper.getContext('2d'); b.scale(2, 2); b.fillStyle = PAPER; b.fillRect(0, 0, W, H); const p = new Pencil(b, 8); p.scribble(0, 0, W, H, '#cfc4b0', { gap: 9, w: 0.7, alpha: 0.28 }); for (let y = top + 34; y < H - 20; y += 13) p.line([[4, y], [W - 4, y]], '#8fa9cf', 0.4, { alpha: 0.35, smooth: false }); }
-    c.drawImage(this.paper, 0, 0, W, H); drawText(c, 'Small things', W / 2, top, INK, 20, 'center'); drawText(c, `${n} of ${SMALL_TOTAL}`, W / 2, top + 22, '#6d6678', 11, 'center');
+    c.drawImage(this.paper, 0, 0, W, H); drawText(c, 'Small things', W / 2, top, INK, 20, 'center'); drawText(c, n ? `${n} of ${SMALL_TOTAL}` : 'Nothing yet. Look at things twice.', W / 2, top + 22, '#6d6678', 11, 'center');
     DOODLES.forEach(([k, a, arg, cap, s], i) => {
       const x = 7 + (i % cols + 0.5) * cw, y = top + 42 + Math.floor(i / cols) * ch, got = SMALL_THINGS.includes(k) ? (f.seen?.[k] || 0) > 1 : f[k];
       if (!got) { c.save(); c.setLineDash([2.5, 3]); c.strokeStyle = '#b9b0b8'; c.lineWidth = 0.9; c.beginPath(); c.ellipse(x, y + ch * 0.3, cw * 0.27, ch * 0.22, 0.1 * (i % 3 - 1), 0, 7); c.stroke(); c.restore(); return; }
@@ -117,6 +117,7 @@ class Cards extends Page {
     inked(c, 'Index cards', W / 2, top, 18, '#f8f1e2'); inked(c, n ? `${n} of ${CARDS.length}, for Sunday` : 'All blank. That\'s allowed.', W / 2, top + 21, 11, '#ffd66e');
     const got = CARDS.filter((k) => f.card?.[k]), blanks = CARDS.length - got.length, rows = got.map((k) => { const [a, t] = cardFor(k); return { a, l: wrapText(c, t, cw - 26, 10.6) }; }), hs = rows.map((r) => r.l.length * 10.8 + 20), y = Array(cols).fill(0); const at = hs.map((h) => { const i = y.indexOf(Math.min(...y)), q = [i, y[i]]; y[i] += h + 5; return q; });
     const room = H - top - view.sb - 74, over = Math.max(0, Math.max(...y) - room), off = over * clamp((Math.sin(Math.max(0, this.t - 2) * 0.35 - Math.PI / 2) + 1) / 2, 0, 1); c.save(); c.beginPath(); c.rect(0, top + 38, W, room + 4); c.clip();
+    for (let i = 0; i < blanks; i++) { const k = y.indexOf(Math.min(...y)), yy = y[k], h = Math.min(30, room - yy); if (h < 14) break; c.globalAlpha = 0.34; panel(c, x0 + k * cw + 3, top + 41 + yy, cw - 6, h, '#8a6a5a', '#e9dcc4'); y[k] += h + 5; } c.globalAlpha = 1; // the ones still waiting
     rows.forEach((r, i) => { const [col, yy] = at[i], x = x0 + col * cw + 3, a = clamp((this.t - i * 0.07) * 6, 0, 1); c.globalAlpha = a; panel(c, x, top + 41 + yy - off, cw - 6, hs[i], '#c9483f', '#fffdf2'); drawText(c, r.a, x + 8, top + 44 + yy - off, '#c9483f', 11.5); r.l.forEach((s, j) => drawText(c, s, x + 8, top + 56 + yy - off + j * 10.8, INK, 10.6)); }); c.restore(); c.globalAlpha = 1;
     if (blanks) inked(c, blanks === 1 ? 'One still blank' : `${blanks} still blank`, W / 2, H - view.sb - 34, 11, '#e6d2b8'); c.globalAlpha = 0.6 + Math.sin(this.t * 3) * 0.3; inked(c, 'Tap to close', W / 2, H - view.sb - 19, 11.5, '#f3ead8'); c.globalAlpha = 1;
   }

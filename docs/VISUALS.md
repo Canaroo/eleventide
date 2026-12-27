@@ -47,4 +47,21 @@ Everything is now drawn one pencil stroke at a time. `Pencil.lay` in `src/gfx.js
 
 Also done: the people (with ways of standing about), Crouton, portraits, foes, a stage for each Thursday fight, the title page and the skies in the story pictures.
 
-**Still to do.** Friday, Saturday and Sunday places, their foes' stages and story pictures; menus; Main Street costs more than twice the live version per frame and needs trimming.
+**Friday, Saturday and Sunday (done).** Places are in `src/friday-art.js` and `src/weekend-art.js`; the town's props are in `src/props.js`, furniture in `src/furniture.js`, and each later foe has its own stage in `src/stages.js`.
+
+**Story pictures (done).** All twenty-six share one kit, `src/plate-kit.js` (skies, windows, houses, lamplight, planks, streets), so a new picture is mostly a matter of deciding what it's about. Anything drawn with the kit also works as an outline (`p.bare`) for the pages you rub to color in. The marquee picture shows the sentence the player chose.
+
+## The ease-of-play check
+
+What was looked at: every menu, a battle, talking, and walking, at 360x600, 390x844, 430x932, 820x1180 and sideways.
+
+| Found | Now |
+| --- | --- |
+| On a fresh install the first card was "Friday (skip ahead)" | New game comes first |
+| How to play was fourteen pages in a row | Six short topics, pick the one you want |
+| Settings wrapped, and on looked the same as off | Shorter names, and anything switched off goes gray |
+| Markers sat on the hero, or vanished when he stood close | They step to one side |
+| He could be lost behind trees, houses and the big bulb | Tall things thin out while he's behind them |
+| A foe's speech covered its face | It sits under its feet |
+| An empty sketchbook and card box gave no clue | A hint in one, the blank cards showing in the other |
+| The moon ran into the subtitle on short phones | It keeps below it |

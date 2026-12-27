@@ -1,6 +1,6 @@
 // The overworld: walking, following, talking, lighting and room changes.
 import { game, transition, save } from './core.js';
-import { view, put, canvas, Pencil, clamp, lerp, mix, drawText, panel, textWidth, wrapText, INK } from './gfx.js';
+import { view, put, defBox, canvas, Pencil, clamp, lerp, mix, drawText, panel, textWidth, wrapText, INK } from './gfx.js';
 import { plain } from './richtext.js';
 import { say, voiceColor, setTextBox, talking, worldBox, inked, ABORT } from './ui.js';
 import { showPad, dir, padMode, setDrag, walkStick } from './touch.js';
@@ -8,7 +8,7 @@ import { play, sfx, voice, setHum } from './audio.js';
 import { ROOMS } from './rooms.js';
 import { openMenu } from './screens.js';
 import { noticed, coloured, hour } from './rules.js';
-import { drawMarks, drawGoal, drawExits, glint } from './cues.js';
+import { drawMarks, drawGoal, drawExits, glint, isPerson } from './cues.js';
 import { spotNear, SPOT_LINES } from './rituals.js';
 import { drawJournal } from './journal.js';
 import { drawPage, leafAt } from './mainstreet.js';
@@ -16,6 +16,7 @@ import { bakeFar, drawFar, cast, fall, spill, drawNear } from './storybook.js';
 
 const T = 16, SPEED = 80, GAP = 21;
 
+const kept = new Map();
 export class World {
   constructor() { this.busy = false; this.t = 0; this.load(game.state.room, game.state.spawn); if (game.state.pos) Object.assign(this.p, game.state.pos); this.unstick(); this.resetTrail(); }
   enter() {
@@ -278,13 +279,15 @@ export class World {
   }
 
   /* ---------- Draw ---------- */
+  /** Paint the room, or bring back the last painting of it. Two are kept, so stepping into a shop and out again is quick. */
   bake() {
-    const r = this.room, k = Math.min(view.k, 4.2), w = r.w * T, h = r.h * T;
+    const r = this.room, k = Math.min(view.k, 4.2), w = r.w * T, h = r.h * T, key = [this.id, hour(game.state.flags), game.state.chapter, view.k, view.W].join(), old = kept.get(key);
+    kept.delete(key); if (old) { kept.set(key, old); [this.baked, this.far, this.farSky] = old; return; }
     this.baked = canvas(w * k, h * k);
     const c = this.baked.getContext('2d'); c.scale(k, k);
     const p = new Pencil(c, 21), far = r.far || r.paint.far; r.paint(p, w, h); this.far = far ? bakeFar(far(hour(game.state.flags)), w) : null; this.farSky = far && r.paint.sky;
     // It's autumn, and nobody's raked since Thursday. By Sunday somebody has: it's all in neat piles by the hedges
-    const day = game.state.chapter, piles = day >= 4; if (r.air !== 'leaves' || this.hero) return;
+    const day = game.state.chapter, piles = day >= 4; kept.set(key, [this.baked, this.far, this.farSky]); while (kept.size > 2) kept.delete(kept.keys().next().value); if (r.air !== 'leaves' || this.hero) return;
     const leaf = (x, y) => leafAt(p, x, y, 0.8 + p.r() * 0.4), open = (x, y) => !r.solid(Math.floor(x / T), Math.floor(y / T), game.state.flags) && y > 40;
     const n = Math.round((w * h) / 16000 * (piles ? 3 : [0.8, 2.4, 5][day - 1] || 1)); for (let i = 0; i < n * 4; i++) { const x = p.r() * w, y = p.r() * h; if (open(x, y)) leaf(x, y); }
     if (piles) for (let i = 0; i < 9; i++) { const x = p.r() < 0.5 ? 26 + p.r() * 14 : w - 26 - p.r() * 14, y = h * (0.12 + i * 0.09); if (open(x, y)) for (let k = 0; k < 46; k++) { const a = p.r() * 6.3, q = Math.sqrt(p.r()); leaf(x + Math.cos(a) * q * 11, y + Math.sin(a) * q * 4 - (1 - q) * 5); } }
@@ -307,13 +310,13 @@ export class World {
     c.fillStyle = r.outside || '#1d1a2c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(-X, -Y);
     if (r.around && mh < H) this.surround(c, X, Y, W, H, mw, mh); if (this.far) drawFar(c, this.far, X, Y); c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t); if (!this.busy && !game.trans) drawGoal(c, this);
-    const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95);
+    const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95 && (e.draw || !e.art || (e.x > X - 170 && e.x < X + W + 170)));
     list.push({ y: p.y, draw: () => { const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = p.moving || (this.rest ||= this.t) < 0 ? (this.rest = 0, (side ? 'side' : p.dir) + f) : this.standing(p.dir, side); this.ground(c, this.hero ? 'folk' : 'me', this.hero ? this.hero + ':' + pose : pose, p.x, p.y, 6, p.dir === 'left'); put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
     if (game.state.flags.cat || this.catHop) list.push({ y: this.catHop ? this.catHop.y1 + 1 : this.cat.y, draw: () => this.drawCat(c) });
     if (this.pal) list.push({ y: this.pal.y, draw: () => { const k = this.pal; const side = k.dir === 'left' || k.dir === 'right'; const pose = (side ? 'side' : k.dir) + (k.idle > 0.1 ? 0 : Math.floor(k.step / 6) % 4), who = this.palWho; this.ground(c, who === 'sis' ? 'sis' : 'folk', who === 'sis' ? pose : who + ':' + pose, k.x, k.y, 6, k.dir === 'left'); put(c, who === 'sis' ? 'sis' : 'folk', k.x, k.y, { arg: who === 'sis' ? pose : who + ':' + pose, flip: k.dir === 'left' }); } });
     this.lampsNow = this.ents.filter((e) => e.light && e.light[0] > 50);
     list.sort((a, b) => (a.z ?? a.y) - (b.z ?? b.y));
-    for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { const wob = e === this.closest && !view.still && !this.busy ? (Math.floor(this.t * 5) % 3 - 1) * 0.014 : 0; if (e.shadow) this.ground(c, e.art, e.arg || '', e.x, e.y, e.shadow, e.flip, e.scale || 1); else if (e.solid && !e.rot) this.foot(c, e); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: (e.rot || 0) + wob, sx: e.scale || 1, sy: e.scale || 1 }); }
+    for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { const wob = e === this.closest && !view.still && !this.busy ? (Math.floor(this.t * 5) % 3 - 1) * 0.014 : 0; if (e.shadow) this.ground(c, e.art, e.arg || '', e.x, e.y, e.shadow, e.flip, e.scale || 1); else if (e.solid && !e.rot) this.foot(c, e); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: (e.rot || 0) + wob, sx: e.scale || 1, sy: e.scale || 1, alpha: this.seeThrough(e, p) }); }
     c.restore();
     this.light(c, X, Y, W, H, tense); if (r.over) { c.save(); c.translate(-X, -Y); r.over(c, this.t); c.restore(); } const near = r.near || r.paint.near; if (near) drawNear(c, near, X, Y, W, H, mh, this.t); this.drawAir(c, W, H, X, Y); { const f = game.state.flags, small = !r.around && (mh < H - 24 || mw < W - 24), when = hour(f); drawPage(c, r.page || (small && (r.grey || !r.sky) ? '#4a4058' : game.state.chapter === 1 ? '#d9c8b2' : when === 'day' ? '#f3e8d3' : when === 'dusk' ? '#ecd9c0' : '#d9c8b2'), mh < H && !r.around ? -Y : 0, mh < H && !r.around ? mh - Y : H, mw < W ? -X : 0, mw < W ? mw - X : W); }
     c.save(); c.translate(-X, -Y);
@@ -326,6 +329,12 @@ export class World {
     }
     this.drawTalk(c, X, Y, W, H); this.drawHints(c, W, H);
     if (this.busy && this.journal && padMode() === 'list' && !talking()) drawJournal(c, this, W);
+  }
+  /** Anything big enough to lose him behind thins out while he's back there. */
+  seeThrough(e, p) {
+    const k = e.scale || 1, [bx, by, bw, bh] = defBox(e.art); if (bh * k < 46 || isPerson(e)) return 1;
+    const over = (e.z ?? e.y) > p.y + 3 && p.x > e.x + (e.flip ? -bx - bw : bx) * k + 4 && p.x < e.x + (e.flip ? -bx : bx + bw) * k - 4 && p.y - 12 > e.y + by * k;
+    return (e.thin = lerp(e.thin ?? 1, over ? 0.42 : 1, view.still ? 1 : 0.16));
   }
   drawHints(c, W, H) {
     const st = walkStick();
@@ -373,7 +382,7 @@ export class World {
     l.globalCompositeOperation = 'screen';
     if (!day) for (const s of r.spill?.(game.state.flags) || []) spill(l, s[0] - X, s[1] - X, s[2] - Y, s[3], mix(s[4], '#5a5f78', tense * 0.6), s[5] || 0, s[6] || 1);
     const lamp = (x, y, rad, col, a = 1) => {
-      x -= X; y -= Y; if (y < -rad || y > H + rad) return;
+      x -= X; y -= Y; if (y < -rad || y > H + rad || x < -rad || x > W + rad) return;
       const gr = l.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, col); gr.addColorStop(0.45, mix(col, '#000000', 0.45)); gr.addColorStop(1, '#000000');
       l.globalAlpha = a; l.fillStyle = gr; l.fillRect(x - rad, y - rad, rad * 2, rad * 2); l.globalAlpha = 1;
     };
@@ -386,7 +395,7 @@ export class World {
     for (const e of this.ents) {
       if (!e.light) continue;
       const x = e.x - X + (e.light[2] || 0), y = e.y - Y + (e.art === 'streetlamp' ? -47 : e.light[3] || 0), rad = e.light[0] * (e.art === 'streetlamp' ? 0.62 : 0.5);
-      if (y < -rad || y > H + rad) continue;
+      if (y < -rad || y > H + rad || x < -rad || x > W + rad) continue;
       const gr = c.createRadialGradient(x, y, 0, x, y, rad), col = mix(e.light[1], '#000000', 0.35 + tense * 0.4);
       gr.addColorStop(0, col); gr.addColorStop(0.3, mix(col, '#000000', 0.55)); gr.addColorStop(1, '#000000'); c.fillStyle = gr; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }

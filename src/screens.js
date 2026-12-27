@@ -20,31 +20,30 @@ const PLACES = { fhome: 'Home, Friday', fside: 'Alder Street', main: 'Main Stree
   shome: 'Home, Saturday', sside: 'Alder Street', smain: 'Main Street', hal: 'Halvorsen & Daughter', loop: '7:41 AM', uhome: 'Home, Sunday', uwalk: 'Alder Street', church: 'The Small Church', ufood: 'Downstairs, After', thome: 'Home, Tuesday' };
 const COL = ['#ffd66e', '#8fd0f0', '#9fdc9c', '#ff9a7e', '#c9c5da', '#b9b2d6'];
 
-const HELP = [
-  'Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look. Tap {me} for his journal, and Crouton for reasons of your own.',
-  'A gold star moves the story on. A glint is something you haven\'t looked at. A green eye means look twice: there\'s more in it. A gray check means that\'s all of it.',
-  'When you\'re reading, a folded corner means the same thing: come back and look again. Stand still near a way out and it\'ll warm up.',
-  'In a battle, read what it says over its head, then ACT. If you answer what it\'s really asking, it calms much faster. At 100 Calm, SPARE always ends it.',
-  'The marks on the Calm bar are where it changes how it\'s behaving. The big ones change more than once.',
-  'BREATHE when you\'re low. It gives you a little of everything, and you\'ll see the next thing coming sooner. Hold any card down to see what it does.',
-  'Moods: Focused beats Rattled, Rattled beats Mellow, Mellow beats Focused. Acts and items change yours. Feel the same thing twice and it deepens: stronger, but it costs you.',
-  'When you\'re hit, HP rolls down like an old meter. You\'re only out if it reaches zero, so heal fast, or let Crouton purr.',
-  'While dodging, drag anywhere and the heart follows your thumb. Little arrows show where things will come in. Close calls earn Focus, and calm it a bit.',
-  'FIGHT is there, off to the side. It works. The street remembers, though.',
-  'Some drawings arrive with no color in them. Rub the page with a finger to color them in.',
-  'On the walk home, people talk while you walk. Tap an answer, or say nothing. That\'s an answer too.',
-  'If it\'s ever too much, Cozy mode in Settings makes everything slower and softer. Nothing in the story changes.',
-  'This story is mostly gentle. Some of it is about losing someone.',
-];
+/** How things work, a page at a time. Nobody has to read all of it. */
+const HELP = {
+  walk: ['Walking', 'And looking at things', COL[1], ['Drag anywhere to walk, or tap where you want to go. Tap people and things to talk or look.', 'Tap {me} for his journal, and Crouton for reasons of your own.', 'Stand still near a way out and it\'ll warm up. On the walk home, people talk while you walk. Tap an answer, or say nothing. That\'s an answer too.']],
+  marks: ['The marks', 'Stars, eyes, checks', COL[0], ['A gold star moves the story on. A glint is something you haven\'t looked at.', 'A green eye means look twice: there\'s more in it. A gray check means that\'s all of it.', 'When you\'re reading, a folded corner means the same thing: come back and look again.']],
+  fights: ['Battles', 'Mostly listening', COL[3], ['Read what it says over its head, then ACT. If you answer what it\'s really asking, it calms much faster. At 100 Calm, SPARE always ends it.', 'While dodging, drag anywhere and the heart follows your thumb. Little arrows show where things will come in. Close calls earn Focus, and calm it a bit.', 'BREATHE when you\'re low. It gives you a little of everything, and you\'ll see the next thing coming sooner. Hold any card down to see what it does.', 'When you\'re hit, HP rolls down like an old meter. You\'re only out if it reaches zero, so heal fast, or let Crouton purr.', 'FIGHT is there, off to the side. It works. The street remembers, though.']],
+  moods: ['Moods', 'And the Calm bar', COL[2], ['Focused beats Rattled, Rattled beats Mellow, Mellow beats Focused.', 'Acts and items change yours. Feel the same thing twice and it deepens: stronger, but it costs you.', 'The marks on the Calm bar are where it changes how it\'s behaving. The big ones change more than once.']],
+  pages: ['Quiet pages', 'The ones with no color', COL[5], ['Some drawings arrive with no color in them. Rub the page with a finger to color them in.']],
+  gentle: ['If it\'s a lot', 'Cozy, and a note', COL[4], ['Turn Cozy on in Settings and it makes everything slower and softer. Nothing in the story changes.', 'This story is mostly gentle. Some of it is about losing someone.']],
+};
+async function helpMenu() {
+  let at; for (;;) {
+    const id = await choose([...Object.entries(HELP).map(([k, [label, sub, color]]) => ({ id: k, label, sub, color })), { id: 'back', label: 'Back', color: COL[5] }], { cols: 2, cancel: true, start: at, title: 'What would you like to know?' });
+    if (!HELP[id]) return; at = id; await say('narrator', HELP[id][3]);
+  }
+}
 export async function settingsMenu() {
   let at;
   for (;;) {
-    const s = game.settings, on = (v) => (v ? 'On' : 'Off');
+    const s = game.settings, on = (v) => (v ? 'On' : 'Off'), lit = (v, i) => (v ? COL[i] : '#aba6bd');
     const id = await choose([
-      { id: 'cozy', label: `Cozy mode: ${on(s.cozy)}`, sub: 'Slower bullets, softer hits', color: COL[2] },
-      { id: 'autoWin', label: `Skip weak foes: ${on(s.autoWin)}`, sub: 'They wander off on contact', color: COL[0] },
-      { id: 'music', label: `Music: ${on(s.music)}`, color: COL[1] }, { id: 'sfx', label: `Sounds: ${on(s.sfx)}`, color: COL[1] },
-      { id: 'lessFlash', label: `Calm visuals: ${on(s.lessFlash)}`, sub: 'Less shaking and flicker', color: COL[4] }, { id: 'text', label: `Text: ${{ slow: 'Slow', quick: 'Quick' }[s.text] || 'Normal'}`, sub: 'How fast people talk', color: COL[0] }, { id: 'short', label: `Screen: ${s.short ? 'Shorter' : 'Full'}`, sub: 'If the bottom is cut off', color: COL[4] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
+      { id: 'cozy', label: `Cozy: ${on(s.cozy)}`, sub: 'Slower and softer', color: lit(s.cozy, 2) },
+      { id: 'autoWin', label: `Skip foes: ${on(s.autoWin)}`, sub: 'The weak ones', color: lit(s.autoWin, 0) },
+      { id: 'music', label: `Music: ${on(s.music)}`, color: lit(s.music, 1) }, { id: 'sfx', label: `Sounds: ${on(s.sfx)}`, color: lit(s.sfx, 1) },
+      { id: 'lessFlash', label: `Steady: ${on(s.lessFlash)}`, sub: 'Less shake, flicker', color: lit(s.lessFlash, 1) }, { id: 'text', label: `Text: ${{ slow: 'Slow', quick: 'Quick' }[s.text] || 'Normal'}`, sub: 'Talking speed', color: COL[0] }, { id: 'short', label: `Screen: ${s.short ? 'Shorter' : 'Full'}`, sub: 'If it\'s cut off below', color: COL[4] }, { id: 'names', label: 'Names', sub: '{me} and {sis}', color: COL[3] }, { id: 'done', label: 'Done', color: COL[5] },
     ], { cols: 2, cancel: true, start: at });
     if (!id || id === 'done') return false;
     if (id === 'names') { await nameThem(); if (game.scene instanceof Title) return true; continue; } // coming back to the title opens its own menu
@@ -72,8 +71,8 @@ export async function openMenu(world) {
       else if (id === 'phone') await openPhone();
       else if (id === 'book') await openSketchbook(); else if (id === 'cards') await openCards();
       else if (id === 'list') { const m = (k, t) => (f[k] ? `^Done:^ ${t}` : `To do: ${t}`); await say('narrator', [m('jacket', 'jacket. Crisp & Clean, the green awning.'), m('urn', 'coffee urn. Bev\'s, the first door on Main.'), m('bulb', f.askedBulb && !f.bulbKey ? 'porch bulb. Mr. Pruitt\'s at the lake, past the end of Main.' : 'porch bulb. Pruitt Hardware, next to Bev\'s.')]); }
-      else if (id === 'pocket') { const k = await choose(s.keeps.map((q) => ({ id: q, label: KEEPSAKES[q].label, sub: KEEPSAKES[q].sub, color: COL[3], glow: s.keep === q })), { cols: 2, cancel: true, title: 'One fits in your pocket.' }); if (k) { s.keep = k; sfx('item'); } }
-      else if (id === 'help') await say('narrator', HELP);
+      else if (id === 'pocket') { const k = await choose(s.keeps.map((q) => ({ id: q, label: KEEPSAKES[q].label, sub: KEEPSAKES[q].sub, color: s.keep === q ? COL[0] : COL[3], glow: s.keep === q })), { cols: 2, cancel: true, title: 'One fits in your pocket.' }); if (k) { s.keep = k; sfx('item'); } }
+      else if (id === 'help') await helpMenu();
       else if (id === 'title') { world.checkpoint(); await transition(() => setScene(new Title())); return; }
     }
   } finally { world.journal = false; }
@@ -97,7 +96,7 @@ class Backdrop {
     const W = view.W, F = view.H, H = this.horizon; // H = where the scene ends and the pavement begins
     if (!this.bg) {
       const k = Math.min(view.k, 4); this.bg = canvas(W * k, F * k); const b = this.bg.getContext('2d'); b.scale(k, k);
-      const p = new Pencil(b, 11), low = H * 0.8; flowSky(p, 0, 0, W, low + 2, warm ? [[0, '#2a2656'], [0.45, '#6a4a86'], [0.75, '#c97a80'], [1, '#ffc27a']] : [[0, '#1b1a48'], [0.4, '#3a3278'], [0.68, '#7a4f8e'], [0.88, '#d9807a'], [1, '#f7b57a']], { stars: 70, moon: [W * 0.85, H * 0.34, 12], swirl: 1.3 });
+      const p = new Pencil(b, 11), low = H * 0.8; flowSky(p, 0, 0, W, low + 2, warm ? [[0, '#2a2656'], [0.45, '#6a4a86'], [0.75, '#c97a80'], [1, '#ffc27a']] : [[0, '#1b1a48'], [0.4, '#3a3278'], [0.68, '#7a4f8e'], [0.88, '#d9807a'], [1, '#f7b57a']], { stars: 70, moon: [W * 0.86, Math.max(H * 0.34, 108), 12], swirl: 1.3 });
       const town = (y, s, col, step) => { for (let x = -8; x < W + 20; x += step * (0.8 + p.r() * 0.4)) { const h = (13 + p.r() * 10) * s, w = step * 0.86; p.shape([[x, y], [x, y - h], [x + w / 2, y - h - w * 0.45], [x + w, y - h], [x + w, y]], col, { smooth: false, gap: 1.2, edge: mix(col, '#1b1640', 0.5), ew: 0.6 }); if (p.r() < 0.6) p.rect(x + w * 0.36, y - h * 0.7, w * 0.24, w * 0.26, '#ffd98a', { edge: null, gap: 0.8 }); } }; town(low, 0.8, '#8a6a9a', 15); town(low, 0.55, '#5d4f86', 21);
       { const x = W * 0.42; p.line([[x - 5, low], [x - 3, low - 46]], '#4a3f74', 1.2); p.line([[x + 5, low], [x + 3, low - 46]], '#4a3f74', 1.2); p.oval(x, low - 53, 11, 8.6, '#7a6aa0', { gap: 1.1 }); p.poly([[x - 10, low - 57], [x, low - 68], [x + 10, low - 57]], '#4a3f74', { gap: 1.1 }); p.dot(x, low - 69, 1.1, '#ff8a6a'); } // the water tower
       for (const [x, s, a] of [[W * 0.03, 0.86, 'a'], [W * 0.97, 0.92, 'd'], [W * 0.68, 0.62, 'b']]) stamp(p, 'house', x, low + 3, s, a); for (let x = -4; x < W + 8; x += 8) stamp(p, 'bush', x, low + 4 + p.j(1), 0.5 + p.r() * 0.3);
@@ -124,8 +123,8 @@ export class Title extends Backdrop {
         const up = !day.sunday ? 'saturday' : !e.lasts?.length ? 'sunday' : null; if (up && !can) items.push({ id: up, ...DAYS[up], color: COL[0] });
         items.push({ id: 'days', label: 'Choose a day', sub: 'Thursday to Sunday', color: items.length ? COL[2] : COL[0] });
       } else {
-        if (!can || s.chapter !== 2) items.push({ id: 'friday', label: 'Friday', sub: ready ? 'Chapter Two' : 'Chapter Two (skip ahead)', color: ready && !can ? COL[0] : COL[3] });
-        items.push({ id: 'new', label: ready ? 'Thursday' : 'New game', sub: ready ? 'Chapter One, again' : e.plays ? 'Again' : '10:47 PM', color: can ? COL[2] : COL[0] });
+        if (!can || s.chapter !== 2) items.push({ id: 'friday', label: 'Friday', sub: ready ? 'Chapter Two' : 'Chapter Two (skip)', color: ready && !can ? COL[0] : COL[3] });
+        items.push({ id: 'new', label: ready ? 'Thursday' : 'New game', sub: ready ? 'Chapter One, again' : e.plays ? 'Again' : '10:47 PM', color: can ? COL[2] : COL[0] }); if (!can && !ready) items.reverse(); // the first night first
       }
       items.push({ id: 'settings', label: 'Settings', color: COL[1] }, { id: 'help', label: 'How to play', color: COL[4] });
       if (game.settings.echo.ends.length) items.push({ id: 'ends', label: 'Endings', sub: `${game.settings.echo.ends.length} of ${Object.keys(ENDINGS).length} found`, color: COL[3] });
@@ -138,7 +137,7 @@ export class Title extends Backdrop {
       if (id === 'settings') { if (await settingsMenu()) return; continue; }
       if (id === 'ends') { await endingsMenu(); continue; }
       if (id === 'help') {
-        await say('narrator', HELP);
+        await helpMenu();
         const ios = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
         if (ios) await say('narrator', 'To install it on this phone: open the Share menu in Safari, then choose "Add to Home Screen".');
         continue;

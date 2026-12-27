@@ -45,7 +45,7 @@ class Lamplighter {
   stop(s) { this.state = s; showPad('none'); this.end(); }
   draw(c) {
     const W = view.W, H = view.H, b = this.box, u = 1.7; c.fillStyle = '#101513'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'top'; const txt = (s, x, y, z = 12, col = G) => { c.font = `${z}px "Patrick Hand"`; c.fillStyle = col; c.fillText(fill(s), x, y); };
-    c.textAlign = 'center'; txt('LAMPLIGHTER', W / 2, view.st + 8, 21, A); const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+    c.textAlign = 'center'; txt('LAMPLIGHTER', W / 2, view.st + 12, 19, A); const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
     if (this.lamps) {
       const k = clamp(this.time / this.sec, 0, 1), mins = Math.floor(k * 60); txt(k >= 1 ? '11:00' : `10:${String(mins).padStart(2, '0')}`, W / 2, view.st + 32, 17, k > 0.8 ? '#ff9072' : G);
       c.strokeStyle = D; c.lineWidth = 1; c.strokeRect(b.x, b.y, b.w, b.h); for (let i = 1; i < 6; i++) px(b.x + 2, b.y + i * b.h / 6, b.w - 4, 1, '#1b2a20'); for (let i = 1; i < 4; i++) px(b.x + i * b.w / 4, b.y + 2, 1, b.h - 4, '#1b2a20');
@@ -58,6 +58,8 @@ class Lamplighter {
     } else { txt('(C) 1983', W / 2, H * 0.3, 12, D); ['WLT', 'WLT', 'WLT', 'WLT', 'WLT'].forEach((s, i) => { txt(`${i + 1}.  ${s}  ${(1100 - i * 1)}`, W / 2, H * 0.36 + i * 20, 15, i ? G : A); }); }
     if (this.table) { px(b.x, b.y, b.w, b.h, '#101513'); txt('HIGH SCORES', W / 2, b.y + 18, 17, A); this.table.forEach((s, i) => txt(`${i + 1}.  ${s}`, W / 2, b.y + 54 + i * 24, 16, s.startsWith('WLT') ? G : A)); }
     c.globalAlpha = 0.12; for (let y = 0; y < H; y += 3) px(0, y, W, 1, '#000000'); c.globalAlpha = 1;
+    { const g = c.createRadialGradient(W / 2, H * 0.45, W * 0.3, W / 2, H * 0.45, H * 0.62); g.addColorStop(0, '#8fe0a014'); g.addColorStop(0.7, '#00000000'); g.addColorStop(1, '#000000b0'); c.fillStyle = g; c.fillRect(0, 0, W, H); } // the bulge of the glass
+    c.lineJoin = 'round'; for (const [w, col] of [[11, '#3f3670'], [7, '#5f5490'], [1.6, '#8a7fc0']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.roundRect(1, 1, W - 2, H - 2, 16); c.stroke(); }
   }
 }
 export async function playLamplighter({ levels = 2, after } = {}) {

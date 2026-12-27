@@ -26,6 +26,9 @@ export function glint(c, x, y, t, col = '#fff0b0') {
   for (const [w, q] of [[2.6, INK], [1.3, col]]) { pen(c, w, q); const r = 2 + 4.4 * k; c.moveTo(x, y - r); c.lineTo(x, y + r); c.moveTo(x - r * 0.75, y); c.lineTo(x + r * 0.75, y); c.stroke(); } c.globalAlpha = 1;
 }
 
+/** Marks step to one side rather than sit on the hero. */
+const aside = (W, x, y) => { const p = W.p; if (Math.abs(x - p.x) > 17 || y < p.y - 40 || y > p.y + 8) return x; const side = p.x - W.cam.x > view.W - 40 ? -1 : p.x - W.cam.x < 40 ? 1 : x < p.x ? -1 : 1; return p.x + side * 23; };
+
 /** What each thing still has for you. The story's star shows from across the street; everything else waits until you're near, and only the nearest says more than a glint. */
 export function drawMarks(c, W) {
   const p = W.p, t = view.still ? 0 : W.t, all = [];
@@ -33,14 +36,14 @@ export function drawMarks(c, W) {
   const first = W.closest = all.filter(([, m, d]) => m !== 'done' && d < 44).sort((a, b) => a[2] - b[2])[0]?.[0] || null;
   for (const [e, m, d] of all) {
     if (d > (m === 'star' ? 999 : m === 'done' ? 40 : 66)) continue;
-    const x = e.x, sy = e.y - W.cam.y, top = sy > view.st + 24 ? W.cam.y + view.st + 14 : -1e9, y = Math.max(e.y - (e.tall || 30) - 9 + (m === 'done' ? 0 : Math.sin(t * 4 + e.x) * 1.4), top); // never under the notch
-    if (Math.abs(x - p.x) < 15 && y > p.y - 34 && y < p.y + 16) continue;
+    let x = e.x; const sy = e.y - W.cam.y, top = sy > view.st + 24 ? W.cam.y + view.st + 14 : -1e9, y = Math.max(e.y - (e.tall || 30) - 9 + (m === 'done' ? 0 : Math.sin(t * 4 + e.x) * 1.4), top); // never under the notch
+    x = aside(W, x, y);
     if (m === 'star') PICS.star(c, x, y, t); else if (m === 'done') PICS.check(c, x, y); else if (m === 'rest') PICS.heart(c, x, y);
     else if (isPerson(e)) PICS.bubble(c, x, y, '#2fa79c', m === 'more'); else if (e.door) PICS.door(c, x, y, '#d9a21f'); else if (m === 'more') PICS.eye(c, x, y, '#2fa79c'); // there's a second look in it
     else if (e === first && d < 36) PICS.eye(c, x, y, '#d9a21f'); else glint(c, x + 4, e.y - (e.tall || 30) * 0.62, W.t + e.y);
   }
   // Crouton only advertises when there's nothing better to do
-  const k = W.cat; if (W.catAct || (!first && W.pal == null && W.hasCat && k.idle > 1.6 && k.idle < 8 && Math.hypot(k.x - p.x, k.y - p.y) < 34)) PICS.paw(c, k.x, Math.max(k.y - 30 + Math.sin(t * 3) * 1.2, W.cam.y + view.st + 14));
+  const k = W.cat; if (W.catAct || (!first && W.pal == null && W.hasCat && k.idle > 1.6 && k.idle < 8 && Math.hypot(k.x - p.x, k.y - p.y) < 34)) { const y = Math.max(k.y - 30 + Math.sin(t * 3) * 1.2, W.cam.y + view.st + 14); PICS.paw(c, aside(W, k.x, y), y); }
 }
 /** Where a tap is taking you, for as long as it takes to get there. */
 export function drawGoal(c, W) {

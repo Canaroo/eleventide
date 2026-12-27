@@ -10,7 +10,7 @@ import { tickAudio, suspend, audioInfo } from './audio.js';
 import { Title } from './screens.js';
 
 const cv = document.getElementById('screen'), ctx = cv.getContext('2d', { alpha: false });
-let vignette = null;
+let vignette = null, sharp = 4; // sharp: how many pixels a unit is worth, at most
 
 /** The height that can actually be seen. Phones disagree with themselves about this, so the smallest honest answer wins. */
 export function seen() {
@@ -23,7 +23,7 @@ function resize() {
   const r = document.getElementById('stage').getBoundingClientRect();
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   if (r.width < 10 || r.height < 10) return;
-  const css = Math.max(0.6, Math.min(r.width / 190, r.height / 330)), k = Math.min(4, css * dpr), safe = getComputedStyle(document.getElementById('safe'));
+  const css = Math.max(0.6, Math.min(r.width / 190, r.height / 330)), k = Math.min(sharp, css * dpr), safe = getComputedStyle(document.getElementById('safe'));
   view.st = parseFloat(safe.paddingTop) / css || 0; view.sb = Math.max(0, parseFloat(safe.paddingBottom) / css * 0.7) || 0;
   view.css = css; view.W = r.width / css; view.H = r.height / css;
   if (Math.abs(k - view.k) > 0.01) { view.k = k; clearArt(); }
@@ -53,8 +53,16 @@ function step(dt) {
   if (!game.trans || game.trans.phase === 'out') game.scene?.update?.(dt);
   if (game.playing) game.state.stats.time += dt;
 }
+/** If a phone can't keep up while you're walking about, draw everything a little softer rather than a little late. */
+const args = new URLSearchParams(location.search), pace = { n: 0, sum: 0 };
+function keepUp(ms) {
+  if (args.has('debug') && !args.has('lite') || sharp < 4 || !game.playing || game.trans || ms > 250) return;
+  pace.sum += ms; if (++pace.n < 120) return; const slow = pace.sum / pace.n > 34; pace.n = pace.sum = 0; pace.bad = slow ? (pace.bad || 0) + 1 : 0;
+  if (pace.bad >= 2) { sharp = Math.max(1.6, view.k * 0.66); resize(); }
+}
 let last = 0;
 function frame(now) {
+  keepUp(now - last);
   requestAnimationFrame(frame);
   const dt = Math.min(1 / 20, Math.max(0, (now - last) / 1000)); last = now;
   for (let i = 0; i < (game.speed || 1); i++) step(dt);
