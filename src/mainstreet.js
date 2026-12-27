@@ -4,7 +4,8 @@ import { mix, INK, defineArt, view, canvas, Pencil, art, defBox, put, clamp, dra
 const TAU = 6.2832, COOL = '#3a2f78', WARM = '#ffe2a0';
 /** Colour a shape in with real strokes. light(u, v) is 0..1 across the shape; angle(x, y) is which way the pencil moves there. */
 export function strokes(p, pts, col, { light = () => 0.6, angle = () => -0.9, len = 7, w = 0.8, dens = 0.34, base = 0.55, edge = 0.8, smooth = false, paper = '#efdfc6', shadow = COOL, glow = WARM, spread = 0.2, alpha = 0.62, wob = 0.3 } = {}) {
-  const c = p.c, path = p.path(pts, { smooth, wob }), [x0, y0, x1, y1] = p.bounds(pts), W = x1 - x0, H = y1 - y0, N = 9, bins = Array.from({ length: N }, () => new Path2D());
+  if (p.bare) { if (edge) p.shape(pts, paper, { smooth, wob }); return; } // only the outline, for a page you colour in yourself
+  const c = p.c, path = p.path(pts, { smooth, wob }), q = p.bounds(pts), m = smooth ? Math.min(6, (q[2] - q[0] + q[3] - q[1]) * 0.04) : 0, x0 = q[0] - m, y0 = q[1] - m, x1 = q[2] + m, y1 = q[3] + m, W = x1 - x0, H = y1 - y0, N = 9, bins = Array.from({ length: N }, () => new Path2D());
   c.save(); c.clip(path); c.fillStyle = mix(paper, col, base); c.fillRect(x0 - 1, y0 - 1, W + 2, H + 2);
   for (let i = 0, n = W * H * dens; i < n; i++) {
     const x = x0 + p.r() * W, y = y0 + p.r() * H, l = clamp(light((x - x0) / W, (y - y0) / H, x, y) + p.j(spread), 0, 0.999), a = angle(x, y) + p.j(0.13), L = len * (0.6 + p.r() * 0.8), dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2, b = bins[Math.floor(l * N)];
@@ -36,7 +37,7 @@ function skyPage(p, w, h, T, hour) {
   for (const [x, y, s] of [[0.56, 40, 2.6], [0.6, 36, 2.2], [0.635, 41, 2.3], [0.67, 35, 1.8], [0.7, 39, 1.6]]) p.line([[w * x - s, y - s * 0.5], [w * x - s * 0.4, y - s * 0.8], [w * x, y], [w * x + s * 0.5, y - s * 0.8], [w * x + s, y - s * 0.4]], '#2c2350', 0.7);
 }
 /** A round-headed tree a long way off, one leaf-stroke at a time. */
-export function tuft(p, x, y, r, col, l0 = 0.5) { const c = p.c; for (let i = 0, n = r * r * 1.5; i < n; i++) { const a = p.r() * TAU, q = Math.sqrt(p.r()) * r, u = x + Math.cos(a) * q * 0.86, v = y + Math.sin(a) * q, l = clamp(l0 - Math.cos(a) * q / r * 0.32 - Math.sin(a) * q / r * 0.42 + p.j(0.24), 0, 1); c.strokeStyle = l < 0.5 ? mix(col, COOL, (0.5 - l) * 1.3) : mix(col, WARM, (l - 0.5) * 1.1); c.globalAlpha = 0.72; c.lineWidth = 0.9; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 1.2 + p.j(1), v - 1.4 + p.j(1)); c.stroke(); } c.globalAlpha = 1; }
+export function tuft(p, x, y, r, col, l0 = 0.5) { if (p.bare) { p.shape(round(x, y, r, r * 0.8, 9), col); return; } const c = p.c; for (let i = 0, n = r * r * 1.5; i < n; i++) { const a = p.r() * TAU, q = Math.sqrt(p.r()) * r, u = x + Math.cos(a) * q * 0.86, v = y + Math.sin(a) * q, l = clamp(l0 - Math.cos(a) * q / r * 0.32 - Math.sin(a) * q / r * 0.42 + p.j(0.24), 0, 1); c.strokeStyle = l < 0.5 ? mix(col, COOL, (0.5 - l) * 1.3) : mix(col, WARM, (l - 0.5) * 1.1); c.globalAlpha = 0.72; c.lineWidth = 0.9; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 1.2 + p.j(1), v - 1.4 + p.j(1)); c.stroke(); } c.globalAlpha = 1; }
 export const farRich = (hour) => {
   const T = TONES[hour] || TONES.dusk, dusk = hour !== 'day', past = hour === 'past';
   return [

@@ -1,4 +1,5 @@
 // Everybody in Wickett: what they wear, how they sound, and one drawing that fits them all.
+import { strokes } from './mainstreet.js';
 import { defineArt, INK, mix } from './gfx.js';
 import { skin, eye, C, soft, limb, strands, look2, eyes, brows, lips, blush, FACE, boyAs } from './art.js';
 import { addVoice } from './ui.js';
@@ -113,7 +114,7 @@ for (const [id, q] of Object.entries(CAST)) if (!q.noface) defineArt('face-' + i
   if (q.style === 'puffs') for (const s of [-1, 1]) p.oval(s * 14, y - 13, 8, 7.6, h, l);
   if (q.style === 'bun') p.oval(0, y - 19, 7, 6, h, l);
   if (q.style === 'hive') p.shape([[-12, y - 8], [-11, y - 24], [0, y - 29], [11, y - 24], [12, y - 8]], h, l);
-  p.shape([[-22, 2], [-18, -8], [-7, -12.6], [7, -12.6], [18, -8], [22, 2]], q.coat, l);
+  strokes(p, [[-22, 2], [-20, -5], [-15, -9.6], [-7, -12.6], [7, -12.6], [15, -9.6], [20, -5], [22, 2]], q.coat, { len: 5, dens: 0.8, edge: 1.1, smooth: true, angle: (x) => 1.57 + x * 0.045, light: (u, v) => 0.92 - u * 0.4 - v * 0.2 }); if (!q.apron && !q.bow) { const k = mix(q.coat, '#fff3dc', 0.5); p.poly([[-7.4, -13], [0, -5.6], [-3, -3.4], [-10, -11.4]], k, l); p.poly([[7.4, -13], [0, -5.6], [3, -3.4], [10, -11.4]], k, l); p.line([[0, -5], [0, 2]], mix(q.coat, INK, 0.45), 0.9); } for (const e of [-1, 1]) p.line([[e * 15, -6], [e * 14, 2]], mix(q.coat, INK, 0.4), 0.8);
   if (q.plaid) for (const x of [-13, -4, 5, 14]) p.line([[x, -11], [x, 2]], '#5c2f2a', 1);
   if (q.apron) p.poly([[-8, -8], [8, -8], [10, 2], [-10, 2]], '#fbf6ea', l); if (q.braces) for (const s of [-1, 1]) p.line([[s * 9, -12], [s * 10, 2]], '#a8553f', 2.6); if (q.vest) for (const s of [-1, 1]) p.line([[s * 10, -12], [s * 11, 2]], '#f6f0a0', 3);
   if (q.letter) p.text('W', -11, -9.6, '#f7c63c', 11); if (q.beads) for (let i = -4; i <= 4; i++) p.dot(i * 2.8, -10 + (4 - Math.abs(i)) * 1, 1.4, '#f7e6b0'); if (q.bow) p.poly([[-7, -13], [7, -6], [7, -13], [-7, -6]], '#c9483f', l); if (q.hero) for (const s of [-1, 1]) p.line([[s * 8, -13], [s * 9, 2]], '#8a5a44', 2.4);
@@ -121,6 +122,7 @@ for (const [id, q] of Object.entries(CAST)) if (!q.noface) defineArt('face-' + i
   if (q.style === 'bald') for (const s of [-1, 1]) p.oval(s * 13, y - 2, 3, 5.6, h, l);
   else if (q.style === 'wrap') { p.shape([[-14.4, y - 4], [-15, y - 14], [-6, y - 26], [8, y - 25], [15, y - 14], [14.4, y - 4], [0, y - 9]], q.wrap, l); p.line([[-13, y - 10], [0, y - 18], [13, y - 10]], mix(q.wrap, '#fff3d0', 0.5), 1.8); }
   else { const low = { bob: 11, big: 12, long: 12, mop: 4 }[q.style] || 1; p.shape([[-13.8 * big, y + low], [-15 * big, y - 8], [-7, y - 18.5 * big], [6, y - 19 * big], [15 * big, y - 9], [13.8 * big, y + low], [11.4, y - 3], [6, y - 8], [0, y - (q.style === 'mop' ? 3 : 7)], [-6, y - 7.6], [-11.4, y - 2]], h, l); }
+  if (!['bald', 'wrap'].includes(q.style)) for (const x of [-11, -7.4, -3, 3.6, 8, 11.4]) p.line([[x * 0.2 + 1, y - 17], [x * 0.75 * big, y - 13.6 * big], [x * 1.06 * big, y - 8 + Math.abs(x) * 0.3]], mix(h, Math.round(x) % 2 ? '#ffe0b0' : INK, 0.28), 0.9, { alpha: 0.75 });
   if (q.beard) p.shape([[-13, y + 2], [-7, y + 6], [7, y + 6], [13, y + 2], [8, y + 14.6], [-8, y + 14.6]], h, l);
   brows(p, y - 3.6, 5.6, m); eyes(p, y + 1, 5.6, m, 1.8); if (q.teeth) { p.shape([[-6, y + 5], [6, y + 5], [4, y + 10], [-4, y + 10]], '#fffdf4', l); for (const x of [-3, 0, 3]) p.line([[x, y + 5.4], [x, y + 9.6]], INK, 0.5); } else lips(p, y + 8, m === 'calm' ? 'soft' : m);
   if (q.stache) p.shape([[-8, y + 7.4], [-3, y + 4], [0, y + 5.2], [3, y + 4], [8, y + 7.4], [0, y + 7]], q.style === 'bald' ? h : '#8f7f74', l);

@@ -107,5 +107,5 @@ export function flowSky(p, x, y, w, h, stops, { stars = 0, moon = null, swirl = 
     c.restore(); c.globalAlpha = 1;
   }
   for (let i = 0; i < stars; i++) { const X = x + p.r() * w, Y = y + p.r() ** 1.3 * h * 0.92, s = 0.4 + p.r() * 0.9; p.line([[X - s, Y], [X + s, Y]], '#fff1c4', 0.4, { alpha: 0.85 }); p.line([[X, Y - s], [X, Y + s]], '#fff1c4', 0.4, { alpha: 0.85 }); }
-  if (moon) { const [a, b, r] = moon; if (!p.bare) for (let q = r * 3; q > r * 1.15; q -= r * 0.27) { c.globalAlpha = 0.13; c.strokeStyle = '#ffeec0'; c.lineWidth = r * 0.16; c.beginPath(); c.arc(a, b, q, 0, 7); c.stroke(); } c.globalAlpha = 1; p.oval(a, b, r, r, '#ffeebc', { shade: 0.2, base: 0.1, ew: 0.6 }); }
+  if (moon) { const [a, b, r] = moon; if (!p.bare) for (let q = r * 3; q > r * 1.15; q -= r * 0.27) { c.globalAlpha = 0.07; c.strokeStyle = '#ffeec0'; c.lineWidth = r * 0.16; c.beginPath(); c.arc(a, b, q, 0, 7); c.stroke(); } c.globalAlpha = 1; p.oval(a, b, r, r, '#ffeebc', { shade: 0.2, base: 0.1, ew: 0.6 }); }
 }

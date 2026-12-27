@@ -2,6 +2,7 @@ import { game, applySettings, updateTransition, setScene, hush } from './core.js
 import { view, clearArt, canvas, tickBoil, paperGrain, INK, rng, FONT } from './gfx.js';
 import './art.js';
 import './cast.js';
+import './furniture.js';
 import './props.js';
 import { initTouch, setPress, setTap, releaseAll, currentList, padMode } from './touch.js';
 import { updateUi, drawUi, drawCards, uiPress, setMeasure, talking } from './ui.js';
