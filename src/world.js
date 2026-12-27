@@ -302,7 +302,7 @@ export class World {
     c.save(); c.translate(-X, -Y);
     if (this.far) drawFar(c, this.far, X, Y); c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t); if (!this.busy && !game.trans) drawGoal(c, this);
     const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95);
-    list.push({ y: p.y, draw: () => { const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = (side ? 'side' : p.dir) + f; this.ground(c, this.hero ? 'folk' : 'me', this.hero ? this.hero + ':' + pose : pose, p.x, p.y, 6, p.dir === 'left'); put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
+    list.push({ y: p.y, draw: () => { const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = p.moving || (this.rest ||= this.t) < 0 ? (this.rest = 0, (side ? 'side' : p.dir) + f) : this.standing(p.dir, side); this.ground(c, this.hero ? 'folk' : 'me', this.hero ? this.hero + ':' + pose : pose, p.x, p.y, 6, p.dir === 'left'); put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
     if (game.state.flags.cat || this.catHop) list.push({ y: this.catHop ? this.catHop.y1 + 1 : this.cat.y, draw: () => this.drawCat(c) });
     if (this.pal) list.push({ y: this.pal.y, draw: () => { const k = this.pal; const side = k.dir === 'left' || k.dir === 'right'; const pose = (side ? 'side' : k.dir) + (k.idle > 0.1 ? 0 : Math.floor(k.step / 6) % 4), who = this.palWho; this.ground(c, who === 'sis' ? 'sis' : 'folk', who === 'sis' ? pose : who + ':' + pose, k.x, k.y, 6, k.dir === 'left'); put(c, who === 'sis' ? 'sis' : 'folk', k.x, k.y, { arg: who === 'sis' ? pose : who + ':' + pose, flip: k.dir === 'left' }); } });
     this.lampsNow = this.ents.filter((e) => e.light && e.light[0] > 50);
@@ -330,6 +330,11 @@ export class World {
     const l = game.state.learned || {}, hint = !l.drag ? 'Drag anywhere to walk' : !l.tap ? 'Tap things to look or talk' : !l.star && this.id === 'home' && !game.state.flags.keys ? 'The star moves the story on' : !l.bag && game.state.flags.cat && !this.room.pocket ? 'Tap {me} to open his journal' : '';
     if (hint) { c.globalAlpha = 0.75 + Math.sin(this.t * 3) * 0.25; inked(c, hint, W / 2, H - view.sb - 34, 16, '#ffe9a8'); c.globalAlpha = 1; }
   }
+  /** How he stands about once he's stopped: hands away first, then a look round, then the headphones. */
+  standing(dir, side) {
+    const q = this.t - this.rest, t = q % 15, base = (side ? 'side' : dir) + 0; if (view.still || this.busy || dir === 'up') return base; if (q > 0.4 && this.t % 4.3 < 0.13) return side ? base : 'blink';
+    return q < 1.4 ? base : side ? 'sidep' : t < 5 ? 'pocket' : t < 6.6 ? 'look' : t < 9 || this.hero ? 'pocket' : 'phones';
+  }
   /** A figure's shadow: a dark spot underfoot, and a long one falling away from the light. */
   ground(c, name, arg, x, y, r, flip, s = 1) {
     this.shadow(c, x, y, r); const day = this.room.sky && hour(game.state.flags) === 'day' && this.room.air === 'leaves', to = fall(x, y, this.lampsNow || [], day);
@@ -347,7 +352,7 @@ export class World {
     this.ground(c, 'crouton', 'sit', k.x, k.y, 6, false);
     const act = this.catAct; if (act) { const q = view.still ? 0 : act.t; put(c, 'crouton', k.x, k.y, act.act === 'bat' ? { arg: q % 1.3 < 0.3 ? 'side1' : 'sit', rot: q % 1.3 < 0.3 ? -0.16 : 0 } : { arg: act.act === 'purr' ? (q > 4 ? 'loaf' : 'blink') : 'back', sx: 1 + (act.act === 'purr' ? Math.sin(q * 22) * 0.012 : 0) }); return; }
     const f = Math.floor(k.step / 6) % 4, side = k.dir === 'left' || k.dir === 'right';
-    if (!k.moving && k.idle > 0.7) { const blink = (this.t % 3.7) < 0.18; put(c, 'crouton', k.x, k.y, { arg: k.idle > 9 ? 'loaf' : k.dir === 'up' && k.idle < 3 ? 'back' : blink ? 'blink' : 'sit' }); } else put(c, 'crouton', k.x, k.y, { arg: (side ? 'side' : k.dir) + (k.moving ? f : 0), flip: k.dir === 'left' });
+    if (!k.moving && k.idle > 0.7) { const blink = (this.t % 3.7) < 0.18; put(c, 'crouton', k.x, k.y, { arg: k.idle > 11 ? 'loaf' : k.dir === 'up' && k.idle < 3 ? 'back' : k.idle > 9.4 && k.idle < 10.4 ? 'stretch' : k.idle > 8.6 && k.idle < 9.4 ? 'yawn' : k.idle > 4 && k.idle < 7 && k.idle % 0.7 < 0.45 ? 'wash' : blink ? 'blink' : 'sit' }); } else put(c, 'crouton', k.x, k.y, { arg: (side ? 'side' : k.dir) + (k.moving ? f : 0), flip: k.dir === 'left' });
   }
   light(c, X, Y, W, H, tense) {
     const q = 0.5, r = this.room;

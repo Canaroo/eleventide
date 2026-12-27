@@ -1,6 +1,8 @@
 // Title, pause menu, settings, help and the chapter-complete screen.
+import { flowSky } from './storybook.js';
+import { leafAt } from './mainstreet.js';
 import { game, setScene, transition, applySettings, save, TEXT_SPEED } from './core.js';
-import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, INK, PAPER, clamp } from './gfx.js';
+import { view, put, panel, drawText, textWidth, wrapText, canvas, Pencil, mix, INK, PAPER, clamp, stamp } from './gfx.js';
 import { say, choose, setTextBox, wait, worldBox, inked } from './ui.js';
 import { showPad, currentList } from './touch.js';
 import { play, sfx, setHum } from './audio.js';
@@ -95,14 +97,12 @@ class Backdrop {
     const W = view.W, F = view.H, H = this.horizon; // H = where the scene ends and the pavement begins
     if (!this.bg) {
       const k = Math.min(view.k, 4); this.bg = canvas(W * k, F * k); const b = this.bg.getContext('2d'); b.scale(k, k);
-      const p = new Pencil(b, 11), g = b.createLinearGradient(0, 0, 0, H * 0.8);
-      g.addColorStop(0, '#2a2656'); g.addColorStop(0.55, warm ? '#8a5a86' : '#5b4a8a'); g.addColorStop(1, warm ? '#f0a266' : '#d98a72'); b.fillStyle = g; b.fillRect(0, 0, W, F);
-      p.scribble(0, 0, W, H * 0.8, '#1f1c45', { gap: 2.4, w: 1.4, alpha: 0.35 }); for (let i = 0; i < 9; i++) p.scribble(0, H * (0.3 + i * 0.056), W, H * 0.057, '#ffc48a', { gap: 6.5 - i * 0.45, w: 1.5, alpha: 0.06 + i * 0.035, angle: -0.7 });
-      for (let i = 0; i < 46; i++) p.dot(p.r() * W, p.r() * H * 0.45, 0.4 + p.r() * 0.8, '#fff3c8');
-      p.oval(W * 0.85, H * 0.36, 12, 12, '#ffeeb0', { shade: 0.15, base: 0.1 });
-      const roof = (x, y, w, h, col) => { p.poly([[x, H * 0.8], [x, y], [x + w / 2, y - h], [x + w, y], [x + w, H * 0.8]], col, { gap: 2.2 }); for (const q of [0.2, 0.6]) p.rect(x + w * q, y + 9, w * 0.2, 10, '#ffd375', { shade: 0.1, ew: 0.6 }); };
-      roof(-14, H * 0.63, 56, 24, '#4a4378'); roof(W * 0.26, H * 0.66, 44, 18, '#3f3a6b'); roof(W * 0.52, H * 0.62, 54, 26, '#4f4680'); roof(W * 0.82, H * 0.65, 50, 20, '#433d70');
-      p.rect(-4, H * 0.79, W + 8, F, '#6a6d86', { gap: 2.4 }); p.line([[0, H * 0.82], [W, H * 0.82]], '#c9c2d2', 1.6);
+      const p = new Pencil(b, 11), low = H * 0.8; flowSky(p, 0, 0, W, low + 2, warm ? [[0, '#2a2656'], [0.45, '#6a4a86'], [0.75, '#c97a80'], [1, '#ffc27a']] : [[0, '#1b1a48'], [0.4, '#3a3278'], [0.68, '#7a4f8e'], [0.88, '#d9807a'], [1, '#f7b57a']], { stars: 70, moon: [W * 0.85, H * 0.34, 12], swirl: 1.3 });
+      const town = (y, s, col, step) => { for (let x = -8; x < W + 20; x += step * (0.8 + p.r() * 0.4)) { const h = (13 + p.r() * 10) * s, w = step * 0.86; p.shape([[x, y], [x, y - h], [x + w / 2, y - h - w * 0.45], [x + w, y - h], [x + w, y]], col, { smooth: false, gap: 1.2, edge: mix(col, '#1b1640', 0.5), ew: 0.6 }); if (p.r() < 0.6) p.rect(x + w * 0.36, y - h * 0.7, w * 0.24, w * 0.26, '#ffd98a', { edge: null, gap: 0.8 }); } }; town(low, 0.8, '#8a6a9a', 15); town(low, 0.55, '#5d4f86', 21);
+      { const x = W * 0.42; p.line([[x - 5, low], [x - 3, low - 46]], '#4a3f74', 1.2); p.line([[x + 5, low], [x + 3, low - 46]], '#4a3f74', 1.2); p.oval(x, low - 53, 11, 8.6, '#7a6aa0', { gap: 1.1 }); p.poly([[x - 10, low - 57], [x, low - 68], [x + 10, low - 57]], '#4a3f74', { gap: 1.1 }); p.dot(x, low - 69, 1.1, '#ff8a6a'); } // the water tower
+      for (const [x, s, a] of [[W * 0.03, 0.86, 'a'], [W * 0.97, 0.92, 'd'], [W * 0.68, 0.62, 'b']]) stamp(p, 'house', x, low + 3, s, a); for (let x = -4; x < W + 8; x += 8) stamp(p, 'bush', x, low + 4 + p.j(1), 0.5 + p.r() * 0.3);
+      p.rect(-4, H * 0.81, W + 8, 7, '#b0a2b6', { gap: 1.3, edge: null }); for (let x = 0; x < W; x += 15) p.line([[x, H * 0.81], [x - 3, H * 0.81 + 7]], '#5a4a72', 0.6); p.line([[0, H * 0.81 + 7], [W, H * 0.81 + 7]], INK, 0.8); b.save(); b.beginPath(); b.rect(0, H * 0.81 + 7, W, F); b.clip(); b.fillStyle = '#5f5684'; b.fillRect(0, H * 0.81, W, F); p.lay(0, H * 0.81 + 7, W, F, '#756c90', { gap: 1.9, len: 15, angle: 0.03, alpha: 0.7, cover: 1.8, spread: 0.18, light: (u, v, x, y) => 0.72 - v * 0.42 - Math.abs(x - W * 0.4) / W * 0.3 }); b.restore();
+      for (let i = 0; i < 46; i++) leafAt(p, p.r() * W, H * 0.84 + p.r() ** 1.4 * (F - H * 0.84), 0.8 + p.r() * 0.8);
     }
     c.drawImage(this.bg, 0, 0, W, F);
   }

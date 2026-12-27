@@ -165,5 +165,7 @@ export function drawPage(c, tint, top = 0, bottom = view.H, left = 0, right = vi
     if (top > 12 || left > 12) { const dark = mix(tint, '#1b1640', 0.3); for (let i = 0; i < 260; i++) { const x = p.r() * W, y = p.r() * H, L = 10 + p.r() * 30; p.line([[x, y], [x + L * 0.58, y - L * 0.8]], p.r() < 0.5 ? dark : mix(tint, '#ffffff', 0.12), 0.6, { alpha: 0.16 }); } }
     q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; q.fillStyle = '#000'; q.fill(p.path([[5, 5.4], [w / 2, 4.8], [w - 5, 5.4], [w - 4.6, h / 2], [w - 5, h - 5], [w / 2, h - 4.6], [5, h - 5], [4.6, h / 2]].map(([x, y]) => [x + left, y + top]), { smooth: false, wob: 0.8 })); q.strokeStyle = '#000';
     for (let i = 0; i < (w + h) * 3.4; i++) { const u = p.r() * (w + h) * 2, [x, y] = u < w ? [u, 5] : u < w * 2 ? [u - w, h - 5] : u < w * 2 + h ? [5, u - w * 2] : [w - 5, u - w * 2 - h], L = 2.5 + p.r() * 5, a = -0.9 + p.j(0.12); q.globalAlpha = 0.5 + p.r() * 0.5; q.lineWidth = 0.6 + p.r() * 0.9; q.beginPath(); q.moveTo(left + x - Math.cos(a) * L / 2, top + y - Math.sin(a) * L / 2); q.lineTo(left + x + Math.cos(a) * L / 2, top + y + Math.sin(a) * L / 2); q.stroke(); } }
-  c.drawImage(frame, 0, 0, W, H);
+  // Only the paper round the edge has anything on it, so only that is laid down
+  const k = view.k, m = 12, strip = (x, y, w, h) => { if (w > 0 && h > 0) c.drawImage(frame, x * k, y * k, w * k, h * k, x, y, w, h); }, t = Math.min(H, top + m), b = Math.max(t, bottom - m), l = left + m, r = right - m;
+  strip(0, 0, W, t); strip(0, b, W, H - b); strip(0, t, l, b - t); strip(r, t, W - r, b - t);
 }

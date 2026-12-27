@@ -162,7 +162,7 @@ let cache = new Map();
 export const clearArt = () => { cache = new Map(); };
 /** box = [x, y, w, h] around the origin. boil = how many redrawn variants shimmer. */
 /** People, the cat and everybody you fight: a firmer outline and light from one side, so they stand off the page. */
-const FIGURES = new Set(['me', 'crouton', 'sis', 'dot', 'gerald', 'folk']);
+const FIGURES = new Set(['me', 'crouton', 'sis', 'dot', 'gerald', 'folk', 'grandpa']);
 export const defBox = (name) => defs.get(name).box;
 function figure(cv, k) {
   const out = canvas(cv.width, cv.height), c = out.getContext('2d'), flat = canvas(cv.width, cv.height), f = flat.getContext('2d');

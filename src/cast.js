@@ -1,6 +1,6 @@
 // Everybody in Wickett: what they wear, how they sound, and one drawing that fits them all.
 import { defineArt, INK, mix } from './gfx.js';
-import { skin, eye, C, soft, look2, eyes, brows, lips, blush, FACE, boyAs } from './art.js';
+import { skin, eye, C, soft, limb, strands, look2, eyes, brows, lips, blush, FACE, boyAs } from './art.js';
 import { addVoice } from './ui.js';
 import { addTone } from './audio.js';
 
@@ -64,16 +64,18 @@ function hair(p, q, y, d, back) {
   if (q.style === 'crop') { p.shape([[-6.8, y - 1], [-6.6, y - 5], [-3, y - 7.6], [3, y - 7.6], [6.6, y - 5], [6.8, y - 1], [4, y - 4], [-4, y - 4]], h, o); return; }
   p.shape([[-6.8 * big, y + 2 + low], [-7.2 * big, y - 4], [-3, y - 8.4 * big], [3.4, y - 8.4 * big], [7.2 * big, y - 4], [6.8 * big, y + 2 + low], [5.2, y - 1.6], [2, y - 3.6], [-1.4, y - (q.style === 'mop' ? 0.6 : 3.2)], [-5, y - 1.4]], h, o);
 }
+/** Nobody just stands there. */
+const STANCE = { mom: 'elbow', dad: 'pocket', rena: 'clasp', bev: 'hips', june: 'clasp', marcus: 'pocket', theo: 'cross', pruitt: 'pocket', okafor: 'clasp', opal: 'clasp', dell: 'cross', eds: 'cross', aed: 'chin', wayne: 'hips', pop: 'pocket', bea: 'hips', usher: 'clasp', ope: 'elbow', guard: 'cross', host: 'hips', glads: 'clasp', ray: 'cross', tess: 'elbow', hal: 'clasp', margie: 'hips', ames: 'clasp', dev: 'pocket', finn: 'chin' };
 function person(p, arg) {
   const [id, pose = 'down0'] = arg.split(':'), q = CAST[id], f = +pose.slice(-1) || 0, d = pose.startsWith('side') ? 's' : pose.startsWith('up') ? 'u' : 'd', sit = pose === 'sit', c = p.c;
   if (q.hero) { boyAs(p, pose, { teal: q.coat, coral: '#8a5a44', jeans: '#6d6358', white: '#5a463c', hair: q.hair }); p.shape(d === 's' ? [[-7.4, -26.4], [-6, -31.6], [1, -33], [6.4, -29.6], [10.6, -27], [4, -26.4]] : [[-8, -26], [-6.6, -31.4], [0, -33], [6.6, -31.4], [8, -26], [0, d === 'd' ? -24.6 : -27]], q.cap, soft); return; }
   c.save(); if (q.kid) c.scale(0.8, 0.8); if (sit) c.translate(0, 4);
-  const L = f === 1 ? -2 : 0, R = f === 3 ? -2 : 0, st = f === 1 ? 2.6 : f === 3 ? -2.6 : 0, coat = q.coat, legs = q.legs || S.pale, shoe = q.skirt ? '#6b4a44' : '#4b4038';
+  const L = f === 1 ? -2 : 0, R = f === 3 ? -2 : 0, st = f === 1 ? 2.6 : f === 3 ? -2.6 : 0, way = f === 0 && d === 'd' && !sit && STANCE[id], coat = q.coat, legs = q.legs || S.pale, shoe = q.skirt ? '#6b4a44' : '#4b4038';
   if (sit) { p.poly([[-5, -10], [5, -10], [6, -4], [-6, -4]], q.skirt ? coat : legs, o); p.oval(-3, -2.6, 2.6, 1.5, shoe, o); p.oval(3, -2.6, 2.6, 1.5, shoe, o); }
   else if (d === 's') for (const [s, k] of [[-st, 0.25], [st, 0]]) { p.poly([[-2.3, -9], [2.2, -9], [1.9 + s, -1], [-1.9 + s, -1]], mix(q.skirt ? q.skin : legs, INK, k), o); p.oval(0.8 + s, -0.8, 2.8, 1.5, shoe, o); }
   else for (const [x, k] of [[-4.4, L], [0.6, R]]) { p.rect(x, -9, 3.8, 8 + k, q.skirt ? q.skin : legs, o); p.oval(x + 1.8, -0.9 + k, 2.6, 1.5, shoe, o); }
   const hem = q.skirt ? 7.4 : 5.8, bot = q.skirt ? -5 : -8;
-  if (d === 's') p.shape([[-4, -18], [3.6, -18], [q.skirt ? 6 : 4.6, bot], [q.skirt ? -6 : -4.6, bot]], coat, o); else { p.oval(-6.2, -12.4 - R * 0.5, 1.9, 4.6, coat, o); p.oval(6.2, -12.4 - L * 0.5, 1.9, 4.6, coat, o); p.oval(-6.4, -7.9 - R * 0.5, 1.4, 1.3, q.skin, o); p.oval(6.4, -7.9 - L * 0.5, 1.4, 1.3, q.skin, o); p.shape([[-5, -18], [5, -18], [hem, bot], [-hem, bot]], coat, o); }
+  if (d === 's') p.shape([[-4, -18], [3.6, -18], [q.skirt ? 6 : 4.6, bot], [q.skirt ? -6 : -4.6, bot]], coat, o); else { if (!way) for (const [s, k] of [[-1, R], [1, L]]) { limb(p, [[s * 4.6, -16.4], [s * 6.9, -12.6], [s * 6.7, -9.4 - k * 0.5]], coat, 3.3); p.oval(s * 6.7, -8 - k * 0.5, 1.45, 1.4, q.skin, o); } p.shape([[-4.8, -18], [4.8, -18], [6, -14.6], [hem - 0.3, bot - 2], [hem, bot], [0, bot + 0.6], [-hem, bot], [0.3 - hem, bot - 2], [-6, -14.6]], coat, o); for (const s of [-1, 1]) p.line([[s * 4, bot - 3.6], [s * 2.8, bot - 1.2]], mix(coat, INK, 0.45), 0.5, { alpha: 0.7 }); }
   if (q.plaid && d !== 'u') { for (const x of [-3, 0.4, 3.4]) p.line([[x, -17], [x * 1.1, -9]], '#5c2f2a', 0.6); for (const y of [-15, -12]) p.line([[-4.6, y], [4.6, y]], '#e6c9a4', 0.6); }
   if (q.vest) for (const x of d === 's' ? [0] : [-3, 3]) p.line([[x, -17.6], [x, -8.4]], '#f6f0a0', 1.6);
   if (q.apron && d !== 'u') p.shape(d === 's' ? [[0, -15], [4, -15], [5, bot + 1], [1, bot + 1]] : [[-3, -15.6], [3, -15.6], [4.6, bot + 1], [-4.6, bot + 1]], '#fbf6ea', o);
@@ -82,12 +84,19 @@ function person(p, arg) {
   if (q.beads && d === 'd') for (let i = -2; i <= 2; i++) p.dot(i * 1.7, -16 + (2 - Math.abs(i)) * 0.8, 0.8, '#f7e6b0');
   if (q.bow && d === 'd') p.poly([[-3, -18], [3, -15.4], [3, -18], [-3, -15.4]], '#c9483f', o);
   if (d === 's') p.oval(-0.4 - st * 0.7, -12, 1.8, 4.3, mix(coat, INK, 0.15), o), p.oval(-0.4 - st, -8.2, 1.3, 1.2, q.skin, o);
+  if (way) { const w = mix(coat, INK, 0.05), hand = (x, y) => p.oval(x, y, 1.45, 1.4, q.skin, o);
+    if (way === 'cross') { limb(p, [[4.8, -16.2], [7, -13], [-2.6, -11.8]], w, 3.2); limb(p, [[-4.8, -16.2], [-7, -12.6], [2.6, -11]], w, 3.2); hand(3.8, -11.6); }
+    else if (way === 'hips') for (const s of [-1, 1]) { limb(p, [[s * 4.8, -16.2], [s * 9, -12.6], [s * 5.8, -9.6]], w, 3.2); hand(s * 5.2, -9.2); }
+    else if (way === 'pocket') for (const s of [-1, 1]) limb(p, [[s * 4.8, -16.2], [s * 7.2, -12.4], [s * 4.8, -9.4]], w, 3.2);
+    else if (way === 'clasp') { for (const s of [-1, 1]) limb(p, [[s * 4.8, -16.2], [s * 6.8, -12.4], [s * 1.6, -10]], w, 3.2); hand(-0.8, -9.6); hand(0.9, -9.5); }
+    else if (way === 'elbow') { limb(p, [[4.8, -16.2], [6.9, -12.6], [6.7, -9.4]], w, 3.2); hand(6.7, -8); limb(p, [[-4.8, -16.2], [-6.8, -12], [4.6, -12]], w, 3.2); hand(5.6, -12); }
+    else if (way === 'chin') { limb(p, [[-4.8, -16.2], [-7, -12.4], [3, -11.4]], w, 3.2); limb(p, [[4.8, -16.2], [7.2, -12.6], [4.4, -17]], w, 3.2); hand(4, -18.2); } }
   const y = -24, x = d === 's' ? 1 : 0; if (q.style === 'long') hair(p, q, y, d, 1);
-  p.oval(x, y, 6.6, 6.3, q.skin, skin); if (d !== 'u') for (const s of d === 's' ? [3.4] : [-5, 3]) p.scribble(s, y + 1.6, 2, 1.4, '#e8795f', { alpha: 0.32 }); hair(p, q, y, d);
+  p.oval(x, y, 6.6, 6.3, q.skin, skin); if (d !== 'u') for (const s of d === 's' ? [3.4] : [-5, 3]) p.scribble(s, y + 1.6, 2, 1.4, '#e8795f', { alpha: 0.32 }); hair(p, q, y, d); if (!['bald', 'wrap'].includes(q.style)) strands(p, q.hair, d === 'u' ? [[[0, y - 7], [-3, y - 4], [-4.6, y + 1]], [[0, y - 7], [0.4, y - 2], [0, y + 2]], [[0.6, y - 7], [3.6, y - 4], [4.8, y + 1]]] : d === 's' ? [[[3, y - 6.4], [-2, y - 5.4], [-5.4, y - 1]], [[1, y - 6.8], [-4, y - 6], [-6, y - 2.6]]] : [[[-1, y - 7], [-4.4, y - 5], [-6, y - 1]], [[0, y - 7], [-1.6, y - 5.4], [-2.6, y - 3.8]], [[1, y - 7], [4.6, y - 5], [6, y - 1]]]);
   if (d !== 'u') {
     if (d === 's') { eye(p, 4.8, y - 0.2); p.line([[4.8, y + 3.4], [6.2, y + 3.1]], INK, 0.6); } else { eye(p, -2.5, y + 0.6); eye(p, 2.5, y + 0.6); p.line([[-1.4, y + 3.7], [0, y + 4.2], [1.4, y + 3.7]], INK, 0.6); }
     if (q.glasses) for (const s of d === 's' ? [1.8] : [-1, 1]) { p.line(Array.from({ length: 9 }, (_, i) => [s * 2.6 + Math.cos(i * 0.785) * 2, y + 0.5 + Math.sin(i * 0.785) * 1.9]), INK, 0.7); }
-    if (q.beard) p.shape(d === 's' ? [[1, y + 2], [6.4, y + 2.4], [5, y + 6.4], [0, y + 5]] : [[-5.6, y + 1.6], [-3, y + 3], [3, y + 3], [5.6, y + 1.6], [3.4, y + 6.8], [-3.4, y + 6.8]], q.hair, o);
+    if (q.beard) p.shape(d === 's' ? [[1, y + 2], [6.4, y + 2.4], [5, y + 6.4], [0, y + 5]] : [[-5.6, y + 1.6], [-3, y + 3], [3, y + 3], [5.6, y + 1.6], [3.4, y + 6.8], [-3.4, y + 6.8]], q.hair, o); if (q.beard) p.line(d === 's' ? [[4, y + 3.8], [5.8, y + 3.6]] : [[-1.5, y + 4], [0, y + 4.5], [1.5, y + 4]], mix(q.skin, '#a8433f', 0.35), 1);
     if (q.stache) p.shape(d === 's' ? [[3, y + 2], [7, y + 2.2], [5, y + 3.6]] : [[-3.6, y + 3.2], [0, y + 1.7], [3.6, y + 3.2], [0, y + 3.4]], q.style === 'bald' ? q.hair : '#8f7f74', o);
   }
   const lid = q.hard ? '#f7c63c' : q.cap;

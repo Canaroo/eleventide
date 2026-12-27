@@ -56,7 +56,7 @@ export const FOES = {
     beaten: ['The wicker cracks. Socks roll out across the road and stop.', '_Nobody is going to come looking for them now._'],
   },
   sock: {
-    name: 'Stray Sock', art: 'foe-sock', level: 1, xp: 3, hp: 24, mood: 'neutral', music: 'battle', minor: true,
+    name: 'Stray Sock', art: 'foe-sock', stage: 'home', level: 1, xp: 3, hp: 24, mood: 'neutral', music: 'battle', minor: true,
     intro: ['A stray sock hops up, spoiling for a fight. It has no fists.'],
     attacks: ['tossed'], taunts: ['Hup!', 'I had a brother.', 'Size 6! Fear me!'], calmTaunts: ['...oh.'],
     status: (b) => b.calm >= 100 ? 'The sock has rolled itself up. (SPARE)' : 'The sock bounces on its heel.',
@@ -69,7 +69,7 @@ export const FOES = {
     spare: ['The sock hops off into the hedge, standing a little taller.'], notYet: 'It still has some bounce in it.', beaten: ['The sock unravels. It\'s just thread now.'],
   },
   kettle: {
-    name: 'The Kettle That Was Left On', art: 'foe-kettle', level: 2, xp: 14, hp: 88, mood: 'rattled', music: 'battle',
+    name: 'The Kettle That Was Left On', art: 'foe-kettle', stage: 'sea', level: 2, xp: 14, hp: 88, mood: 'rattled', music: 'battle',
     intro: ['A kettle the size of a car is boiling in the middle of the floor.', 'It has been boiling for days. Nobody has come.'],
     again: 'Its lid lifts, just slightly. "You came back. People don\'t."',
     attacks: ['drops', 'steam', 'whistle'],
@@ -88,7 +88,7 @@ export const FOES = {
     beaten: ['The kettle boils itself dry. There\'s a smell like a burnt-out fuse.', '_It had been ready the whole time._'],
   },
   chair: {
-    name: 'The Wobbly Chair', art: 'foe-chair', fit: 0.84, level: 2, xp: 14, hp: 92, mood: 'focused', music: 'battle',
+    name: 'The Wobbly Chair', art: 'foe-chair', stage: 'shed', fit: 0.84, level: 2, xp: 14, hp: 92, mood: 'focused', music: 'battle',
     intro: ['A chair steps out in front of you, on three good legs and a folded matchbook.', 'It is concentrating extremely hard on not falling over.'],
     again: 'It looks at your hands first this time. "Did you bring the tape?"',
     attacks: ['tape', 'screws', 'saw'],

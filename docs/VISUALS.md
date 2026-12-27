@@ -29,3 +29,22 @@ Published detail on how Night in the Woods and Oxenfree build depth was thin, so
 Repainted so far: Main Street (day and dusk), the house and yard, the Midnight Static fight. The shared drawing code (`src/storybook.js`) already affects outlines, shadows and figures everywhere.
 
 Still to do, by day: Thursday's street and dreams; Friday's shops, lake and past; Saturday; Sunday; then portraits, story pictures, the title and the menus.
+
+## The repaint, day by day
+
+Everything is now drawn one pencil stroke at a time. `Pencil.lay` in `src/gfx.js` colours any shape with strokes that follow its form, warm where the light lands and cool where it doesn't, so every prop gets the look for free. `strokes` in `src/mainstreet.js` is the finer tool for whole places.
+
+**Thursday (done).** Each place is built around one idea (`src/thursday-art.js`):
+
+| Place | The idea |
+| --- | --- |
+| Home | Warm grain and small repairs: blue tape on the fence, pencil marks up the door frame that stop |
+| Side-street | It forgets to be a street the further you go: the paving comes loose and there's evening underneath. The chalk family has one more than you'd count |
+| The corner | Every line in the paving goes round her |
+| The Warm Sea | A gingham cloth, hemmed and fringed, afloat on stirred cocoa |
+| The shed | Planks over a wall of pegboard, tape torn off in arm's lengths, shavings |
+| Back room | Drawings held up with blue tape, a rug somebody wove |
+
+Also done: the people (with ways of standing about), Crouton, portraits, foes, a stage for each Thursday fight, the title page and the skies in the story pictures.
+
+**Still to do.** Friday, Saturday and Sunday places, their foes' stages and story pictures; menus; Main Street costs more than twice the live version per frame and needs trimming.
