@@ -42,9 +42,9 @@ export const person = (id, x, y, convo, o = {}) => {
 export const door = (x, y, to, spawn, o = {}) => ({ door: true, x, y, art: null, draw() {}, reach: [11, 20], tall: 40, key: to, mark: () => { const f = game.state.flags; return o.star?.(f) ? 'star' : f.went?.[to + hour(f)] ? 'done' : 'new'; },
   talk: async (W) => { const f = game.state.flags; if (o.shut?.(f)) return talkThrough(o.shut(f), W, f); (f.went ||= {})[to + hour(f)] = true; await W.goto(to, spawn); }, ...o });
 /** A plain square room with a way out at the bottom. */
-export function inside({ name, wall, floor, w = 13, h = 12, exit, music = 'town', ambient = ['#f3e6d0', '#d9c4b4'], tiles, extra, under, ents, around, light = '#ffd9a0' }) {
+export function inside({ name, task, wall, floor, w = 13, h = 12, exit, music = 'town', ambient = ['#f3e6d0', '#d9c4b4'], tiles, extra, under, ents, around, light = '#ffd9a0' }) {
   const mid = Math.floor(w / 2), cx = (mid + 0.5) * T, H = h * T, W = w * T;
-  return { name, w, h, music, ambient, around, outside: '#17141f', air: 'dust', lights: [[cx, H * 0.45, 120, light]], spawns: { in: [cx, H - 38, 'up'] },
+  return { name, ...(task && { task }), w, h, music, ambient, around, outside: '#17141f', air: 'dust', lights: [[cx, H * 0.45, 120, light]], spawns: { in: [cx, H - 38, 'up'] },
     solid: (x, y) => y < 4 || y > h - 1 || x < 1 || x > w - 2 || (y === h - 1 && x !== mid),
     paint: (p) => paintInside(p, W, H, cx, { wall, floor, tiles, extra, under }),
     ents: (f, w2) => [{ x: cx, y: H, touch: [cx - 15, H - 23, cx + 15, H + 4], onTouch: (w3) => w3.goto(...exit) }, ...ents(f, w2)] };

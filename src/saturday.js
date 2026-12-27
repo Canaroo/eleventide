@@ -27,7 +27,7 @@ export const SIGNS = {
   comma: { pick: 'Nice comma, Walt', sub: 'He\'d get it', lines: ['SUNDAY', 'NICE COMMA, WALT'] },
   mind: { pick: 'Mind how you go', sub: 'There\'s no Y', lines: ['SUNDAY', 'MIND HOW U GO'] },
 };
-export const satTask = (f) => f.tape ? 'Nobody\'s up' : f.night2 ? 'Late' : f.dusk ? f.told ? 'Somebody\'s at the door' : 'Six to eight' : !f.plan ? 'Saturday' : !f.talk ? 'Past the relatives' : !f.visit && f.plan !== 'no' ? 'Two to four, at Halvorsen\'s' : !f.sign ? 'Dell needs a sentence' : 'Go home';
+export const satTask = (f) => f.tape ? 'Nobody\'s up. The porch' : f.night2 ? 'The fridge light' : f.dusk ? f.told ? 'Somebody\'s at the door' : 'Aunt Gladys is telling one' : !f.plan ? 'Mom\'s asking' : !f.talk ? 'Past the relatives' : !f.visit && f.plan !== 'no' ? 'Two to four, at Halvorsen\'s' : !f.sign ? 'Dell needs a sentence' : 'Go home';
 
 /* ---------- Saturday, in the house ---------- */
 async function morning() {
@@ -92,7 +92,7 @@ export const makeSatHome = (home) => ({
     n ? null : day && !f.plan ? { ...person('mom', 180, 92, momTalk), mark: () => 'star', talk: () => ask(W, f) } : person('mom', 180, 92, momTalk), n ? null : person('dad', 40, 104, dadTalk), n ? null : person('rena', 92, 92, renaTalk),
     n ? null : h === 'dusk' && f.snap ? { ...person('ray', 232, 98, rayTalk), mark: () => f.dried ? 'done' : 'more', talk: () => dishes(W, f) } : person('ray', 62, 128, rayTalk),
     day && how('kettle') ? again('kettle', 232, 100, { arg: '', scale: 0.42, ok: [['narrator', ['There\'s a kettle on the stove that you don\'t own. You last saw it on a ship.', 'It\'s done fourteen cups of tea since six this morning. Somebody\'s aunt told it that it was a _godsend._ It\'s beside itself.']]], more: [['narrator', 'It whistles, very quietly, so nobody jumps. Then it checks to see if you noticed.']], cross: [['narrator', ['There\'s a kettle on the stove. It\'s burned black on one side. You know that kettle.', 'People keep filling it. It keeps nearly boiling.']]], after: [['narrator', ['You get the scouring pad out. It takes a while. It lets you do the spout.', '*FWEEE,* it says. Everybody in the kitchen cheers.']]] }) : null, n ? null : person('tess', 160, 142, tessTalk, { solid: [6, 5] }),
-    day && !f.talk && f.plan ? { x: 128, y: 160, art: 'foe-talk', scale: 0.5, shadow: 12, mark: () => 'star', reach: [22, 24], tall: 48, touch: [100, 143, 150, 170], onTouch: smallTalk, talk: smallTalk } : null,
+    day && !f.talk && f.plan ? { x: 128, y: 166, z: 179, art: 'foe-talk', scale: 0.5, shadow: 12, mark: () => 'star', reach: [22, 24], tall: 48, touch: [100, 143, 150, 170], onTouch: smallTalk, talk: smallTalk } : null,
     day ? person('glads', 176, 262, gladysOut) : null,
     h === 'dusk' ? { x: 108, y: 122, art: 'folk', arg: 'glads:sit', who: 'glads', solid: [7, 6], reach: [18, 18], tall: 34, mark: () => f.told ? 'done' : 'star', talk: () => story(W, f) } : null,
     h === 'dusk' ? { x: 150, y: 122, art: 'sis', shadow: 6, solid: [6, 5], reach: [14, 16], tall: 34, talk: () => say('sis', [':soft:Aunt Gladys lets me WIN at gin by CHEATING. She cheats _backwards._ I didn\'t know you could.']) } : null,
@@ -189,7 +189,7 @@ async function porch(W, f) {
 }
 const loop = (home) => ({
   under: (c) => put(c, 'window', 172, 24, { arg: 'day' }),
-  name: 'Tuesday, 7:41 AM', w: 16, h: 11, music: 'tuesday', outside: '#0d0c12', ambient: ['#f3e2c4', '#d9c4b4'], air: 'dust', grey: 0.35, spawns: { stairs: [60, 96, 'right'] }, lights: [[168, 120, 90, '#ffe0a0']], paint: home.paint,
+  name: 'Tuesday, 7:41 AM', task: 'Somebody\'s by the door', w: 16, h: 11, music: 'tuesday', outside: '#0d0c12', ambient: ['#f3e2c4', '#d9c4b4'], air: 'dust', grey: 0.35, spawns: { stairs: [60, 96, 'right'] }, lights: [[168, 120, 90, '#ffe0a0']], paint: home.paint,
   solid: (x, y) => y < 3 || y > 9 || x < 1 || x > 14,
   ents: (f, W) => { const n = f.loop || 0; return [
     look(128, 60, 'tv', [['narrator', ['It\'s the weather. Cool, clear, wind from the west. No change.', 'It\'s the weather. Cool, clear. No change.', 'It\'s the weather. No change. _No change. No change._'][Math.min(n, 2)]]], { key: 'ltv' + n, solid: [14, 9], reach: [16, 16], light: [60, '#c4d2ea', 0, -14] }),
@@ -219,7 +219,7 @@ const far = async (W) => {
   f.visit = a; if (a === 'no') await W.goto('sside', 'hal'); W.checkpoint(); W.refresh();
 };
 async function guestBook(W) { const f = F(), r = await startBattle('book'); if (r === 'retreat') { W.p.y = 214; W.p.x = 120; W.resetTrail(); return; } f.book2 = r; if (r === 'mercy') { game.state.items.mint += 2; await say('narrator', 'There\'s a glass bowl next to the book. Peppermints. It nudges it toward you with a corner.'); } W.checkpoint(); W.refresh(); }
-const hall = inside({ name: 'Halvorsen & Daughter', wall: '#b9a6b6', floor: '#96606e', w: 15, h: 16, exit: ['sside', 'hal'], music: 'carpet', light: '#ffe6c0', ...hallArt, around: cutaway('#f3eee2', 'Halvorsen & Daughter', { roof: 'gable', sign: '#efe6d6' }), ents: (f, W) => [
+const hall = inside({ name: 'Halvorsen & Daughter', task: satTask, wall: '#b9a6b6', floor: '#96606e', w: 15, h: 16, exit: ['sside', 'hal'], music: 'carpet', light: '#ffe6c0', ...hallArt, around: cutaway('#f3eee2', 'Halvorsen & Daughter', { roof: 'gable', sign: '#efe6d6' }), ents: (f, W) => [
   { x: 120, y: 66, art: null, draw(c) { put(c, 'flowers', 108, 56, { sx: 0.7, sy: 0.7 }); put(c, 'streetlamp', 128, 58, { arg: 'nap', sx: 0.5, sy: 0.5 }); }, light: [80, '#ffdf9a', 0, -20], reach: [18, 22], tall: 52, mark: () => f.visit ? 'done' : 'star', talk: () => far(W) },
   f.book2 ? look(56, 206, 'foe-book', [['narrator', f.book2 === 'mercy' ? ['You turn to your own line. Somebody\'s drawn a small star next to it.', 'In blue pen. It must be that kind of pen. _It must come with the book._'] : 'It\'s closed. There\'s a ribbon holding the pages in.']], { key: 'gb', scale: 0.4, draw(c) { put(c, 'foe-book', 56, 206, { arg: 'mellow', sx: 0.42, sy: 0.42 }); }, solid: [10, 5], reach: [18, 18], tall: 36 })
     : { x: 120, y: 176, art: 'foe-book', scale: 0.5, shadow: 10, solid: [16, 7], reach: [24, 24], tall: 44, mark: () => 'star', touch: [16, 160, 224, 189], onTouch: guestBook, talk: guestBook },

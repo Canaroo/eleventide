@@ -464,7 +464,7 @@ export class Battle {
     c.save(); c.translate(sh, 0);
     this.drawBg(c);
     // Foe
-    const base = L.foot - (this.def.clear ? Math.max(0, 22 - (L.foot - L.hud - 120)) : 0), s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.def.dx || 0) + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
+    const base = L.foot - Math.max(0, 22 - (L.foot - L.hud - 120)), s = Math.min(1.32, (base - L.hud - 37) / 88) * (this.def.fit || 1), fx = W / 2 + (this.def.dx || 0) + (this.foeShake > 0 ? Math.sin(this.t * 45) * 3 * this.foeShake : 0);
     c.fillStyle = '#0f0d18'; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(W / 2, base + 1, 46, 6, 0, 0, 7); c.fill(); c.globalAlpha = 1;
     const rattled = this.foeMood === 'rattled', sway = still ? 0 : Math.sin(this.t * (rattled ? 4.4 : 1.6)) * (rattled ? 0.025 : 0.035), sy = s * (1 + Math.sin(this.t * 2) * 0.012);
     this.drawAura(c, fx, base, s, still);

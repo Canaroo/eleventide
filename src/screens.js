@@ -60,7 +60,7 @@ export async function openMenu(world) {
       const id = await choose([
         ...(food.length ? [{ id: 'snacks', label: 'Snacks', sub: s.hp >= maxHpFor(s.level) ? `${n} in the bag` : `${n} in the bag. Have one?`, color: COL[2] }] : []),
         { id: 'phone', label: 'Phone', sub: f.tue ? '1 new message' : f.mon ? '2 phones, for now' : ['14 new messages', '31 new messages', '46 new messages', '3 new messages'][s.chapter - 1], color: COL[5] },
-        two ? { id: 'cards', label: 'Index Cards', sub: `${cards(f)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(f)} small things`, color: COL[0] },
+        two ? { id: 'cards', label: 'Index Cards', sub: `${cards(f)} of ${CARDS.length} written`, color: COL[0] } : { id: 'book', label: 'Sketchbook', sub: `${noticed(f)} small thing${noticed(f) === 1 ? '' : 's'}`, color: COL[0] },
         ...(s.chapter === 2 && f.list ? [{ id: 'list', label: 'The List', sub: f.dusk ? 'All crossed out' : 'Three things', color: COL[0] }] : []),
         ...(s.keeps.length ? [{ id: 'pocket', label: 'Pocket', sub: KEEPSAKES[s.keep]?.label || 'Empty', color: COL[3] }] : []),
         { id: 'help', label: 'Notes', sub: 'How things work', color: COL[4] }, { id: 'settings', label: 'Settings', sub: 'Sound, text, cozy', color: COL[1] },
@@ -244,9 +244,10 @@ class DayEnd extends Backdrop {
   update(dt) { this.t += dt; }
   draw(c) {
     const W = view.W, H = this.horizon, top = view.st, f = game.state.flags, t = this.t, y = H * 0.97, last = this.day === 4; this.backdrop(c, 1); this.glow(c, W * 0.12, y - 52, 70); put(c, 'streetlamp', W * 0.12, y - 6, { arg: 'nap' });
-    const at = (a, x, arg, k = 1.5) => put(c, a, W * x, y + 5, { arg, sx: k, sy: k, q: k }), cat = t % 4 < 0.2 ? 'blink' : 'sit';
+    const low = currentList()?.y, gap = low ? low - (this.under || 0) : 99, fit = low && low < y + 5 ? clamp((gap - 4) / 58, 0.5, 1) : 1, floor = fit < 1 || low < y + 5 ? low - 2 : y + 5; // on a short screen they stand on the cards, not behind them
+    const at = (a, x, arg, k = 1.5) => put(c, a, W * x, floor, { arg, sx: k * fit, sy: k * fit, q: k }), cat = t % 4 < 0.2 ? 'blink' : 'sit';
     if (last) { this.glow(c, W * 0.5, y - 30, 80); at('folk', 0.28, 'mom:down0', 1.35); at('sis', 0.45, '', 1.35); at('me', 0.61, 'down0', 1.35); at('crouton', 0.76, cat, 1.35); at('folk', 0.91, `${f.with || 'marcus'}:down0`, 1.35); } else { at('folk', 0.36, `${this.day === 3 ? 'glads' : f.with || 'theo'}:down0`); at('me', 0.58, 'down0'); at('crouton', 0.78, cat); }
-    const card = this.card, rows = this.rows(), n = rows.length; inked(c, card.name, W / 2, top + 10, 21, '#ffd66e'); const pw = Math.min(172, W - 14), x = (W - pw) / 2, hint = wrapText(c, card.hint, pw - 20, 10), thanks = last ? 14 : 0; panel(c, x, top + 42, pw, 14 + n * 16.4 + hint.length * 11 + thanks, '#d9a21f', PAPER, true);
+    const card = this.card, rows = this.rows(), n = rows.length; inked(c, card.name, W / 2, top + 10, 21, '#ffd66e'); const pw = Math.min(172, W - 14), x = (W - pw) / 2, hint = wrapText(c, card.hint, pw - 20, 10), thanks = last ? 14 : 0; this.under = top + 56 + n * 16.4 + hint.length * 11 + thanks; panel(c, x, top + 42, pw, 14 + n * 16.4 + hint.length * 11 + thanks, '#d9a21f', PAPER, true);
     rows.forEach(([a, b], i) => { if (t < 0.5 + i * 0.28) return; const wide = String(b).length > 14; drawText(c, a, x + 12, top + 50 + i * 16.4, INK, 12); drawText(c, String(b), x + pw - 12, top + 50 + i * 16.4 + (wide ? 1 : 0), i === n - 1 ? '#c9483f' : '#2f6f8f', wide ? 10 : 12, 'right'); });
     if (t > 2.3) { hint.forEach((r, i) => drawText(c, r, W / 2, top + 51 + n * 16.4 + i * 10.6, '#6d6678', 10, 'center')); if (last) drawText(c, 'Thank you for playing.', W / 2, top + 53 + n * 16.4 + hint.length * 10.6, INK, 11, 'center'); }
   }

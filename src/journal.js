@@ -7,7 +7,7 @@ import { currentList } from './touch.js';
 const DAYS = ['Thursday', 'Friday', 'Saturday', 'Sunday'], INKS = { mug: '#c9483f', tape: '#4f78c4', feather: '#ee8fa6', badge: '#d9a21f', button: '#77727e', timecard: '#b5793f', comma: '#2fa79c' };
 /** What you were in the middle of. A nudge, not an order. */
 export function nudge(W) {
-  const f = game.state.flags; if (W.room.task) { const t = W.room.task(f); return /on the list/.test(t) ? `${t}. ${!f.urn ? 'Bev\'s is the first door on Main.' : !f.jacket ? 'The cleaners has a green awning.' : f.askedBulb && !f.bulbKey ? 'Mr. Pruitt will be at the lake.' : 'The hardware store\'s next to Bev\'s.'}` : t; }
+  const f = game.state.flags; if (W.room.task) { const t = typeof W.room.task === 'function' ? W.room.task(f) : W.room.task; return /on the list/.test(t) ? `${t}. ${!f.urn ? 'Bev\'s is the first door on Main.' : !f.jacket ? 'The cleaners has a green awning.' : f.askedBulb && !f.bulbKey ? 'Mr. Pruitt will be at the lake.' : 'The hardware store\'s next to Bev\'s.'}` : t; }
   if (W.id === 'night' || W.id === 'back') return 'Turn the television off. Go to bed.';
   if (W.id === 'walk') return 'Walk {sis} home.'; if (W.room.dream) return 'Look around. Something here is for you.';
   return f.keys ? 'Find {sis}. She went looking for the good quiet.' : 'Get your keys. Get your cat. Find {sis}.';

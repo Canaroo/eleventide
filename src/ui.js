@@ -154,7 +154,7 @@ export function drawCards(c, dt) {
   const W = view.W, gap = 6, cols = l.cols, cw = (W - 14 - gap * (cols - 1)) / cols, rows = [];
   for (let i = 0; i < l.items.length; i += cols) rows.push(l.items.slice(i, i + cols));
   const S = 14.5, s = 10.5;
-  for (const it of l.items) { const full = textWidth(c, it.label, S); it.size = l.inNote && full > cw - 18 && full * 12.2 / S <= cw - 10 ? Math.min(S, S * (cw - 11) / full) : S; it.top = l.inNote && full * it.size / S <= cw - 10 ? [it.label] : wrapText(c, it.label, cw - 14, S); // in a fight, a slightly smaller line beats a second one
+  for (const it of l.items) { const full = textWidth(c, it.label, S); it.size = full > cw - 18 && full * 12.2 / S <= cw - 10 ? Math.min(S, S * (cw - 11) / full) : S; it.top = full * it.size / S <= cw - 10 ? [it.label] : wrapText(c, it.label, cw - 14, S); // a slightly smaller line beats a second one
     it.lines = it.sub ? wrapText(c, it.sub, cw - 14, s) : []; }
   const hs = rows.map((r) => Math.max(...r.map((it) => 13 + it.top.length * 14 + it.lines.length * 10.4), 31)), total = hs.reduce((a, b) => a + b + gap, 0);
   l.age = Math.min(1, (l.age || 0) + dt * 5);

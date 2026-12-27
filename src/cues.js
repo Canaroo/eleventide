@@ -31,13 +31,14 @@ const aside = (W, x, y) => { const p = W.p; if (Math.abs(x - p.x) > 17 || y < p.
 
 /** What each thing still has for you. The story's star shows from across the street; everything else waits until you're near, and only the nearest says more than a glint. */
 export function drawMarks(c, W) {
-  const p = W.p, t = view.still ? 0 : W.t, all = [];
+  const p = W.p, t = view.still ? 0 : W.t, all = [], put2 = [];
   for (const e of W.ents) { const m = W.markOf(e); if (m) all.push([e, m, Math.hypot(e.x - p.x, e.y - p.y)]); }
   const first = W.closest = all.filter(([, m, d]) => m !== 'done' && d < 44).sort((a, b) => a[2] - b[2])[0]?.[0] || null;
   for (const [e, m, d] of all) {
     if (d > (m === 'star' ? 999 : m === 'done' ? 40 : 66)) continue;
-    let x = e.x; const sy = e.y - W.cam.y, top = sy > view.st + 24 ? W.cam.y + view.st + 14 : -1e9, y = Math.max(e.y - (e.tall || 30) - 9 + (m === 'done' ? 0 : Math.sin(t * 4 + e.x) * 1.4), top); // never under the notch
+    let x = e.x; const sy = e.y - W.cam.y, top = sy > view.st + 24 ? W.cam.y + view.st + (W.banner > 0 && Math.abs(x - W.cam.x - view.W / 2) < 66 ? 36 : 14) : -1e9, y = Math.max(e.y - (e.tall || 30) - 9 + (m === 'done' ? 0 : Math.sin(t * 4 + e.x) * 1.4), top); // never under the notch
     x = aside(W, x, y);
+    if (m === 'star' || (m !== 'done' && isPerson(e))) { for (let i = 0; i < 3 && put2.some(([a, b]) => Math.abs(a - x) < 16 && Math.abs(b - y) < 17); i++) x += x < p.x ? -17 : 17; put2.push([x, y]); } // two people, two marks, side by side
     if (m === 'star') PICS.star(c, x, y, t); else if (m === 'done') PICS.check(c, x, y); else if (m === 'rest') PICS.heart(c, x, y);
     else if (isPerson(e)) PICS.bubble(c, x, y, '#2fa79c', m === 'more'); else if (e.door) PICS.door(c, x, y, '#d9a21f'); else if (m === 'more') PICS.eye(c, x, y, '#2fa79c'); // there's a second look in it
     else if (e === first && d < 36) PICS.eye(c, x, y, '#d9a21f'); else glint(c, x + 4, e.y - (e.tall || 30) * 0.62, W.t + e.y);

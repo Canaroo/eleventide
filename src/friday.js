@@ -14,7 +14,7 @@ import { paintSide } from './friday-art.js';
 const cols = { cols: 2, cancel: true }, F = () => game.state.flags;
 export const dayTint = { day: ['#fff6e6', '#efe3d6'], dusk: ['#c79a9e', '#a68bb4'], night: ['#6f6c9e', '#7d6f9c'] };
 export const sky = (f) => dayTint[hour(f)];
-export const today = (f) => !f.list ? 'Friday' : !f.hand && errands(f) < 3 && f.askedBulb ? 'Past the handshake' : !f.dusk ? errands(f) < 3 ? `${errands(f)} of 3 on the list` : 'Take it all home' : !f.night2 ? f.supper ? 'Find somebody' : 'Go home' : 'Late';
+export const today = (f) => !f.list ? 'Mom\'s got a list' : !f.hand && errands(f) < 3 && f.askedBulb ? 'Past the handshake' : !f.dusk ? errands(f) < 3 ? `${errands(f)} of 3 on the list` : 'Take it all home' : !f.night2 ? f.supper ? 'Somebody to sit with, on Main' : 'Go home' : 'The TV\'s still on';
 
 /* ---------- Friday morning ---------- */
 async function morning(W) {
