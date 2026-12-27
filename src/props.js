@@ -8,11 +8,14 @@ export function facade(p, x, base, w, h, { wall, sign, name, awning, door = w / 
   const past = mode === 'past', dream = mode === 'dream', open = !shut || mode !== 'day', y = base - h, W = shut && mode === 'day' ? mix(wall, '#8f8a96', 0.45) : past ? mix(wall, '#ffe9b8', 0.12) : wall;
   p.rect(x, y, w, h, W, { gap: 2.2 });
   if (brick) for (let r = 0; r < h; r += 7) { p.line([[x + 1, y + r], [x + w - 1, y + r]], mix(W, INK, 0.35), 0.5, { alpha: 0.55 }); for (let i = (r / 7) % 2 ? 6 : 0; i < w; i += 12) p.line([[x + i, y + r], [x + i, y + r + 7]], mix(W, INK, 0.35), 0.4, { alpha: 0.4 }); }
-  p.rect(x - 2, y - 5, w + 4, 6, mix(W, INK, 0.3), { gap: 1.8 });
+  { const c = p.c, side = c.createLinearGradient(x, 0, x + w, 0); side.addColorStop(0, '#fff0c43c'); side.addColorStop(0.3, '#fff0c400'); side.addColorStop(0.62, '#2a215200'); side.addColorStop(1, '#2a215268'); c.fillStyle = side; c.fillRect(x + 0.5, y, w - 1, h); // lit from the left, cool on the right, and grubby at the bottom
+    const down = c.createLinearGradient(0, y, 0, base); down.addColorStop(0, '#2a215270'); down.addColorStop(9 / h, '#2a215200'); down.addColorStop(0.8, '#2a215200'); down.addColorStop(1, '#3a254a66'); c.fillStyle = down; c.fillRect(x + 0.5, y, w - 1, h); }
+  p.rect(x - 2, y - 5, w + 4, 6, mix(W, INK, 0.3), { gap: 1.8 }); p.line([[x - 1, y - 4.4], [x + w * 0.7, y - 4.4]], mix(W, '#fff3d0', 0.6), 1, { alpha: 0.7 });
   if (tall) for (let i = 0; i < Math.floor(w / 26); i++) { const a = x + 9 + i * 26, on = dream || (past && i % 2); p.rect(a, y + 9, 14, 20, on ? '#ffd982' : '#4f5a78', { shade: on ? 0.1 : 0.4 }); p.line([[a + 7, y + 9], [a + 7, y + 29]], INK, 0.7); }
   const g = base - 40, glass = dream ? '#ffcf73' : past ? '#ffe2a0' : open ? '#a9cbd6' : '#8d8f96';
   for (const [a, b] of [[6, door - 11], [door + 11, w - 6]]) if (b - a > 8) { p.rect(x + a, g + 5, b - a, 27, glass, { shade: 0.15, gap: 1.8 }); if (shut && mode === 'day') { p.line([[x + a, g + 5], [x + b, g + 32]], '#6d5a44', 3); p.line([[x + b, g + 8], [x + a, g + 30]], '#7d684e', 3); } else p.line([[x + a + 3, g + 26], [x + a + 12, g + 9]], '#ffffff', 1.4, { alpha: 0.6 }); }
   p.rect(x + door - 8, base - 33, 16, 33, open ? '#7a4a3a' : '#5f5a5c'); p.rect(x + door - 5, base - 29, 10, 13, open ? glass : '#4a4854', { shade: 0.1 }); p.dot(x + door + 5, base - 13, 1, C.yellow);
+  if (awning) { p.c.fillStyle = '#2a215270'; p.c.fillRect(x + 5, g + 7, w - 8, 5); }
   if (awning) for (let i = 0, n = Math.round((w - 8) / 9), s = (w - 8) / n; i < n; i++) p.poly([[x + 4 + i * s, g - 3], [x + 4 + (i + 1) * s, g - 3], [x + 3 + (i + 1) * s, g + 7], [x + 3 + i * s, g + 7]], i % 2 ? '#fbf6ea' : awning, { gap: 1.4, ew: 0.6 });
   if (name) { const sw = Math.min(w - 8, name.length * letters * 0.52 + 12), sy = g - (awning ? 21 : 18); p.rect(x + (w - sw) / 2, sy, sw, 14, mix(sign || '#fbf6ea', shut && mode === 'day' ? '#8f8a96' : '#ffffff', shut && mode === 'day' ? 0.4 : 0.1), { gap: 1.8 }); drawText(p.c, name, x + w / 2, sy + 2, INK, letters, 'center'); }
 }

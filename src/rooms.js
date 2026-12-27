@@ -20,9 +20,9 @@ import { makeWalk, makeNight, back, gladys } from './home.js';
 
 /* ---------- Room 1: home and porch ---------- */
 const home = {
-  name: 'Home, 10:47 PM', w: 16, h: 26, music: 'home', air: 'moths', ambient: ['#a898b4', '#7f7bb0'], outside: '#17141f',
+  name: 'Home, 10:47 PM', w: 16, h: 26, music: 'home', air: 'moths', ambient: ['#80729c', '#5a5c9a'], outside: '#17141f',
   spawns: { start: [128, 138, 'down'], street: [128, 370, 'up'] },
-  lights: [[128, 70, 110, '#ffd9a0'], [128, 190, 74, '#ffc266']],
+  lights: [[128, 84, 128, '#ffd9a0'], [128, 92, 64, '#7a5c34'], [128, 176, 66, '#ffc266'], [128, 56, 34, '#5a78c8']],
   solid: (x, y, f) => {
     if (y < 3) return true;
     if (y < 10) return x < 1 || x > 14;
@@ -31,13 +31,18 @@ const home = {
     if (y === 25) return x !== 7 && x !== 8;
     return x < 1 || x > 14;
   },
+  spill: (f) => [[162, 183, 44, 84, '#8fa6ff', -0.5, 1.5], [112, 144, 160, 150, '#ffb861', 0, 1.5]], near: [{ art: 'near-branch', x: 326, y: 300, depth: 1.3, flip: true }],
   paint(p) {
     ground(p, 0, 0, 256, 416, '#6f9464');
     ground(p, 0, 0, 256, 48, '#c98f7c', { angle: 1.57, gap: 3 });
     for (let x = 22; x < 240; x += 12) p.line([[x, 2], [x, 43]], '#f0c9a4', 1.6, { alpha: 0.6 });
-    p.rect(16, 42, 224, 6, '#7a4f3e', { shade: 0 });
+    { const c = p.c; for (const [x, a] of [[60, 0.5], [128, 1], [204, 0.55]]) { const g = c.createRadialGradient(x, 30, 0, x, 30, 62); g.addColorStop(0, '#ffe2a8' + (a > 0.9 ? '66' : '33')); g.addColorStop(1, '#ffe2a800'); c.fillStyle = g; c.fillRect(0, 0, 256, 46); } const g = c.createLinearGradient(0, 0, 0, 20); g.addColorStop(0, '#2a2152a0'); g.addColorStop(1, '#2a215200'); c.fillStyle = g; c.fillRect(0, 0, 256, 20); }
+    for (const [x, y, w, h, q] of [[66, 13, 13, 16, '#7fa6b8'], [82, 17, 10, 11, '#c9a06a'], [150, 12, 11, 14, '#a884a0']]) { p.rect(x + 1.4, y + 1.8, w, h, '#4a2f45', { edge: null, shade: 0 }); p.rect(x, y, w, h, '#8a5a44', { gap: 1.2 }); p.rect(x + 2, y + 2, w - 4, h - 4, q, { gap: 1, ew: 0.4 }); p.oval(x + w / 2, y + h * 0.56, 1.8, 2.2, '#efc9a0', { edge: null, shade: 0 }); }
+    p.rect(16, 42, 224, 6, '#7a4f3e', { shade: 0 }); p.line([[16, 42.6], [240, 42.6]], '#d9a57c', 0.8, { alpha: 0.7 });
     ground(p, 16, 48, 224, 112, '#b9815a', { angle: 0.02, gap: 3.4 });
     for (let y = 58; y < 160; y += 11) { p.line([[16, y], [240, y]], '#7a4f38', 0.7, { smooth: false }); for (let i = 0; i < 4; i++) { const x = 20 + p.r() * 216; p.line([[x, y], [x, y + 11]], '#7a4f38', 0.6); } }
+    { const c = p.c, edge = (x0, y0, x1, y1, a) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#2a1838' + a); g.addColorStop(1, '#2a183800'); c.fillStyle = g; c.fillRect(16, 48, 224, 112); }; edge(0, 48, 0, 62, 'a0'); edge(16, 0, 40, 0, '90'); edge(240, 0, 212, 0, '90'); edge(0, 160, 0, 146, '70'); // the corners of a room are always a bit darker
+      for (let i = 0; i < 30; i++) { const x = 22 + p.r() * 200, y = 52 + p.r() * 104; p.line([[x, y], [x + 10 + p.r() * 20, y + p.j(0.6)]], '#e0ab7c', 0.8, { alpha: 0.35 }); } c.fillStyle = '#2a183848'; c.beginPath(); c.ellipse(129.5, 101, 60, 27, 0, 0, 7); c.fill(); }
     p.oval(128, 98, 58, 26, '#4a7f8c', { gap: 1.8, shade: 0.15 }); p.oval(128, 98, 48, 20, '#d9b266', { gap: 1.8, shade: 0.1 }); p.oval(128, 98, 38, 15, '#4a7f8c', { gap: 1.8, shade: 0.1 });
     p.rect(0, 0, 16, 176, '#5b4860', { shade: 0 }); p.rect(240, 0, 16, 176, '#5b4860', { shade: 0 });
     ground(p, 110, 150, 36, 27, '#a87352', { angle: 0.02, gap: 3.4 });
@@ -46,12 +51,15 @@ const home = {
     ground(p, 0, 176, 256, 48, '#a98a72', { angle: 1.57, gap: 3.4 });
     for (let x = 8; x < 256; x += 12) p.line([[x, 176], [x, 224]], '#6d5344', 0.8, { smooth: false });
     p.line([[0, 224], [256, 224]], INK, 1);
+    { const c = p.c; let g = c.createLinearGradient(0, 176, 0, 192); g.addColorStop(0, '#2a1838b0'); g.addColorStop(1, '#2a183800'); c.fillStyle = g; c.fillRect(0, 176, 256, 16); g = c.createLinearGradient(0, 224, 0, 246); g.addColorStop(0, '#1b1640b8'); g.addColorStop(1, '#1b164000'); c.fillStyle = g; c.fillRect(0, 224, 256, 22); }
     for (const [a, b] of [[4, 108], [148, 252]]) { p.line([[a, 206], [b, 206]], '#f3ead8', 2.6); p.line([[a, 218], [b, 218]], '#f3ead8', 2); for (let x = a; x <= b; x += 13) { p.line([[x, 203], [x, 223]], INK, 3); p.line([[x, 203], [x, 223]], '#f3ead8', 2); } }
     ground(p, 110, 224, 36, 192, '#a9a3a8'); for (let y = 236; y < 416; y += 15) p.line([[110, y], [146, y]], INK, 0.7);
     tufts(p, 6, 230, 100, 180, 80, '#3f6a47'); tufts(p, 150, 230, 100, 180, 80, '#3f6a47');
     for (let i = 0; i < 22; i++) { const x = p.r() * 256; if (x < 104 || x > 152) p.dot(x, 236 + p.r() * 176, 1.4, p.r() < 0.5 ? '#ffd66e' : '#ee8fa6'); }
     for (const x of [30, 82, 170, 196]) { p.dot(x, 244 + p.r() * 30, 1.4, '#ffd66e'); p.dot(x + 5, 240 + p.r() * 40, 1.4, '#ee8fa6'); }
     put(p.c, 'window', 172, 24);
+    for (const [x, s] of [[158, -1], [186, 1]]) { p.shape([[x - 4, 8], [x + 4, 8], [x + 3 + s, 24], [x + 4 + s * 2, 40], [x - 4 + s * 2, 40], [x - 3 + s, 24]], '#b8564f', { gap: 1.3 }); p.line([[x, 10], [x + s, 38]], '#7a3440', 0.7, { alpha: 0.7 }); } p.line([[151, 8], [193, 8]], '#5a3a34', 1.8);
+    for (let i = 0; i < 90; i++) { const x = p.r() * 256, y = 232 + p.r() * 180; if (x > 104 && x < 152) continue; const near = Math.hypot(x - 196, y - 330) < 60; p.line([[x, y], [x + p.j(1.4), y - 3 - p.r() * 3]], near ? '#c9c46a' : '#8fa6c9', 0.6, { alpha: 0.5 }); } // grass that has caught some light
   },
   ents: (f, w) => [
     look(128, 60, 'tv', [['narrator', 'The TV is stuck between channels. It\'s been hissing since dinner.', 'You try the off switch. It\'s already off.']], { solid: [14, 9], reach: [16, 16], re: [['narrator', 'It was always on too loud. You used to shout for somebody to turn it down.', '_Nobody\'s had to all week._']] }),

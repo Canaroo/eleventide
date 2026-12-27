@@ -10,7 +10,7 @@ import { hour, maxHpFor } from './rules.js';
 import { look, giveKeep, shade } from './roomkit.js';
 import { person, door, card, cardFor, inside } from './town.js';
 import { sky, daylight } from './friday.js';
-import { MW, dx, paintMain, marquee, lamps } from './wickett.js';
+import { warmPanes, paneLight, MW, dx, paintMain, marquee, lamps } from './wickett.js';
 import { showSaturday } from './screens.js';
 
 const cols = { cols: 2, cancel: true }, F = () => game.state.flags;
@@ -245,7 +245,7 @@ async function dellSign(W, f) {
   f.sign = a; giveKeep('comma'); sfx('item'); await say('narrator', 'He gives you something from the bottom of the box. It\'s a comma. It\'s the size of your hand.'); W.checkpoint(); W.refresh();
 }
 const friendLine = { marcus: [['marcus', [':worry:Do I wear my letter jacket or is that like, showing off? At a, at one of these?']], ['me', ':soft:Wear it.'], ['marcus', ':soft:Okay. Cool. It\'s the only thing I own with buttons.']], june: [['june', [':soft:We\'re closed tomorrow, ten to one. All of us. Bev wrote the signs. She wrote them for the whole _street._']], ['me', ':worry:For shops that are already shut?'], ['june', ':soft:She said they\'d want to be asked.']], theo: [['theo', ['The Filament\'s closing for it too. It\'s never closed. There isn\'t a key.', ':soft:I\'m just going to stand a chair in front of it.']]] };
-const smain = { w: MW / 16, h: 26, outside: '#17141f', paint: paintMain('day'), solid: (x, y) => y < 12 || y > 24, name: 'Main Street, Saturday', task: satTask, music: 'town', sky, ambient: ['#fff6e6', '#efe3d6'], air: 'leaves',
+const smain = { w: MW / 16, h: 26, outside: '#17141f', paint: paintMain('day'), under: warmPanes, spill: paneLight, solid: (x, y) => y < 12 || y > 24, name: 'Main Street, Saturday', task: satTask, music: 'town', sky, ambient: ['#fff6e6', '#efe3d6'], air: 'leaves',
   spawns: { west: [36, 206, 'right'], east: [872, 250, 'left'] },
   ents: (f, W) => [
     { x: 6, y: 250, touch: [0, 192, 18, 400], onTouch: (w) => w.goto('sside', 'main') }, { x: 906, y: 250, touch: [892, 192, 912, 400], onTouch: async (w) => { w.p.x = 878; w.resetTrail(); await say('narrator', 'The lake\'s down there. It\'ll be there Sunday, too. It\'s good like that.'); } },

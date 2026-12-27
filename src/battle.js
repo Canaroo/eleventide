@@ -1,6 +1,7 @@
 // Turn-based battles: commands, rolling HP, emotions, dodging, and Crouton.
 import { game, setScene, transition, changeTension, applySettings, plays } from './core.js';
 import { view, put, panel, meter, drawText, textWidth, clamp, lerp, rng, canvas, Pencil, MOOD, INK, PAPER, mix, rand, wrapText } from './gfx.js';
+import { paintStage } from './storybook.js';
 import { say, choose, wait, setTextBox, drawNote, inked, abortAll, ABORT, talking } from './ui.js';
 import { showPad, setDrag, dir, slowHeld, padMode, currentList, showFocus } from './touch.js';
 import { play, sfx, setScore, tapeStop, humTune } from './audio.js';
@@ -68,9 +69,9 @@ export class Battle {
   enter() {
     setTextBox(() => this.noteBox);
     setDrag((kind, x, y, type) => this.drag(kind, x, y, type));
-    this.bg = {}; play(this.def.music); showPad('tap'); this.run();
+    this.bg = {}; this.stage = null; play(this.def.music); showPad('tap'); this.run();
   }
-  resize() { this.bg = {}; }
+  resize() { this.bg = {}; this.stage = null; }
   /** Where everything goes: header, meters, foe, note or dodge box, then the party and your cards close to the thumb. */
   get L() {
     const top = view.st + 3, bot = view.H - view.sb, extra = Math.max(0, bot - top - 324), hud = top + 33, foot = hud + 120 + extra * 0.26;
@@ -404,8 +405,13 @@ export class Battle {
     };
     if (this.bgMix < 1) one(this.bgFrom, 1);
     one(this.foeMood, this.bgMix);
-    const g = c.createLinearGradient(0, 0, 0, view.H); g.addColorStop(0, '#1514208c'); g.addColorStop(0.35, '#15142030'); g.addColorStop(1, '#151420c0');
-    c.fillStyle = g; c.fillRect(0, 0, view.W, view.H);
+    const foot = this.L.foot, key = foot + '|' + view.W + '|' + view.H;
+    if (this.stage?.key !== key) { const k = Math.min(view.k, 3), cv = canvas(view.W * k, view.H * k), q = cv.getContext('2d'); q.scale(k, k); paintStage(new Pencil(q, 77), view.W, view.H, foot, this.def.stage || 'street'); this.stage = { cv, key }; }
+    c.drawImage(this.stage.cv, 0, 0, view.W, view.H);
+    // The one you're facing is the brightest thing in the room
+    const pulse = game.settings.lessFlash ? 1 : 1 + Math.sin(this.t * 1.7) * 0.05, col = mix(MOOD[this.foeMood].color, '#000000', 0.5), cy = foot - 46; c.save(); c.globalCompositeOperation = 'screen';
+    let g = c.createRadialGradient(view.W / 2, cy, 6, view.W / 2, cy, 92 * pulse); g.addColorStop(0, col); g.addColorStop(0.5, mix(col, '#000000', 0.62)); g.addColorStop(1, '#000000'); c.fillStyle = g; c.fillRect(0, 0, view.W, foot - 12);
+    c.translate(view.W / 2, foot + 4); c.scale(1, 0.24); g = c.createRadialGradient(0, 0, 4, 0, 0, 96 * pulse); g.addColorStop(0, mix(col, '#000000', 0.15)); g.addColorStop(1, '#000000'); c.fillStyle = g; c.fillRect(-100, -100, 200, 200); c.restore();
   }
   drawScreen(c, x, y, s) { // the picture on the Midnight Static's screen
     c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.rect(-34, -62, 54, 48); c.clip();

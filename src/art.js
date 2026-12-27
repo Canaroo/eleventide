@@ -1,11 +1,15 @@
 // Every drawing in the game, as pencil strokes. The origin is the feet or base centre unless noted.
-import { defineArt, INK, PAPER, MOOD, mix } from './gfx.js';
+import { defineArt, INK, PAPER, MOOD, mix, clamp } from './gfx.js';
 
 export const C = {
   hair: '#5a3f58', skin: '#efb88c', teal: '#2fa79c', coral: '#ea604a', jeans: '#4d62a6', white: '#fbf6ea',
   gray: '#8b8a9c', cream: '#ecb877', yellow: '#f7c63c', brown: '#87583a', leaf: '#5d8f58', amber: '#ffbf52',
 };
 export const soft = { wob: 0.18, gap: 1.1 };
+/** Skin is coloured in more gently than cloth, so faces stay clear. */
+export const skin = { wob: 0.14, gap: 0.9, hatch: 0.24, shade: 0.2, base: 0.12 };
+/** An eye with a catch of light in it, small as it is. */
+export const eye = (p, x, y, s = 1) => { p.oval(x, y, 1.05 * s, 1.35 * s, INK, { edge: null, shade: 0, hatch: 0, base: 0, wob: 0.03 }); p.dot(x - 0.35 * s, y - 0.55 * s, 0.38 * s, '#fffaf0'); };
 
 /* ---------- The boy: arg = direction + step (0..3) ---------- */
 const boy = (p, arg) => {
@@ -20,9 +24,9 @@ const boy = (p, arg) => {
     p.shape([[-4, -17], [3.5, -17], [4.5, -8], [-4.5, -8]], C.teal, soft);
     p.oval(-0.5 - s * 0.7, -11.5, 1.9, 4.2, mix(C.teal, INK, 0.2), soft);
     p.oval(-0.5 - s * 1.1, -7.8, 1.4, 1.3, C.skin, soft);
-    p.oval(1, -23, 6.4, 6.4, C.skin, soft);
+    p.oval(1, -23, 6.4, 6.4, C.skin, skin); p.scribble(3.4, -21.6, 2.4, 1.6, '#e8795f', { alpha: 0.4 });
     p.shape([[-7, -21], [-7, -28], [-1, -31.5], [5, -30], [7, -26], [3, -26.5], [1.5, -23], [-1, -22], [-2, -18]], C.hair, soft);
-    p.dot(5, -23.3, 0.9); p.line([[5, -19.7], [6.4, -20]], INK, 0.6);
+    eye(p, 5, -23.2); p.line([[5, -19.7], [6.4, -20]], INK, 0.6);
     p.line([[-3.5, -17], [0, -15.6], [3.5, -17]], C.coral, 2.2); p.oval(1, -16, 1.8, 2, C.coral, soft);
     return;
   }
@@ -34,9 +38,9 @@ const boy = (p, arg) => {
   if (dir === 'down') {
     p.line([[-3.4, -11], [3.4, -11]], mix(C.teal, INK, 0.5), 0.6);
     p.line([[-1.4, -16], [-1.6, -13]], C.white, 0.6); p.line([[1.4, -16], [1.6, -13.4]], C.white, 0.6);
-    p.oval(0, -22.5, 6.6, 6.2, C.skin, soft);
+    p.oval(0, -22.5, 6.6, 6.2, C.skin, skin);
     p.shape([[-7.4, -20.5], [-7.6, -27], [-3, -31.5], [3.5, -31.5], [7.6, -27], [7.3, -20.5], [5.6, -24.5], [2.5, -26], [0.5, -24], [-1.5, -26.3], [-5, -24.2]], C.hair, soft);
-    p.dot(-2.6, -21.6, 0.95); p.dot(2.6, -21.6, 0.95);
+    eye(p, -2.6, -21.6); eye(p, 2.6, -21.6); p.line([[-4.4, -28.6], [-1.6, -30], [1.4, -30]], mix(C.hair, '#ffd9c0', 0.45), 1, { alpha: 0.7 });
     p.line([[-1.2, -18.7], [0.3, -18.3], [1.5, -18.8]], INK, 0.6);
     p.line([[-3.8, -23.9], [-1.8, -24]], C.hair, 0.7); p.line([[1.8, -24], [3.8, -23.9]], C.hair, 0.7);
     p.scribble(-5, -20.6, 2, 1.4, '#e8795f', { alpha: 0.5 }); p.scribble(3, -20.6, 2, 1.4, '#e8795f', { alpha: 0.5 });
@@ -101,8 +105,8 @@ defineArt('sis', [-11, -29, 22, 31], (p, arg) => {
     p.oval(0, -20, 7.6, 7.2, C.yellow, soft);
     if (back) { p.shape([[-4, -25], [0, -29], [4, -25]], C.yellow, soft); p.line([[0, -26], [0, -14]], mix(C.yellow, INK, 0.35), 0.6); return; }
     const x = side ? 2.6 : 0;
-    p.oval(x, -19.4, side ? 4.4 : 5.6, 5.4, C.skin, soft); p.shape(side ? [[-1.4, -17], [-1.6, -23], [2.4, -25], [6.4, -22.6], [3.4, -21.6], [1, -20]] : [[-5.8, -17], [-5.4, -23], [0, -25], [5.4, -23], [5.8, -17], [4, -21], [0.6, -22.4], [-3.6, -20.6]], C.brown, soft);
-    if (side) { p.dot(4.6, -18.8, 0.85); p.line([[4.6, -16.2], [6, -16.4]], INK, 0.6); } else { p.dot(-2.1, -18.6, 0.85); p.dot(2.1, -18.6, 0.85); p.line([[-1.4, -16.4], [0, -15.9], [1.4, -16.4]], INK, 0.6); }
+    p.oval(x, -19.4, side ? 4.4 : 5.6, 5.4, C.skin, skin); p.shape(side ? [[-1.4, -17], [-1.6, -23], [2.4, -25], [6.4, -22.6], [3.4, -21.6], [1, -20]] : [[-5.8, -17], [-5.4, -23], [0, -25], [5.4, -23], [5.8, -17], [4, -21], [0.6, -22.4], [-3.6, -20.6]], C.brown, soft);
+    if (side) { eye(p, 4.6, -18.8, 0.92); p.line([[4.6, -16.2], [6, -16.4]], INK, 0.6); } else { eye(p, -2.1, -18.6, 0.92); eye(p, 2.1, -18.6, 0.92); p.line([[-1.4, -16.4], [0, -15.9], [1.4, -16.4]], INK, 0.6); }
     return;
   }
   p.rect(-3.4, -4, 2.8, 3.4, C.coral, soft); p.rect(0.6, -4, 2.8, 3.4, C.coral, soft);
@@ -110,9 +114,9 @@ defineArt('sis', [-11, -29, 22, 31], (p, arg) => {
   p.oval(-6, -9.5, 1.8, 3.8, C.yellow, soft); p.oval(6, arg === 'wave' ? -15 : -9.5, 1.8, 3.8, C.yellow, soft);
   p.line([[0, -14], [0, -4.5]], mix(C.yellow, INK, 0.4), 0.6); p.dot(-1.2, -11, 0.5); p.dot(-1.2, -7.6, 0.5);
   p.oval(0, -20, 7.6, 7.2, C.yellow, soft);
-  p.oval(0, -19.4, 5.6, 5.4, C.skin, soft);
+  p.oval(0, -19.4, 5.6, 5.4, C.skin, skin);
   p.shape([[-5.8, -17], [-5.4, -23], [0, -25], [5.4, -23], [5.8, -17], [4, -21], [0.6, -22.4], [-3.6, -20.6]], C.brown, soft);
-  p.dot(-2.1, -18.6, 0.85); p.dot(2.1, -18.6, 0.85); p.line([[-1.4, -16.4], [0, -15.7], [1.4, -16.4]], INK, 0.6);
+  eye(p, -2.1, -18.6, 0.92); eye(p, 2.1, -18.6, 0.92); p.line([[-1.4, -16.4], [0, -15.7], [1.4, -16.4]], INK, 0.6);
   p.scribble(-4.4, -17.6, 1.8, 1.3, '#e8795f', { alpha: 0.5 }); p.scribble(2.6, -17.6, 1.8, 1.3, '#e8795f', { alpha: 0.5 });
 }, 3);
 defineArt('dot', [-14, -33, 32, 35], (p) => {
@@ -336,7 +340,7 @@ defineArt('tree', [-24, -58, 48, 61], (p, arg) => {
   p.shape([[-4, 0], [-3, -22], [3, -22], [4, 0]], '#7a5240');
   const g = arg === 'odd' ? '#7a6ab4' : '#54805a';
   p.shape([[-20, -26], [-19, -40], [-9, -52], [6, -55], [18, -43], [20, -28], [8, -19], [-8, -19]], g, { gap: 1.6, wob: 0.7 });
-  p.shape([[-9, -34], [-6, -46], [6, -48], [12, -38], [4, -30]], mix(g, '#ffe9a0', 0.25), { edge: null, gap: 1.6, wob: 0.6 });
+  const c = p.c; for (let i = 0; i < 46; i++) { const a = p.r() * 6.3, q = Math.sqrt(p.r()), x = Math.cos(a) * q * 18, y = -37 + Math.sin(a) * q * 15, l = clamp(0.5 - (x * 0.6 + (y + 37)) / 26, 0, 1); p.oval(x, y, 2.6 + p.r() * 1.6, 1.8 + p.r(), l > 0.5 ? mix(g, '#ffe9a0', (l - 0.5) * 0.95) : mix(g, '#2a2152', (0.5 - l) * 0.75), { edge: null, shade: 0, base: 0, gap: 1, hatch: 0.4 }); } // clumps of leaves, lit from the upper left
 });
 defineArt('bush', [-13, -15, 26, 18], (p) => p.shape([[-10, 0], [-11, -7], [-4, -12], [5, -12], [11, -6], [10, 0]], '#5d8f58', { wob: 0.6 }));
 defineArt('flamingo', [-9, -24, 18, 26], (p) => {

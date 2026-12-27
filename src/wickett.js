@@ -1,5 +1,6 @@
 // Wickett, on Lake Wickett. We Leave a Light On. One street and one shoreline, each built three ways: now, then, and asleep.
-import { put, INK, mix, drawText, wrapText } from './gfx.js';
+import { put, INK, mix, drawText, wrapText, defineArt } from './gfx.js';
+import { wash, cloud, ridge } from './storybook.js';
 import { say, wait, choose } from './ui.js';
 import { game } from './core.js';
 import { sfx } from './audio.js';
@@ -29,20 +30,54 @@ export const dx = (id) => { const s = SHOPS.find((q) => q.id === id); return s.x
 /** Dell changes the marquee every morning. Nobody asked him to. */
 export const MARQUEE = { day: ['FRIDAY', 'STILL HERE, SO ARE YOU'], dusk: ['FRIDAY, LATE', 'IT GETS DARK EARLY. SO CAN YOU'], night: ['NOW SHOWING', 'EVERYBODY'], past: ['TONIGHT', 'A STAR IS LATE FOR SUPPER'] };
 
+/** What's behind Main Street: the sky, the far shore's hills, then the old end of town, each a little slower than the street. */
+const SKIES = {
+  day: [[0, '#6fa9cf'], [0.34, '#a3cbdc'], [0.62, '#dfe3cf'], [0.8, '#f6d9ab'], [1, '#f3bd8f']], dusk: [[0, '#3f3f7c'], [0.3, '#7a5a93'], [0.52, '#c9707f'], [0.7, '#f09a68'], [1, '#ffd48a']],
+  night: [[0, '#1b1a44'], [0.4, '#332f6c'], [0.72, '#5a4a86'], [1, '#86618f']], past: [[0, '#1f2756'], [0.4, '#454487'], [0.7, '#8a5f8f'], [1, '#e09a80']], dream: [[0, '#1d1a4c'], [0.4, '#43357e'], [0.72, '#7a4f98'], [1, '#b46a9c']],
+};
+const HILLS = { day: ['#9db8b4', '#7f9f8d', '#6d8a78'], dusk: ['#8f6288', '#694d78', '#4d3d68'], night: ['#403c70', '#33305e', '#282650'], past: ['#5a5484', '#454472', '#363660'], dream: ['#5a4688', '#443a74', '#342e60'] };
+const farMain = (mode) => (h) => {
+  const m = mode === 'day' ? h || 'day' : mode, hl = HILLS[m] || HILLS.day, dark = m !== 'day' && m !== 'dusk', lit = m === 'day' ? null : '#ffd37a';
+  return [
+    { depth: 0, h: 192, paint(p, w) { wash(p, 0, 0, w, 192, SKIES[m] || SKIES.day, { stars: dark ? 130 : m === 'dusk' ? 14 : 0, starTo: 0.55 }); if (m === 'day') { cloud(p, w * 0.26, 44, 1.25, '#fff8e8', '#9dbccb'); cloud(p, w * 0.8, 74, 0.8, '#fff3dc', '#b9c6c4'); } if (m === 'dusk') { cloud(p, w * 0.72, 50, 1.2, '#f6a58a', '#6b4c86'); cloud(p, w * 0.2, 78, 0.85, '#ffc08a', '#8f5a88'); } } },
+    { depth: 0.18, h: 192, paint(p, w) { ridge(p, w, 192, 112, 9, hl[0], { seed: 1.3 }); ridge(p, w, 192, 130, 7, mix(hl[0], hl[1], 0.6), { seed: 4.1, step: 9, bumps: 5 }); } },
+    { depth: 0.42, h: 192, paint(p, w) { // the works, the water tower and other people's roofs
+      const c1 = hl[1], c2 = hl[2], o = { gap: 2, edge: mix(c2, INK, 0.45), ew: 0.6, shade: 0.25, base: 0.1 };
+      for (let x = -8, i = 0; x < w; i++) { const a = 26 + p.r() * 26, t = 126 - p.r() * 18; if (i % 3 !== 1) p.poly([[x, 192], [x, t + 10], [x + a / 2, t], [x + a, t + 10], [x + a, 192]], mix(c1, c2, p.r()), o); else p.rect(x, t + 6, a, 70, mix(c1, c2, p.r()), o); if (lit) for (let k = 0; k < 3; k++) if (p.r() < 0.6) p.rect(x + 5 + k * 7, t + 15 + p.r() * 8, 3, 4, lit, { edge: null, shade: 0, base: 0 }); x += a + p.r() * 12; }
+      for (const x of [w * 0.62, w * 0.62 + 24]) { p.rect(x, 74, 7, 100, mix(c1, c2, 0.4), o); p.rect(x - 1, 72, 9, 4, c2, o); }
+      const T = w * 0.36, leg = mix(c2, INK, 0.25); for (const d of [-12, -4, 4, 12]) p.line([[T + d * 0.8, 72], [T + d * 1.35, 160]], leg, 1.6); for (const y of [80, 100, 120]) { p.line([[T - 12, y], [T + 13, y + 15]], leg, 0.7); p.line([[T + 12, y], [T - 13, y + 15]], leg, 0.7); }
+      p.shape([[T - 18, 44], [T - 18.5, 62], [T - 11, 72], [T, 75], [T + 11, 72], [T + 18.5, 62], [T + 18, 44]], mix(c1, '#ffffff', 0.2), { ...o, gap: 1.6 }); p.shape([[T - 19, 46], [T - 10, 35], [T, 30], [T + 10, 35], [T + 19, 46]], c2, o); p.line([[T, 30], [T, 23]], leg, 1); p.line([[T - 21, 63], [T + 21, 63]], leg, 1.2); if (lit) p.dot(T, 22, 1.4, '#ff8a70'); p.text('WICKETT', T, 49, mix(c2, INK, 0.5), 8.4);
+      ridge(p, w, 192, 158, 4, c2, { seed: 2.2, step: 7, bumps: 8 }); } },
+  ];
+};
+/** The glass in every shop that's open, for lighting it from inside. */
+const panes = SHOPS.filter((q) => !q.shut).flatMap((q) => [[6, q.door - 11], [q.door + 11, q.w - 6]].filter(([a, b]) => b - a > 8).map(([a, b]) => ({ x: q.x + a, w: b - a, id: q.id })));
+defineArt('pane', [0, 0, 60, 27], (p, arg) => { // somebody's still in there
+  const w = +arg.split(':')[0], n = +arg.split(':')[1], c = p.c; c.save(); c.beginPath(); c.rect(0, 0, w, 27); c.clip(); wash(p, 0, 0, w, 27, [[0, '#ffe7a6'], [0.6, '#ffc968'], [1, '#ee9c4c']]);
+  const d = '#8a4a3c'; p.line([[w * 0.5, 0], [w * 0.5, 6]], d, 0.7); p.poly([[w * 0.5 - 4, 9], [w * 0.5 - 1.5, 5.4], [w * 0.5 + 1.5, 5.4], [w * 0.5 + 4, 9]], d, { edge: null }); p.rect(-1, 21, w + 2, 8, '#a85c40', { edge: null });
+  const x = n % 2 ? w * 0.3 : w * 0.68; if (n % 3 !== 2) { p.oval(x, 14.4, 2.7, 2.9, d, { edge: null }); p.shape([[x - 5, 28], [x - 4, 19.4], [x, 17.6], [x + 4, 19.4], [x + 5, 28]], d, { edge: null }); } else for (let i = 3; i < w; i += 5) p.rect(i, 16 - (i % 3), 3, 6, d, { edge: null });
+  p.line([[3, 21], [12, 4]], '#fff6d8', 1.6, { alpha: 0.5 }); c.restore(); p.line([[0, 0], [w, 0], [w, 27], [0, 27], [0, 0]], INK, 0.8, { smooth: false });
+});
+export const warmPanes = (c) => { if (hour(F()) === 'day') return; panes.forEach((q, i) => put(c, 'pane', q.x, BASE - 35, { arg: q.w + ':' + i })); for (const q of SHOPS) if (!q.shut) { c.fillStyle = '#ffcf7ad0'; c.fillRect(q.x + q.door - 4.4, BASE - 28.4, 8.8, 11.8); } };
+export const paneLight = (f) => hour(f) === 'day' ? [] : panes.flatMap((q) => [[q.x, q.x + q.w, BASE - 36, 27, '#ffe9c0', 0, 1.6], [q.x, q.x + q.w, BASE - 6, 92, '#ffc47a', 0, 1.7]]);
+
 export function paintMain(mode) {
-  return (p, w, h) => {
-    const c = p.c, past = mode === 'past', dream = mode === 'dream', top = dream ? ['#2a2558', '#4b3f86', '#7a5b9a'] : past ? ['#2b3566', '#54508a', '#b0788a'] : ['#9fc4d9', '#b9d4dc', '#e6dccb'];
-    top.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, i * 34, w, 36); p.scribble(0, i * 34, w, 36, mix(q, '#ffffff', 0.25), { gap: 5, w: 1.8, alpha: 0.4, angle: -0.6 }); });
-    if (past || dream) for (let i = 0; i < 120; i++) p.dot(p.r() * w, p.r() * 80, 0.4 + p.r() * 0.9, '#fff3c8');
-    ground(p, 0, 96, w, 96, top[2]); for (let x = -20; x < w; x += 58 + p.r() * 30) p.shape([[x, 190], [x + 4, 120 - p.r() * 14], [x + 40, 112 - p.r() * 18], [x + 80, 124], [x + 92, 190]], dream ? '#3c3670' : past ? '#3f4a5e' : '#8fa88a', { gap: 2.6, edge: null });
+  const paint = (p, w, h) => {
+    const c = p.c, past = mode === 'past', dream = mode === 'dream';
     ground(p, 0, BASE - 2, w, 34, '#c4bcc4'); ground(p, 0, 222, w, 70, dream ? '#6f6a92' : '#8d8896', { gap: 3 }); ground(p, 0, 292, w, 26, '#c4bcc4'); ground(p, 0, 318, w, h - 318, dream ? '#5a6f8a' : '#86a86c');
     for (const y of [222, 292, 318]) p.line([[0, y], [w, y]], INK, 0.9, { smooth: false }); for (let x = 6; x < w; x += 24) { p.line([[x, BASE], [x - 3, 222]], INK, 0.5, { alpha: 0.45 }); p.line([[x, 292], [x - 2, 318]], INK, 0.5, { alpha: 0.45 }); } for (let x = 14; x < w; x += 34) p.rect(x, 255, 16, 3, '#f5d57a', { edge: null, shade: 0 });
+    { let g = c.createLinearGradient(0, BASE - 2, 0, BASE + 15); g.addColorStop(0, '#2a21528a'); g.addColorStop(1, '#2a215200'); c.fillStyle = g; c.fillRect(0, BASE - 2, w, 18); for (const y of [222, 318]) { g = c.createLinearGradient(0, y, 0, y + 9); g.addColorStop(0, '#2a215266'); g.addColorStop(1, '#2a215200'); c.fillStyle = g; c.fillRect(0, y, w, 9); } } // kerbs and walls sit on the ground
+    for (let i = 0; i < 26; i++) { const x = p.r() * w, y = 228 + p.r() * 58; p.line([[x, y], [x + 12 + p.r() * 30, y + p.j(1)]], p.r() < 0.5 ? '#a9a3b2' : '#6d687c', 1.1, { alpha: 0.35 }); }
     tufts(p, 0, 326, w, h - 330, 260, dream ? '#3f5570' : '#5a8450'); if (mode === 'day') for (let i = 0; i < 150; i++) p.oval(p.r() * w, 296 + p.r() * (h - 300), 2, 1.2, ['#e8a13a', '#d8705a', '#c9b04a'][i % 3], { shade: 0, base: 0.8, ew: 0.3 });
     for (const s of SHOPS) facade(p, s.x, BASE, s.w, s.h, { ...s, name: past ? s.past : s.name, mode });
+    for (let i = 1; i < SHOPS.length; i++) { const A = SHOPS[i - 1], x = A.x + A.w + 1, g = Math.min(26, SHOPS[i].x - x - 1); p.rect(x, BASE - 25, g, 25, dream ? '#4a4478' : '#8a7568', { gap: 1.8, shade: 0.6 }); for (let k = 3; k < g; k += 5) p.line([[x + k, BASE - 24], [x + k, BASE]], '#4a3f48', 0.6); } // back fences in the gaps
     const r = SHOPS[4]; p.rect(r.x - 6, 134, r.w + 12, 24, past || dream ? '#fff1c0' : '#efe6d8', { gap: 2, shade: 0.1 }); for (let x = r.x - 2; x < r.x + r.w + 6; x += 7) for (const y of [135.6, 156.4]) p.dot(x, y, 1.1, past || dream ? '#ffcf4a' : '#a8a0a8');
     p.oval(290, 376, 44, 17, '#a59fae', { gap: 2 }); // where the bulb stands
     if (mode === 'day') for (const x of [400, 430]) p.line([[x, 226], [x + 12, 240], [x + 6, 258], [x + 20, 280]], '#4b4a5c', 1, { alpha: 0.6 });
   };
+  paint.far = farMain(mode); paint.sky = 150;
+  paint.near = [...Array.from({ length: 6 }, (_, i) => ({ art: 'near-grass', x: i * 238 - 20, depth: 1.25, dy: 4 })), { art: 'near-branch', x: -8, depth: 1.35, top: 1 }, { art: 'near-branch', x: 560, depth: 1.35, top: 1, flip: true }, { art: 'near-branch', x: 830, depth: 1.35, top: 1 }];
+  return paint;
 }
 export const marquee = (mode, own) => ({ x: 488, y: 168, z: 1, draw(c) { const m = own?.() || MARQUEE[mode || hour(F())] || MARQUEE.day; drawText(c, m[0], 488, 137, '#c9483f', 8, 'center'); wrapText(c, m[1], 104, 7).slice(0, 2).forEach((q, i) => drawText(c, q, 488, 145 + i * 5.6, INK, m[1].length > 26 ? 6.4 : 7.2, 'center')); } });
 export const lamps = (mode, xs = [136, 230, 430, 632, 834]) => xs.map((x) => ({ x, y: 218, art: 'streetlamp', arg: mode ? 'on' : F().dusk ? 'on' : 'off', solid: [3, 3], light: mode || F().dusk ? [86, mode === 'past' ? '#ffd98a' : '#ffbf5e', 0, -46] : null }));
@@ -72,7 +107,7 @@ const pim = person('pim', 214, 334, { day: [
   }], [['pim', [':worry:Is he coming? The button man? It\'s Friday. He gets a red one on Fridays.']], ['me', [':sad:...He can\'t come today.']], ['pim', 'Okay. I\'ll save it.'], ['pim', ':soft:You can take it to him. But don\'t bend it.'], () => say('narrator', 'You take the red leaf. You don\'t bend it. _You hold it flat, inside the list, all day._')], [['pim', ':happy:LEAVES!']]],
 dusk: [[['pim', [':worry:My mom says I have to come in now. But the shop\'s OPEN.', 'Can you watch the shop?']], ['me', ':soft:Sure. For a minute.'], ['pim', ':happy:If anyone comes, they\'re five cents. If they\'re sad they\'re _free._']]] });
 const main = mainRoom('day', {
-  name: (f) => (f.dusk ? 'Main Street, 5 PM' : 'Main Street, Wickett'), task: today, music: 'town', sky, ambient: ['#fff6e6', '#efe3d6'], air: 'leaves',
+  under: warmPanes, spill: paneLight, name: (f) => (f.dusk ? 'Main Street, 5 PM' : 'Main Street, Wickett'), task: today, music: 'town', sky, ambient: ['#fff6e6', '#efe3d6'], air: 'leaves',
   spawns: { west: [36, 206, 'right'], bev: [84, 208, 'down'], pruitt: [183, 208, 'down'], okafor: [274, 208, 'down'], arcade: [682, 208, 'down'], east: [872, 250, 'left'] },
   ents: (f, W) => { const d = f.dusk; return [
     { x: 6, y: 250, touch: [0, 192, 18, 400], onTouch: (w) => w.goto('fside', 'main') }, { x: 906, y: 250, touch: [892, 192, 912, 400], onTouch: (w) => w.goto('lake', 'west') },

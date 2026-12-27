@@ -23,8 +23,10 @@ export const blank = (id, x, y) => ({ x, y, a: 0, update(e, dt, W) {
 }, draw(c, t, e) { if (e.a > 0) put(c, 'blank', x, y, { arg: shade(), alpha: e.a * 0.72 }); } });
 export const ground = (p, x, y, w, h, col, o = {}) => {
   p.c.fillStyle = mix(col, '#f3ead8', 0.12); p.c.fillRect(x, y, w, h);
-  p.scribble(x, y, w, h, mix(col, INK, 0.16), { gap: 2.6, w: 1.5, alpha: 0.4, angle: -0.9, ...o });
-  p.scribble(x, y, w, h, mix(col, '#fff3d0', 0.35), { gap: 5, w: 1.2, alpha: 0.35, angle: -0.6 });
+  p.scribble(x, y, w, h, mix(col, INK, 0.14), { gap: 2.4, w: 1.3, alpha: 0.3, angle: -0.9, ...o });
+  p.scribble(x, y, w, h, mix(col, '#fff3d0', 0.35), { gap: 4.4, w: 1.2, alpha: 0.28, angle: -0.6 });
+  // Worn and shaded patches, so a big stretch of one colour doesn't lie flat
+  if (w * h > 5000) { const c = p.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (let i = 0, n = Math.min(60, w * h / 2600); i < n; i++) { const a = x + p.r() * w, b = y + p.r() * h, R = 14 + p.r() * 26, q = p.r() < 0.55 ? mix(col, '#2a2350', 0.42) : mix(col, '#fff0c4', 0.6), g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, q + '40'); g.addColorStop(1, q + '00'); c.save(); c.translate(a, b); c.scale(1.5, 0.6); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); } c.restore(); }
 };
 export const tufts = (p, x, y, w, h, n, col) => { for (let i = 0; i < n; i++) { const a = x + p.r() * w, b = y + p.r() * h; p.line([[a - 1.6, b - 2.6], [a, b]], col, 0.7); p.line([[a + 1.6, b - 3], [a, b]], col, 0.7); } };
 export const lit = [92, '#ffb347', 0, -30];

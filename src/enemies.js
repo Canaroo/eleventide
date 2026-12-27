@@ -107,7 +107,7 @@ export const FOES = {
     beaten: ['The leg goes. The chair comes down all at once, in pieces, still apologizing.', '_Thursday, it says. He said Thursday._'],
   },
   static: {
-    name: 'The Midnight Static', art: 'foe-static', level: 3, xp: 38, hp: 170, mood: 'rattled', music: 'boss', boss: true,
+    name: 'The Midnight Static', art: 'foe-static', stage: 'home', level: 3, xp: 38, hp: 170, mood: 'rattled', music: 'boss', boss: true,
     intro: ['Every dead television on the street turns to face you.', 'The noise between stations has found a shape. It\'s holding something yellow.'],
     again: 'For a second, every screen shows you walking up this street. You\'re wearing the same hoodie. It\'s not tonight.',
     attacks: ['snow', 'scan'],

@@ -1,6 +1,6 @@
 // Everybody in Wickett: what they wear, how they sound, and one drawing that fits them all.
 import { defineArt, INK, mix } from './gfx.js';
-import { C, soft, look2, eyes, brows, lips, blush, FACE, boyAs } from './art.js';
+import { skin, eye, C, soft, look2, eyes, brows, lips, blush, FACE, boyAs } from './art.js';
 import { addVoice } from './ui.js';
 import { addTone } from './audio.js';
 
@@ -83,9 +83,9 @@ function person(p, arg) {
   if (q.bow && d === 'd') p.poly([[-3, -18], [3, -15.4], [3, -18], [-3, -15.4]], '#c9483f', o);
   if (d === 's') p.oval(-0.4 - st * 0.7, -12, 1.8, 4.3, mix(coat, INK, 0.15), o), p.oval(-0.4 - st, -8.2, 1.3, 1.2, q.skin, o);
   const y = -24, x = d === 's' ? 1 : 0; if (q.style === 'long') hair(p, q, y, d, 1);
-  p.oval(x, y, 6.6, 6.3, q.skin, o); hair(p, q, y, d);
+  p.oval(x, y, 6.6, 6.3, q.skin, skin); if (d !== 'u') for (const s of d === 's' ? [3.4] : [-5, 3]) p.scribble(s, y + 1.6, 2, 1.4, '#e8795f', { alpha: 0.32 }); hair(p, q, y, d);
   if (d !== 'u') {
-    if (d === 's') { p.dot(4.8, y - 0.2, 0.9); p.line([[4.8, y + 3.4], [6.2, y + 3.1]], INK, 0.6); } else { p.dot(-2.5, y + 0.6, 0.95); p.dot(2.5, y + 0.6, 0.95); p.line([[-1.4, y + 3.7], [0, y + 4.2], [1.4, y + 3.7]], INK, 0.6); }
+    if (d === 's') { eye(p, 4.8, y - 0.2); p.line([[4.8, y + 3.4], [6.2, y + 3.1]], INK, 0.6); } else { eye(p, -2.5, y + 0.6); eye(p, 2.5, y + 0.6); p.line([[-1.4, y + 3.7], [0, y + 4.2], [1.4, y + 3.7]], INK, 0.6); }
     if (q.glasses) for (const s of d === 's' ? [1.8] : [-1, 1]) { p.line(Array.from({ length: 9 }, (_, i) => [s * 2.6 + Math.cos(i * 0.785) * 2, y + 0.5 + Math.sin(i * 0.785) * 1.9]), INK, 0.7); }
     if (q.beard) p.shape(d === 's' ? [[1, y + 2], [6.4, y + 2.4], [5, y + 6.4], [0, y + 5]] : [[-5.6, y + 1.6], [-3, y + 3], [3, y + 3], [5.6, y + 1.6], [3.4, y + 6.8], [-3.4, y + 6.8]], q.hair, o);
     if (q.stache) p.shape(d === 's' ? [[3, y + 2], [7, y + 2.2], [5, y + 3.6]] : [[-3.6, y + 3.2], [0, y + 1.7], [3.6, y + 3.2], [0, y + 3.4]], q.style === 'bald' ? q.hair : '#8f7f74', o);

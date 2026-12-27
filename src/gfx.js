@@ -117,11 +117,13 @@ export class Pencil {
         const w = x1 - x0, h = y1 - y0;
         this.hatch(x0 + w * 0.55, y0 + h * 0.35, x1 + w * 0.25, y1 + h * 0.2, mix(color, INK, 0.45), { gap: gap * 1.2, angle: angle + 0.25, alpha: shade, w: gap * 0.6 });
       }
+      if (shade && !this.bare && x1 - x0 > 9) this.hatch(x0 - 2, y0 - 2, x0 + (x1 - x0) * 0.4, y0 + (y1 - y0) * 0.45, mix(color, '#fff1c9', 0.55), { gap: gap * 1.5, angle: angle + 0.1, alpha: 0.34, w: gap * 0.7 });
       c.restore();
     }
     if (edge && this.bare) { c.strokeStyle = '#8f8794'; c.lineWidth = Math.min(ew, 0.8); c.globalAlpha = 0.75; c.stroke(p); c.globalAlpha = 1; } else if (edge) {
-      c.strokeStyle = edge; c.lineWidth = ew; c.globalAlpha = 0.92; c.stroke(p);
-      if (ew >= 0.7) { c.globalAlpha = 0.35; c.lineWidth = ew * 0.6; c.stroke(this.path(pts, { ...o, wob: (o.wob ?? 0.3) * 1.9 })); }
+      // Outlines carry a little of the colour they hold, and press harder on the side away from the light
+      c.strokeStyle = edge === INK && color ? mix(color, INK, 0.84) : edge; c.lineWidth = ew * 0.82; c.globalAlpha = 0.92; c.stroke(p);
+      if (ew >= 0.5) { c.save(); c.translate(ew * 0.34, ew * 0.42); c.globalAlpha = 0.62; c.lineWidth = ew * 0.72; c.stroke(p); c.restore(); }
       c.globalAlpha = 1;
     }
   }
@@ -151,6 +153,19 @@ const defs = new Map();
 let cache = new Map();
 export const clearArt = () => { cache = new Map(); };
 /** box = [x, y, w, h] around the origin. boil = how many redrawn variants shimmer. */
+/** People, the cat and everybody you fight: a firmer outline and light from one side, so they stand off the page. */
+const FIGURES = new Set(['me', 'crouton', 'sis', 'dot', 'gerald', 'folk']);
+export const defBox = (name) => defs.get(name).box;
+function figure(cv, k) {
+  const out = canvas(cv.width, cv.height), c = out.getContext('2d'), flat = canvas(cv.width, cv.height), f = flat.getContext('2d');
+  f.drawImage(cv, 0, 0); f.globalCompositeOperation = 'source-in'; f.fillStyle = INK; f.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < 10; i++) c.drawImage(flat, Math.cos(i * 0.628) * k * 0.42 + k * 0.1, Math.sin(i * 0.628) * k * 0.42 + k * 0.12);
+  c.drawImage(cv, 0, 0);
+  // The light only touches colour, never the ink: a wash cut to the figure's shape, laid on softly
+  f.globalCompositeOperation = 'source-in'; const g = f.createLinearGradient(cv.width * 0.14, 0, cv.width * 0.86, cv.height * 0.12); g.addColorStop(0, '#fff0ccb0'); g.addColorStop(0.48, '#fff0cc30'); g.addColorStop(0.6, '#2a1f5200'); g.addColorStop(1, '#2a1f5290'); f.fillStyle = g; f.fillRect(0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = 'soft-light'; c.drawImage(flat, 0, 0);
+  return out;
+}
 export function defineArt(name, box, draw, boil = 1) { defs.set(name, { box, draw, boil }); }
 /** q = extra resolution for drawings shown larger than life. */
 export function art(name, arg = '', variant = 0, q = 1) {
@@ -166,6 +181,7 @@ export function art(name, arg = '', variant = 0, q = 1) {
     d.draw(new Pencil(c, strHash(name) + variant * 977 + 3), arg);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.55;
     c.fillStyle = c.createPattern(grain('#fff6e2', 2200, 0.3), 'repeat'); c.fillRect(0, 0, cv.width, cv.height);
+    if (FIGURES.has(name) || name.startsWith('foe-')) cv = figure(cv, k);
     cache.set(key, cv);
   }
   return cv;
