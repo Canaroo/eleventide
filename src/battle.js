@@ -2,6 +2,7 @@
 import { game, setScene, transition, changeTension, applySettings, plays } from './core.js';
 import { view, put, panel, meter, drawText, textWidth, clamp, lerp, rng, canvas, Pencil, MOOD, INK, PAPER, mix, rand, wrapText } from './gfx.js';
 import { paintStage } from './storybook.js';
+import { STAGES } from './stages.js';
 import { say, choose, wait, setTextBox, drawNote, inked, abortAll, ABORT, talking } from './ui.js';
 import { showPad, setDrag, dir, slowHeld, padMode, currentList, showFocus } from './touch.js';
 import { play, sfx, setScore, tapeStop, humTune } from './audio.js';
@@ -406,7 +407,7 @@ export class Battle {
     if (this.bgMix < 1) one(this.bgFrom, 1);
     one(this.foeMood, this.bgMix);
     const foot = this.L.foot, key = foot + '|' + view.W + '|' + view.H;
-    if (this.stage?.key !== key) { const k = Math.min(view.k, 3), cv = canvas(view.W * k, view.H * k), q = cv.getContext('2d'); q.scale(k, k); paintStage(new Pencil(q, 77), view.W, view.H, foot, this.def.stage || 'street'); this.stage = { cv, key }; }
+    if (this.stage?.key !== key) { const k = Math.min(view.k, 3), cv = canvas(view.W * k, view.H * k), q = cv.getContext('2d'); q.scale(k, k); const kind = this.def.stage || 'street', p = new Pencil(q, 77); paintStage(p, view.W, view.H, foot, kind); STAGES[kind]?.(p, view.W, foot - 17, foot); this.stage = { cv, key }; }
     c.drawImage(this.stage.cv, 0, 0, view.W, view.H);
     // The one you're facing is the brightest thing in the room
     const pulse = game.settings.lessFlash ? 1 : 1 + Math.sin(this.t * 1.7) * 0.05, col = mix(MOOD[this.foeMood].color, '#000000', 0.5), cy = foot - 46; c.save(); c.globalCompositeOperation = 'screen';
@@ -445,17 +446,19 @@ export class Battle {
     if (this.gone < 1) put(c, this.def.art, fx, base, { arg: this.foeMood, rot: sway, sx: s, sy, alpha: 1 - this.gone, q: 1.15 });
     if (this.id === 'static') { c.save(); c.translate(fx, base); c.rotate(sway); this.drawScreen(c, 0, 0, s); c.restore(); }
 
+    // What it's saying goes under its feet, and the page moves down to make room, if there is any
+    const talkingNow = talking(), idle = (menu || cards) && !talkingNow, said = this.bubble || (this.cue && idle ? this.cue : null), note = this.noteBox;
+    const rows = said ? wrapText(c, said.text, Math.min(W - 30, 190), 11.5) : [], bh = said ? 6 + rows.length * 12 : 0; let by = base + 7 - bh;
+    if (said && idle && !this.dodge && !this.swing) { const room = clamp(L.party - 37 * L.S - note.y - note.h, 0, bh); note.y += room; by = note.y - bh - 2; }
     // The page in the middle: note, timing bar or dodge box
-    const talkingNow = talking();
     if (this.dodge) this.dodge.draw(c, L.box[0], L.box[1], L.z, MOOD[this.foeMood].color, still);
     else if (this.swing) this.drawSwing(c);
-    else if (!talkingNow && (menu || cards) && !this.over) drawNote(c, this.held(cards) || (cards ? currentList().title || '' : this.note), this.meter.mortal ? '#ff6f86' : MOOD[this.foeMood].color);
+    else if (!talkingNow && (menu || cards) && !this.over) drawNote(c, this.held(cards) || (cards ? currentList().title || '' : this.note), this.meter.mortal ? '#ff6f86' : MOOD[this.foeMood].color, note);
     this.drawParty(c, W, L, menu);
 
-    const said = this.bubble || (this.cue && (menu || cards) && !talkingNow ? this.cue : null);
     if (said) {
-      const rows = wrapText(c, said.text, Math.min(W - 30, 190), 11.5), w = Math.max(...rows.map((q) => textWidth(c, q, 11.5))) + 16, tx = clamp(W / 2 - w / 2, 4, W - w - 4), by = base - 11 - (rows.length - 1) * 12;
-      panel(c, tx, by, w, 18 + (rows.length - 1) * 12, MOOD[this.foeMood].color, '#fffaf0'); rows.forEach((q, i) => drawText(c, q, W / 2, by + 2.6 + i * 12, INK, 11.5, 'center'));
+      const w = Math.max(...rows.map((q) => textWidth(c, q, 11.5))) + 16, tx = clamp(W / 2 - w / 2, 4, W - w - 4);
+      panel(c, tx, by, w, bh, MOOD[this.foeMood].color, '#fffaf0'); rows.forEach((q, i) => drawText(c, q, W / 2, by + 2.6 + i * 12, INK, 11.5, 'center'));
     }
     this.drawHud(c, W, L);
     for (const p of this.pops) {

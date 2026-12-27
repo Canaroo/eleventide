@@ -9,6 +9,7 @@ import { errands, cards, hour, maxHpFor } from './rules.js';
 import { look, ground, hedgeRow, giveKeep } from './roomkit.js';
 import { person, door, card } from './town.js';
 import { radio } from './toys.js';
+import { paintSide } from './friday-art.js';
 
 const cols = { cols: 2, cancel: true }, F = () => game.state.flags;
 export const dayTint = { day: ['#fff6e6', '#efe3d6'], dusk: ['#c79a9e', '#a68bb4'], night: ['#6f6c9e', '#7d6f9c'] };
@@ -136,13 +137,7 @@ async function den(W, f, n) {
 export const makeSide = (street) => ({
   name: (f) => (f.dusk ? 'Alder Street, Dusk' : 'Alder Street'), task: today, w: 16, h: 46, music: 'town', outside: '#17141f', ambient: ['#fff6e6', '#efe3d6'], sky, air: 'leaves',
   spawns: { home: [128, 684, 'up'], main: [128, 116, 'down'] }, solid: (x, y, f) => (x < 3 || x > 12 || y < 5),
-  paint(p, w, h) {
-    street.paint(p, w, 0); ground(p, 0, 0, w, 356, '#7fa06a'); ground(p, 48, 0, 16, 356, '#b9b2bc'); ground(p, 192, 0, 16, 356, '#b9b2bc'); ground(p, 64, 0, 128, 356, '#948e9e', { gap: 3 });
-    ground(p, 0, 356, 48, h - 356, '#7fa06a'); ground(p, 208, 356, 48, h - 356, '#7fa06a'); ground(p, 48, 356, 16, h - 356, '#b9b2bc'); ground(p, 192, 356, 16, h - 356, '#b9b2bc'); ground(p, 64, 356, 128, h - 356, '#948e9e', { gap: 3 });
-    for (const x of [48, 64, 192, 208]) p.line([[x, 0], [x, h]], '#3a3445', 0.9, { smooth: false }); for (let y = 10; y < h; y += 22) { p.line([[48, y], [64, y]], '#3a3445', 0.5, { alpha: 0.5 }); p.line([[192, y], [208, y]], '#3a3445', 0.5, { alpha: 0.5 }); }
-    for (let y = 90; y < h; y += 30) p.shape([[126, y], [130, y], [130, y + 15], [126, y + 15]], '#f5d57a', { smooth: false, edge: null, shade: 0 });
-    for (let i = 0; i < 90; i++) p.oval(p.r() * w, 60 + p.r() * (h - 70), 2, 1.2, ['#e8a13a', '#d8705a', '#c9b04a'][i % 3], { shade: 0, base: 0.8, ew: 0.3 });
-  },
+  paint: paintSide,
   ents: (f, W) => [
     ...[[14, 716, 'a'], [243, 690, 'b'], [14, 604, 'c'], [243, 582, 'd'], [14, 492, 'b'], [243, 468, 'a'], [14, 350, 'd'], [243, 330, 'c'], [14, 220, 'a'], [243, 200, 'b']].map(([x, y, arg]) => ({ x, y, art: 'house', arg, light: f.dusk ? [38, '#ffcf73', 0, -28] : null })),
     { x: 26, y: 400, art: 'tree' }, { x: 232, y: 266, art: 'tree' }, { x: 24, y: 134, art: 'tree' },

@@ -11,7 +11,7 @@ import { noticed, coloured, hour } from './rules.js';
 import { drawMarks, drawGoal, drawExits, glint } from './cues.js';
 import { spotNear, SPOT_LINES } from './rituals.js';
 import { drawJournal } from './journal.js';
-import { drawPage } from './mainstreet.js';
+import { drawPage, leafAt } from './mainstreet.js';
 import { bakeFar, drawFar, cast, fall, spill, drawNear } from './storybook.js';
 
 const T = 16, SPEED = 80, GAP = 21;
@@ -285,9 +285,15 @@ export class World {
     const p = new Pencil(c, 21), far = r.far || r.paint.far; r.paint(p, w, h); this.far = far ? bakeFar(far(hour(game.state.flags)), w) : null; this.farSky = far && r.paint.sky;
     // It's autumn, and nobody's raked since Thursday. By Sunday somebody has: it's all in neat piles by the hedges
     const day = game.state.chapter, piles = day >= 4; if (r.air !== 'leaves' || this.hero) return;
-    const leaf = (x, y) => p.dot(x, y, 1.1 + p.r() * 0.9, ['#e8a13a', '#d8705a', '#c9b04a', '#b5653f'][Math.floor(p.r() * 4)]), open = (x, y) => !r.solid(Math.floor(x / T), Math.floor(y / T), game.state.flags) && y > 40;
+    const leaf = (x, y) => leafAt(p, x, y, 0.8 + p.r() * 0.4), open = (x, y) => !r.solid(Math.floor(x / T), Math.floor(y / T), game.state.flags) && y > 40;
     const n = Math.round((w * h) / 16000 * (piles ? 3 : [0.8, 2.4, 5][day - 1] || 1)); for (let i = 0; i < n * 4; i++) { const x = p.r() * w, y = p.r() * h; if (open(x, y)) leaf(x, y); }
     if (piles) for (let i = 0; i < 9; i++) { const x = p.r() < 0.5 ? 26 + p.r() * 14 : w - 26 - p.r() * 14, y = h * (0.12 + i * 0.09); if (open(x, y)) for (let k = 0; k < 46; k++) { const a = p.r() * 6.3, q = Math.sqrt(p.r()); leaf(x + Math.cos(a) * q * 11, y + Math.sin(a) * q * 4 - (1 - q) * 5); } }
+  }
+  /** A room smaller than the page gets the rest of its building drawn round it. */
+  surround(c, X, Y, W, H, mw, mh) {
+    const w = Math.max(W, mw), x0 = (mw - w) / 2, y0 = (mh - H) / 2, night = hour(game.state.flags) !== 'day', key = [w, H, view.k, this.id, night].join();
+    if (this.roundKey !== key) { const k = Math.min(view.k, 3), cv = this.round = canvas(w * k, H * k), q = cv.getContext('2d'); this.roundKey = key; q.scale(k, k); q.translate(-x0, -y0); this.room.around(new Pencil(q, 9), mw, mh, { x0, y0, x1: x0 + w, y1: y0 + H }, night); }
+    c.drawImage(this.round, x0, y0, w, H);
   }
   draw(c) {
     if (this.id === 'home' && !game.state.flags.intro && !game.state.flags.prologue) { c.fillStyle = INK; c.fillRect(0, 0, view.W, view.H); return; }
@@ -300,7 +306,7 @@ export class World {
     const X = this.cam.x, Y = this.cam.y, tense = game.state.tension / 100;
     c.fillStyle = r.outside || '#1d1a2c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(-X, -Y);
-    if (this.far) drawFar(c, this.far, X, Y); c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t); if (!this.busy && !game.trans) drawGoal(c, this);
+    if (r.around && mh < H) this.surround(c, X, Y, W, H, mw, mh); if (this.far) drawFar(c, this.far, X, Y); c.drawImage(this.baked, 0, 0, mw, mh); r.under?.(c, this.t); if (!this.busy && !game.trans) drawGoal(c, this);
     const list = this.ents.filter((e) => e.y > Y - 20 && e.y < Y + H + 95);
     list.push({ y: p.y, draw: () => { const f = p.moving ? Math.floor(p.step / 7) % 4 : 0, side = p.dir === 'left' || p.dir === 'right'; const pose = p.moving || (this.rest ||= this.t) < 0 ? (this.rest = 0, (side ? 'side' : p.dir) + f) : this.standing(p.dir, side); this.ground(c, this.hero ? 'folk' : 'me', this.hero ? this.hero + ':' + pose : pose, p.x, p.y, 6, p.dir === 'left'); put(c, this.hero ? 'folk' : 'me', p.x, p.y, { arg: this.hero ? this.hero + ':' + pose : pose, flip: p.dir === 'left' }); r.carry?.(c, this.t, this); } });
     if (game.state.flags.cat || this.catHop) list.push({ y: this.catHop ? this.catHop.y1 + 1 : this.cat.y, draw: () => this.drawCat(c) });
@@ -309,7 +315,7 @@ export class World {
     list.sort((a, b) => (a.z ?? a.y) - (b.z ?? b.y));
     for (const e of list) if (e.draw) e.draw(c, this.t, e); else if (e.art) { const wob = e === this.closest && !view.still && !this.busy ? (Math.floor(this.t * 5) % 3 - 1) * 0.014 : 0; if (e.shadow) this.ground(c, e.art, e.arg || '', e.x, e.y, e.shadow, e.flip, e.scale || 1); else if (e.solid && !e.rot) this.foot(c, e); put(c, e.art, e.x, e.y, { arg: e.arg || '', flip: e.flip, rot: (e.rot || 0) + wob, sx: e.scale || 1, sy: e.scale || 1 }); }
     c.restore();
-    this.light(c, X, Y, W, H, tense); if (r.over) { c.save(); c.translate(-X, -Y); r.over(c, this.t); c.restore(); } const near = r.near || r.paint.near; if (near) drawNear(c, near, X, Y, W, H, mh, this.t); this.drawAir(c, W, H, X, Y); { const f = game.state.flags, small = mh < H - 24 || mw < W - 24, when = hour(f); drawPage(c, r.page || (small && (r.grey || !r.sky) ? '#4a4058' : game.state.chapter === 1 ? '#d9c8b2' : when === 'day' ? '#f3e8d3' : when === 'dusk' ? '#ecd9c0' : '#d9c8b2'), mh < H ? -Y : 0, mh < H ? mh - Y : H, mw < W ? -X : 0, mw < W ? mw - X : W); }
+    this.light(c, X, Y, W, H, tense); if (r.over) { c.save(); c.translate(-X, -Y); r.over(c, this.t); c.restore(); } const near = r.near || r.paint.near; if (near) drawNear(c, near, X, Y, W, H, mh, this.t); this.drawAir(c, W, H, X, Y); { const f = game.state.flags, small = !r.around && (mh < H - 24 || mw < W - 24), when = hour(f); drawPage(c, r.page || (small && (r.grey || !r.sky) ? '#4a4058' : game.state.chapter === 1 ? '#d9c8b2' : when === 'day' ? '#f3e8d3' : when === 'dusk' ? '#ecd9c0' : '#d9c8b2'), mh < H && !r.around ? -Y : 0, mh < H && !r.around ? mh - Y : H, mw < W ? -X : 0, mw < W ? mw - X : W); }
     c.save(); c.translate(-X, -Y);
     if (!this.busy && !game.trans) { drawExits(c, this); drawMarks(c, this); if (this.catAct?.act === 'bat') glint(c, this.cat.x + 11, this.cat.y - 17, this.t * 1.6, '#dff1ff'); }
     for (const e of this.ents) e.over?.(c, this.t, e);

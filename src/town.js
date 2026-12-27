@@ -1,11 +1,11 @@
 // Shared pieces for Wickett: people who say something new at each time of day, doors, plain rooms, and the index cards.
-import { put, INK, mix } from './gfx.js';
 import { say } from './ui.js';
 import { game } from './core.js';
 import { sfx } from './audio.js';
 import { cards, hour, CARDS } from './rules.js';
 import { CAST } from './cast.js';
-import { T, ground } from './roomkit.js';
+import { T } from './roomkit.js';
+import { paintInside } from './friday-art.js';
 
 /** What goes on each index card, in your handwriting. */
 export const CARD_TEXT = {
@@ -42,15 +42,10 @@ export const person = (id, x, y, convo, o = {}) => {
 export const door = (x, y, to, spawn, o = {}) => ({ door: true, x, y, art: null, draw() {}, reach: [11, 20], tall: 40, key: to, mark: () => { const f = game.state.flags; return o.star?.(f) ? 'star' : f.went?.[to + hour(f)] ? 'done' : 'new'; },
   talk: async (W) => { const f = game.state.flags; if (o.shut?.(f)) return talkThrough(o.shut(f), W, f); (f.went ||= {})[to + hour(f)] = true; await W.goto(to, spawn); }, ...o });
 /** A plain square room with a way out at the bottom. */
-export function inside({ name, wall, floor, w = 13, h = 12, exit, music = 'town', ambient = ['#f3e6d0', '#d9c4b4'], tiles, extra, ents, light = '#ffd9a0' }) {
+export function inside({ name, wall, floor, w = 13, h = 12, exit, music = 'town', ambient = ['#f3e6d0', '#d9c4b4'], tiles, extra, under, ents, around, light = '#ffd9a0' }) {
   const mid = Math.floor(w / 2), cx = (mid + 0.5) * T, H = h * T, W = w * T;
-  return { name, w, h, music, ambient, outside: '#17141f', air: 'dust', lights: [[cx, H * 0.45, 120, light]], spawns: { in: [cx, H - 38, 'up'] },
+  return { name, w, h, music, ambient, around, outside: '#17141f', air: 'dust', lights: [[cx, H * 0.45, 120, light]], spawns: { in: [cx, H - 38, 'up'] },
     solid: (x, y) => y < 4 || y > h - 1 || x < 1 || x > w - 2 || (y === h - 1 && x !== mid),
-    paint(p) {
-      ground(p, 0, 0, W, 64, wall, { angle: 1.57, gap: 3 }); ground(p, 16, 64, W - 32, H - 64, floor, { angle: 0.02, gap: 3.4 });
-      if (tiles) { for (let y = 64, r = 0; y < H; y += 16, r++) for (let x = 16 + (r % 2) * 16; x < W - 16; x += 32) p.rect(x, y, 16, 16, tiles, { edge: null, shade: 0.1, gap: 2.4 }); } else for (let y = 74; y < H; y += 11) p.line([[16, y], [W - 16, y]], mix(floor, INK, 0.4), 0.6, { smooth: false });
-      p.rect(16, 58, W - 32, 6, mix(wall, INK, 0.45), { shade: 0 }); p.rect(0, 0, 16, H, mix(wall, INK, 0.6), { shade: 0 }); p.rect(W - 16, 0, 16, H, mix(wall, INK, 0.6), { shade: 0 });
-      p.rect(0, H - 14, cx - 12, 14, mix(wall, INK, 0.6), { shade: 0 }); p.rect(cx + 12, H - 14, W, 14, mix(wall, INK, 0.6), { shade: 0 }); p.rect(cx - 11, H - 12, 22, 10, '#8f6b52', { gap: 1.6 }); extra?.(p, W, H);
-    },
+    paint: (p) => paintInside(p, W, H, cx, { wall, floor, tiles, extra, under }),
     ents: (f, w2) => [{ x: cx, y: H, touch: [cx - 15, H - 23, cx + 15, H + 4], onTouch: (w3) => w3.goto(...exit) }, ...ents(f, w2)] };
 }

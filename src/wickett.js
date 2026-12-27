@@ -1,16 +1,16 @@
 // Wickett, on Lake Wickett. We Leave a Light On. One street and one shoreline, each built three ways: now, then, and asleep.
-import { put, INK, mix, drawText, wrapText, defineArt } from './gfx.js';
-import { paintRich, farRich, strung, drawPage } from './mainstreet.js';
-import { wash, cloud, ridge } from './storybook.js';
+import { put, INK, drawText, wrapText } from './gfx.js';
+import { paintRich, farRich, strung } from './mainstreet.js';
+import { dinerArt, cleanersArt, hardwareArt, arcadeArt, paintLake, cutaway } from './friday-art.js';
 import { say, wait, choose } from './ui.js';
 import { game } from './core.js';
 import { sfx } from './audio.js';
 import { startBattle } from './battle.js';
 import { plate } from './plates.js';
 import { errands, hour } from './rules.js';
-import { look, ground, tufts, blank, giveKeep } from './roomkit.js';
+import { look, blank, giveKeep } from './roomkit.js';
 import { person, door, card, inside } from './town.js';
-import { facade } from './props.js';
+import './props.js';
 import { sky, today } from './friday.js';
 import { playLamplighter } from './arcade.js';
 
@@ -31,61 +31,23 @@ export const dx = (id) => { const s = SHOPS.find((q) => q.id === id); return s.x
 /** Dell changes the marquee every morning. Nobody asked him to. */
 export const MARQUEE = { day: ['FRIDAY', 'STILL HERE, SO ARE YOU'], dusk: ['FRIDAY, LATE', 'IT GETS DARK EARLY. SO CAN YOU'], night: ['NOW SHOWING', 'EVERYBODY'], past: ['TONIGHT', 'A STAR IS LATE FOR SUPPER'] };
 
-/** What's behind Main Street: the sky, the far shore's hills, then the old end of town, each a little slower than the street. */
-const SKIES = {
-  day: [[0, '#6fa9cf'], [0.34, '#a3cbdc'], [0.62, '#dfe3cf'], [0.8, '#f6d9ab'], [1, '#f3bd8f']], dusk: [[0, '#3f3f7c'], [0.3, '#7a5a93'], [0.52, '#c9707f'], [0.7, '#f09a68'], [1, '#ffd48a']],
-  night: [[0, '#1b1a44'], [0.4, '#332f6c'], [0.72, '#5a4a86'], [1, '#86618f']], past: [[0, '#1f2756'], [0.4, '#454487'], [0.7, '#8a5f8f'], [1, '#e09a80']], dream: [[0, '#1d1a4c'], [0.4, '#43357e'], [0.72, '#7a4f98'], [1, '#b46a9c']],
-};
-const HILLS = { day: ['#9db8b4', '#7f9f8d', '#6d8a78'], dusk: ['#8f6288', '#694d78', '#4d3d68'], night: ['#403c70', '#33305e', '#282650'], past: ['#5a5484', '#454472', '#363660'], dream: ['#5a4688', '#443a74', '#342e60'] };
-const farMain = (mode) => (h) => {
-  const m = mode === 'day' ? h || 'day' : mode, hl = HILLS[m] || HILLS.day, dark = m !== 'day' && m !== 'dusk', lit = m === 'day' ? null : '#ffd37a';
-  return [
-    { depth: 0, h: 192, paint(p, w) { wash(p, 0, 0, w, 192, SKIES[m] || SKIES.day, { stars: dark ? 130 : m === 'dusk' ? 14 : 0, starTo: 0.55 }); if (m === 'day') { cloud(p, w * 0.26, 44, 1.25, '#fff8e8', '#9dbccb'); cloud(p, w * 0.8, 74, 0.8, '#fff3dc', '#b9c6c4'); } if (m === 'dusk') { cloud(p, w * 0.72, 50, 1.2, '#f6a58a', '#6b4c86'); cloud(p, w * 0.2, 78, 0.85, '#ffc08a', '#8f5a88'); } } },
-    { depth: 0.18, h: 192, paint(p, w) { ridge(p, w, 192, 112, 9, hl[0], { seed: 1.3 }); ridge(p, w, 192, 130, 7, mix(hl[0], hl[1], 0.6), { seed: 4.1, step: 9, bumps: 5 }); } },
-    { depth: 0.42, h: 192, paint(p, w) { // the works, the water tower and other people's roofs
-      const c1 = hl[1], c2 = hl[2], o = { gap: 2, edge: mix(c2, INK, 0.45), ew: 0.6, shade: 0.25, base: 0.1 };
-      for (let x = -8, i = 0; x < w; i++) { const a = 26 + p.r() * 26, t = 126 - p.r() * 18; if (i % 3 !== 1) p.poly([[x, 192], [x, t + 10], [x + a / 2, t], [x + a, t + 10], [x + a, 192]], mix(c1, c2, p.r()), o); else p.rect(x, t + 6, a, 70, mix(c1, c2, p.r()), o); if (lit) for (let k = 0; k < 3; k++) if (p.r() < 0.6) p.rect(x + 5 + k * 7, t + 15 + p.r() * 8, 3, 4, lit, { edge: null, shade: 0, base: 0 }); x += a + p.r() * 12; }
-      for (const x of [w * 0.62, w * 0.62 + 24]) { p.rect(x, 74, 7, 100, mix(c1, c2, 0.4), o); p.rect(x - 1, 72, 9, 4, c2, o); }
-      const T = w * 0.36, leg = mix(c2, INK, 0.25); for (const d of [-12, -4, 4, 12]) p.line([[T + d * 0.8, 72], [T + d * 1.35, 160]], leg, 1.6); for (const y of [80, 100, 120]) { p.line([[T - 12, y], [T + 13, y + 15]], leg, 0.7); p.line([[T + 12, y], [T - 13, y + 15]], leg, 0.7); }
-      p.shape([[T - 18, 44], [T - 18.5, 62], [T - 11, 72], [T, 75], [T + 11, 72], [T + 18.5, 62], [T + 18, 44]], mix(c1, '#ffffff', 0.2), { ...o, gap: 1.6 }); p.shape([[T - 19, 46], [T - 10, 35], [T, 30], [T + 10, 35], [T + 19, 46]], c2, o); p.line([[T, 30], [T, 23]], leg, 1); p.line([[T - 21, 63], [T + 21, 63]], leg, 1.2); if (lit) p.dot(T, 22, 1.4, '#ff8a70'); p.text('WICKETT', T, 49, mix(c2, INK, 0.5), 8.4);
-      ridge(p, w, 192, 158, 4, c2, { seed: 2.2, step: 7, bumps: 8 }); } },
-  ];
-};
 /** The glass in every shop that's open, for lighting it from inside. */
 const panes = SHOPS.filter((q) => !q.shut).flatMap((q) => [[6, q.door - 11], [q.door + 11, q.w - 6]].filter(([a, b]) => b - a > 8).map(([a, b]) => ({ x: q.x + a, w: b - a, id: q.id })));
-defineArt('pane', [0, 0, 60, 27], (p, arg) => { // somebody's still in there
-  const w = +arg.split(':')[0], n = +arg.split(':')[1], c = p.c; c.save(); c.beginPath(); c.rect(0, 0, w, 27); c.clip(); wash(p, 0, 0, w, 27, [[0, '#ffe7a6'], [0.6, '#ffc968'], [1, '#ee9c4c']]);
-  const d = '#8a4a3c'; p.line([[w * 0.5, 0], [w * 0.5, 6]], d, 0.7); p.poly([[w * 0.5 - 4, 9], [w * 0.5 - 1.5, 5.4], [w * 0.5 + 1.5, 5.4], [w * 0.5 + 4, 9]], d, { edge: null }); p.rect(-1, 21, w + 2, 8, '#a85c40', { edge: null });
-  const x = n % 2 ? w * 0.3 : w * 0.68; if (n % 3 !== 2) { p.oval(x, 14.4, 2.7, 2.9, d, { edge: null }); p.shape([[x - 5, 28], [x - 4, 19.4], [x, 17.6], [x + 4, 19.4], [x + 5, 28]], d, { edge: null }); } else for (let i = 3; i < w; i += 5) p.rect(i, 16 - (i % 3), 3, 6, d, { edge: null });
-  p.line([[3, 21], [12, 4]], '#fff6d8', 1.6, { alpha: 0.5 }); c.restore(); p.line([[0, 0], [w, 0], [w, 27], [0, 27], [0, 0]], INK, 0.8, { smooth: false });
-});
 export const warmPanes = (c, t) => { if (hour(F()) !== 'day') { for (const x of [136, 230, 430, 632, 834]) put(c, 'shine', x, 225); panes.forEach((q) => put(c, 'shine', q.x + q.w / 2, 225, { alpha: 0.7, sy: 0.8 })); panes.forEach((q, i) => put(c, 'pane2', q.x, BASE - 35, { arg: [q.id, q.w, i % 2].join(':') })); for (const q of SHOPS) if (!q.shut) { c.fillStyle = '#ffcf7ad0'; c.fillRect(q.x + q.door - 4.4, BASE - 28.4, 8.8, 11.8); } } strung(c, t, [18, 136, 230, 430, 632, 834, 900], hour(F()) !== 'day'); };
-const oldPanes = (c) => { if (hour(F()) === 'day') return; panes.forEach((q, i) => put(c, 'pane', q.x, BASE - 35, { arg: q.w + ':' + i })); for (const q of SHOPS) if (!q.shut) { c.fillStyle = '#ffcf7ad0'; c.fillRect(q.x + q.door - 4.4, BASE - 28.4, 8.8, 11.8); } };
 export const paneLight = (f) => hour(f) === 'day' ? [] : panes.flatMap((q) => [[q.x, q.x + q.w, BASE - 36, 27, '#ffe9c0', 0, 1.6], [q.x, q.x + q.w, BASE - 6, 92, '#ffc47a', 0, 1.7]]);
 
+/** Light out of every shop there ever was, for the nights when none of them is shut. */
+const everyPane = SHOPS.flatMap((q) => [[6, q.door - 11], [q.door + 11, q.w - 6]].filter(([a, b]) => b - a > 8).map(([a, b]) => [q.x + a, q.x + b])), allLight = () => everyPane.flatMap(([a, b]) => [[a, b, BASE - 36, 27, '#ffe9c0', 0, 1.6], [a, b, BASE - 6, 92, '#ffc47a', 0, 1.5]]);
+const nightShine = (c, t) => { for (const x of [136, 230, 430, 632, 834]) put(c, 'shine', x, 225); for (const [a, b] of everyPane) put(c, 'shine', (a + b) / 2, 225, { alpha: 0.6, sy: 0.8 }); strung(c, t, [18, 136, 230, 430, 632, 834, 900], true); };
 export function paintMain(mode) {
-  const paint = (p, w, h) => {
-    if (mode === 'day') return paintRich(p, w, h, SHOPS, BASE, hour(F()) !== 'day');
-    const c = p.c, past = mode === 'past', dream = mode === 'dream';
-    ground(p, 0, BASE - 2, w, 34, '#c4bcc4'); ground(p, 0, 222, w, 70, dream ? '#6f6a92' : '#8d8896', { gap: 3 }); ground(p, 0, 292, w, 26, '#c4bcc4'); ground(p, 0, 318, w, h - 318, dream ? '#5a6f8a' : '#86a86c');
-    for (const y of [222, 292, 318]) p.line([[0, y], [w, y]], INK, 0.9, { smooth: false }); for (let x = 6; x < w; x += 24) { p.line([[x, BASE], [x - 3, 222]], INK, 0.5, { alpha: 0.45 }); p.line([[x, 292], [x - 2, 318]], INK, 0.5, { alpha: 0.45 }); } for (let x = 14; x < w; x += 34) p.rect(x, 255, 16, 3, '#f5d57a', { edge: null, shade: 0 });
-    { let g = c.createLinearGradient(0, BASE - 2, 0, BASE + 15); g.addColorStop(0, '#2a21528a'); g.addColorStop(1, '#2a215200'); c.fillStyle = g; c.fillRect(0, BASE - 2, w, 18); for (const y of [222, 318]) { g = c.createLinearGradient(0, y, 0, y + 9); g.addColorStop(0, '#2a215266'); g.addColorStop(1, '#2a215200'); c.fillStyle = g; c.fillRect(0, y, w, 9); } } // kerbs and walls sit on the ground
-    for (let i = 0; i < 26; i++) { const x = p.r() * w, y = 228 + p.r() * 58; p.line([[x, y], [x + 12 + p.r() * 30, y + p.j(1)]], p.r() < 0.5 ? '#a9a3b2' : '#6d687c', 1.1, { alpha: 0.35 }); }
-    tufts(p, 0, 326, w, h - 330, 260, dream ? '#3f5570' : '#5a8450'); if (mode === 'day') for (let i = 0; i < 150; i++) p.oval(p.r() * w, 296 + p.r() * (h - 300), 2, 1.2, ['#e8a13a', '#d8705a', '#c9b04a'][i % 3], { shade: 0, base: 0.8, ew: 0.3 });
-    for (const s of SHOPS) facade(p, s.x, BASE, s.w, s.h, { ...s, name: past ? s.past : s.name, mode });
-    for (let i = 1; i < SHOPS.length; i++) { const A = SHOPS[i - 1], x = A.x + A.w + 1, g = Math.min(26, SHOPS[i].x - x - 1); p.rect(x, BASE - 25, g, 25, dream ? '#4a4478' : '#8a7568', { gap: 1.8, shade: 0.6 }); for (let k = 3; k < g; k += 5) p.line([[x + k, BASE - 24], [x + k, BASE]], '#4a3f48', 0.6); } // back fences in the gaps
-    const r = SHOPS[4]; p.rect(r.x - 6, 134, r.w + 12, 24, past || dream ? '#fff1c0' : '#efe6d8', { gap: 2, shade: 0.1 }); for (let x = r.x - 2; x < r.x + r.w + 6; x += 7) for (const y of [135.6, 156.4]) p.dot(x, y, 1.1, past || dream ? '#ffcf4a' : '#a8a0a8');
-    p.oval(290, 376, 44, 17, '#a59fae', { gap: 2 }); // where the bulb stands
-    if (mode === 'day') for (const x of [400, 430]) p.line([[x, 226], [x + 12, 240], [x + 6, 258], [x + 20, 280]], '#4b4a5c', 1, { alpha: 0.6 });
-  };
-  paint.far = mode === 'day' ? farRich : farMain(mode); paint.page = mode === 'day'; paint.sky = 150;
-  paint.near = [...Array.from({ length: 6 }, (_, i) => ({ art: 'near-grass', x: i * 238 - 20, depth: 1.25, dy: 4 })), { art: 'near-branch', x: -8, depth: 1.35, top: 1 }, { art: 'near-branch', x: 560, depth: 1.35, top: 1, flip: true }, { art: 'near-branch', x: 830, depth: 1.35, top: 1 }];
-  if (mode === 'day') paint.near = paint.near.map((n) => n.top ? { ...n, art: 'bough' } : { ...n, art: 'verge', dy: 0 });
+  const paint = (p, w, h) => paintRich(p, w, h, SHOPS, BASE, mode === 'day' ? hour(F()) === 'day' ? 'day' : 'dusk' : mode);
+  paint.far = (h) => farRich(mode === 'day' ? h : mode); paint.page = mode === 'day'; paint.sky = 150;
+  paint.near = [...Array.from({ length: 6 }, (_, i) => ({ art: 'verge', x: i * 238 - 20, depth: 1.25, dy: 0 })), { art: 'bough', x: -8, depth: 1.35, top: 1 }, { art: 'bough', x: 560, depth: 1.35, top: 1, flip: true }, { art: 'bough', x: 830, depth: 1.35, top: 1 }];
   return paint;
 }
 export const marquee = (mode, own) => ({ x: 488, y: 168, z: 1, draw(c) { const m = own?.() || MARQUEE[mode || hour(F())] || MARQUEE.day; drawText(c, m[0], 488, 137, '#c9483f', 8, 'center'); wrapText(c, m[1], 104, 7).slice(0, 2).forEach((q, i) => drawText(c, q, 488, 145 + i * 5.6, INK, m[1].length > 26 ? 6.4 : 7.2, 'center')); } });
 export const lamps = (mode, xs = [136, 230, 430, 632, 834]) => xs.map((x) => ({ x, y: 218, art: 'streetlamp', arg: mode ? 'on' : F().dusk ? 'on' : 'off', solid: [3, 3], light: mode || F().dusk ? [86, mode === 'past' ? '#ffd98a' : '#ffbf5e', 0, -46] : null }));
-const mainRoom = (mode, o) => ({ w: MW / 16, h: 26, outside: '#17141f', paint: paintMain(mode), solid: (x, y) => y < 12 || y > 24, ...o });
+const mainRoom = (mode, o) => ({ under: nightShine, spill: allLight, w: MW / 16, h: 26, outside: '#17141f', paint: paintMain(mode), solid: (x, y) => y < 12 || y > 24, ...o });
 
 /* ---------- Main Street, Friday ---------- */
 const shutShop = (id, first, again) => look(dx(id), 194, 'shut', first, { key: 'shop-' + id, draw() {}, reach: [12, 18], tall: 44, re: again });
@@ -142,7 +104,7 @@ const PICK = { marcus: [':happy:Pool? I\'ve got the key and I\'ve got, like, hal
 async function pick(W, who) { await say(who, PICK[who][0]); const a = await choose([{ id: 'go', label: PICK[who][1], sub: 'Spend the evening', color: '#ffd66e' }, { id: 'no', label: 'Look around first', color: '#b9b2d6' }], cols); if (a !== 'go') return; F().with = who; await W.goto('with-' + who, 'in'); }
 
 /* ---------- Inside ---------- */
-const diner = inside({ name: 'Bev\'s Diner', wall: '#f0d2a8', floor: '#efe6d8', tiles: '#d98a7c', w: 13, h: 13, exit: ['main', 'bev'], extra(p) { for (const x of [40, 104, 168]) { p.rect(x - 18, 12, 36, 28, '#a9cbd6', { shade: 0.1 }); p.line([[x, 12], [x, 40]], INK, 1); } p.rect(72, 44, 64, 12, '#fff6d8'); p.text('PIE $1.80', 104, 44, '#c9483f', 9); }, ents: (f, W) => [
+const diner = inside({ name: 'Bev\'s Diner', wall: '#f0d2a8', floor: '#efe6d8', tiles: '#d98a7c', w: 13, h: 13, exit: ['main', 'bev'], ...dinerArt, around: cutaway('#ecc48f', 'Bev\'s Diner', { sign: '#ffe3d4' }), ents: (f, W) => [
   { x: 104, y: 104, art: 'counter', solid: [51, 14] }, ...[66, 92, 118].map((x) => ({ x, y: 124, art: 'stool', solid: [5, 4] })),
   look(146, 124, 'stool', [['narrator', 'The end stool. The seat\'s been re-covered in a different red.', 'There\'s a cup on the counter in front of it, upside down. _Set for somebody._']], { key: 'endstool', arg: '#a8353f', solid: [5, 4], reach: [12, 16], tall: 34, re: [['narrator', 'You could sit there. You think about it.', '_You take the one next to it._']] }), { x: 146, y: 88, z: 2, draw: (c) => put(c, 'mugboat', 146, 84, { sx: 0.4, sy: 0.4 }) },
   { x: 40, y: 164, art: 'booth', solid: [20, 9] }, { x: 170, y: 168, art: 'booth', solid: [20, 9] }, f.urn ? null : { x: 72, y: 84, art: 'urn' },
@@ -155,14 +117,14 @@ const diner = inside({ name: 'Bev\'s Diner', wall: '#f0d2a8', floor: '#efe6d8', 
     [['june', ['Hey. Table or counter. Kidding. I know you. You\'re the swimmer who doesn\'t swim.', ':worry:That came out weird. Sorry. I\'ve been here since five.']], ['me', ':soft:No, that\'s... pretty accurate, this week.']],
     [['june', ['I\'m saving up. There\'s a bus out of Harlow that goes all the way to the ocean. I\'ve got four hundred and six dollars.', ':firm:Everyone says "you\'ll be back." Like it\'s a nice thing to say.', 'I go up the water tower after my shift. You can see the whole town from there. _It helps to see the edges._']]],
     [['june', ':soft:After my shift. If you\'re around. I\'ll be the one not talking about it.']]] }) ] });
-const cleaners = inside({ name: 'Crisp & Clean', wall: '#b9d9d2', floor: '#cfc4b0', exit: ['main', 'okafor'], extra(p) { p.rect(24, 14, 60, 30, '#fbf6ea'); p.text('IN BY 9', 54, 15, '#4aa79a', 10); p.text('OUT BY SOMEDAY', 54, 28, '#4aa79a', 7); }, ents: (f) => [
+const cleaners = inside({ name: 'Crisp & Clean', wall: '#b9d9d2', floor: '#cfc4b0', exit: ['main', 'okafor'], ...cleanersArt, around: cutaway('#7fb8ad', 'Crisp & Clean'), ents: (f) => [
   { x: 104, y: 112, art: 'counter', arg: '#4aa79a', solid: [51, 14] }, look(40, 88, 'rack', [['narrator', 'Everyone in Wickett\'s good clothes. Every single one of them is black.', 'It\'s been a big week for Mrs. Okafor.']], { key: 'rack2', arg: 'bag', solid: [26, 6], reach: [26, 44], reachY: 24, tall: 42 }), { x: 170, y: 84, art: 'rack', solid: [26, 6] },
   person('okafor', 104, 92, { day: [
     [['okafor', ['{me}. Come here. Stand up straight. No. Straighter than that. There.', 'It was ready last week. He said there was no hurry.']], ['me', ':worry:He said?'], ['okafor', [':soft:He brought it in himself. Two weeks ago. His own jacket, the navy one. "Take it in for the boy, he\'s shooting up."', '"What is the occasion?" I said. He said, "Oh, a concert or something. _He\'ll need one eventually._"']], async (W) => { F().jacket = true; sfx('item'); await say('narrator', ['Got the Jacket! It fits. It fits _now._ He must have guessed.', 'There\'s something in the pocket. Four peppermints, and a brass tag with a number stamped in it. 11.']); game.state.items.mint += 4; F().tag = true; await say('okafor', [':worry:I always empty the pockets. It\'s the first rule. But I thought, no.', ':soft:_No. Those can go back where they were._']); await say('me', 'How much is it?'); await say('okafor', ':firm:It is paid. He paid it. He tipped.'); W.checkpoint(); }],
     [['me', 'How did you know him?'], ['okafor', [':happy:My first winter! I had a coat from the airport. He walked in, he looked at my head, and he said, "You\'ll want a better hat."', 'I thought, what a rude man. And the next day, he came back. _With a hat._', ':soft:It was the ugliest hat I have ever seen. I wore it for nineteen years.']], async () => { F().walt = true; await card('okafor'); }],
     [['okafor', ':soft:He wore that jacket twice. Once to marry your grandmother. Once to say goodbye to her. It is a very good jacket. It only does important things.']]],
   dusk: [[['okafor', [':soft:Twenty-two suits. I have pressed every one of them twice. I ran out of suits, so I pressed the curtains.', 'Go and be young somewhere. That is an order from a professional.']]]] }, { reach: [22, 44], reachY: 28, solid: [0, 0], star: (q) => q.list && !q.jacket }) ] });
-const hardware = inside({ name: 'Pruitt Hardware', wall: '#c9a884', floor: '#b08a66', exit: ['main', 'pruitt'], extra(p) { p.rect(70, 12, 68, 32, '#8d6a4c'); for (let i = 0; i < 6; i++) p.line([[78 + i * 11, 18], [78 + i * 11, 36]], ['#e0604c', '#cfd6e6', '#f7c63c'][i % 3], 3); }, ents: (f, W) => [
+const hardware = inside({ name: 'Pruitt Hardware', wall: '#c9a884', floor: '#b08a66', exit: ['main', 'pruitt'], ...hardwareArt, around: cutaway('#b5583f', 'Pruitt Hardware', { sign: '#f3e2b8' }), ents: (f, W) => [
   { x: 104, y: 112, art: 'counter', arg: '#a8714f', solid: [51, 14] }, look(38, 104, 'bins', [['narrator', 'Two hundred little drawers. Each one has the thing it holds screwed onto the front.', 'One drawer has a button on it. Inside: buttons. All brown. _All gone but six._']], { key: 'bins', solid: [22, 8], reach: [26, 26], tall: 48 }),
   look(172, 156, 'pencilpost', [['narrator', 'A paint display. The colors have names. "Wickett Dusk". "Second Shift". "Somebody\'s Kitchen".']], { key: 'paint', solid: [5, 5] }),
   { x: 104, y: 98, art: 'note', draw(c) { put(c, 'list', 104, 92, { sx: 0.8, sy: 0.8 }); if (!f.bulb) put(c, 'sparkle', 116, 84, {}); }, reach: [26, 30], reachY: 22, tall: 22, mark: () => f.bulb ? (f.book ? 'done' : 'more') : f.bulbKey || !f.askedBulb ? 'star' : 'done', talk: async (W2) => {
@@ -173,7 +135,7 @@ const hardware = inside({ name: 'Pruitt Hardware', wall: '#c9a884', floor: '#b08
 const arcadeCab = (W, f) => ({ x: 104, y: 96, art: 'cabinet', arg: 'lamp', solid: [12, 6], reach: [16, 22], tall: 54, light: [44, '#b8f08a', 0, -30], mark: () => f.lampgame ? 'more' : 'new', talk: async () => {
   if (!f.lampgame) await say('narrator', ['LAMPLIGHTER. (C) 1983 WICKETT LAMP & ELECTRIC. The company made exactly one video game.', 'The high scores are all the same three letters. WLT. WLT. WLT. WLT. WLT.']); f.lampgame = true;
   const a = await choose([{ id: 'play', label: 'Play', sub: 'One coin. It gives it back', color: '#ffd66e' }, { id: 'no', label: 'Leave it', color: '#b9b2d6' }], cols); if (a === 'play') { await playLamplighter({ levels: 2 }); W.checkpoint(); } } });
-const arcade = inside({ name: 'The Filament Arcade', wall: '#5f5684', floor: '#4b466a', tiles: '#5a547c', exit: ['main', 'arcade'], ambient: ['#a99cc9', '#8d84b4'], light: '#c9b0ff', extra(p) { p.text('THE FILAMENT', 104, 20, '#ffe08a', 15); for (let i = 0; i < 14; i++) p.dot(30 + i * 11.4, 46, 1.8, ['#ff9fb4', '#8fd0f0', '#ffd66e'][i % 3]); }, ents: (f, W) => [
+const arcade = inside({ name: 'The Filament Arcade', wall: '#5f5684', floor: '#4b466a', tiles: '#5a547c', exit: ['main', 'arcade'], ambient: ['#a99cc9', '#8d84b4'], light: '#c9b0ff', ...arcadeArt, around: cutaway('#8672b4', 'The Filament', { sign: '#ffe08a' }), ents: (f, W) => [
   arcadeCab(W, f), look(46, 96, 'cabinet', [['narrator', 'DUCK DISPUTE. Two ducks have a disagreement. Neither is ever right.']], { key: 'cab1', arg: '#4f9a57', solid: [12, 6], reach: [16, 22], tall: 54 }), look(162, 96, 'cabinet', [['narrator', 'TAX SEASON II. Out of order. The first one ended on a cliffhanger.']], { key: 'cab2', arg: '#c9685a', solid: [12, 6], reach: [16, 22], tall: 54 }),
   look(40, 156, 'claw', [['narrator', 'The claw machine. It\'s all rubber ducks and one very old man\'s glove.', 'You try. It picks up a duck, thinks about it, and puts it down gently in a better spot.']], { key: 'claw', solid: [13, 7], tall: 52, re: [['narrator', 'It picks up the same duck. _It\'s arranging them._']] }),
   f.dusk ? null : person('theo', 150, 150, { day: [
@@ -183,20 +145,6 @@ const arcade = inside({ name: 'The Filament Arcade', wall: '#5f5684', floor: '#4
 
 /* ---------- The lake ---------- */
 const LW = 704;
-function paintLake(mode) {
-  return (p, w, h) => {
-    const c = p.c, past = mode === 'past', top = past ? ['#2b3566', '#4d4a86'] : ['#a9c9d6', '#dcd9cc'];
-    top.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, i * 48, w, 50); p.scribble(0, i * 48, w, 50, mix(q, '#fff', 0.25), { gap: 5, w: 1.8, alpha: 0.4 }); });
-    ground(p, 0, 94, w, 98, top[1]); p.shape([[-10, 192], [-10, 150], [30, 128], [300, 120], [360, 140], [360, 192]], past ? '#3f4a5e' : '#8fa88a', { gap: 2.6 });
-    // The Works: a long brick wall with a gate in it
-    p.rect(20, 52, 260, 140, past ? '#a8604c' : '#96776c', { gap: 2.3 }); for (let y = 60; y < 190; y += 8) p.line([[20, y], [280, y]], '#4b3a3c', 0.5, { alpha: 0.5 }); for (const x of [58, 232]) { p.rect(x, 4, 14, 52, past ? '#8d5a4c' : '#8a7670', { gap: 2 }); if (past) for (let i = 0; i < 4; i++) p.oval(x + 9 + i * 7, 2 + i * 2, 7, 5, '#8d88a8', { shade: 0.1, edge: null, base: 0.4 }); }
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const x = 28 + i * 28; if (r && i > 2 && i < 6) continue; p.rect(x, 90 + r * 44, 19, 26, past ? '#ffd982' : r ^ (i % 3 === 0) ? '#4a5168' : '#6d7a8c', { shade: past ? 0.08 : 0.4 }); p.line([[x + 9, 90 + r * 44], [x + 9, 116 + r * 44]], INK, 0.8); p.line([[x, 103 + r * 44], [x + 19, 103 + r * 44]], INK, 0.8); }
-    p.rect(36, 60, 228, 21, past ? '#fff1c0' : '#cfc6b4', { gap: 2.2 }); drawText(c, 'WICKETT LAMP & ELECTRIC', 150, 62, past ? '#c9483f' : '#7a6a66', 15, 'center'); if (!past) p.line([[36, 60], [264, 84]], '#8a8494', 1, { alpha: 0.5 });
-    ground(p, 0, 190, w, 60, '#b5adb0'); p.line([[0, 190], [w, 190]], INK, 0.9); ground(p, 0, 250, w, 52, '#dcc79a'); ground(p, 0, 302, w, h - 302, past ? '#2f4a78' : '#6d9db0', { angle: 0.05, gap: 3 }); if (past) ground(p, 290, 100, w - 290, 92, '#4a5f4e'); else ground(p, 290, 96, w - 290, 96, '#86a86c');
-    for (let i = 0; i < 90; i++) { const x = p.r() * w, y = 312 + p.r() * (h - 316), l = 6 + p.r() * 14; p.line([[x, y], [x + l / 2, y - 1.4], [x + l, y]], past ? '#ffdf9a' : '#dcecf0', 1, { alpha: 0.6 }); } p.line([[0, 302], [w * 0.3, 305], [w * 0.6, 300], [w, 303]], '#fbf6ea', 2.4, { alpha: 0.8 });
-    p.rect(388, 262, 40, 132, '#b08a66', { gap: 2 }); for (let y = 268; y < 392; y += 9) p.line([[388, y], [428, y]], '#6d5344', 0.8, { smooth: false }); for (const y of [290, 340, 392]) for (const x of [388, 428]) { p.line([[x, y - 8], [x, y + 8]], INK, 5); p.line([[x, y - 8], [x, y + 8]], '#8d6a4c', 3.4); }
-  };
-}
 const lakeSolid = (past) => (x, y) => y < 12 || y > 24 || (y > 18 && (x < 24 || x > 26)) || x > 42 || (y === 12 && false);
 const lakeRoom = (mode, o) => ({ w: LW / 16, h: 26, outside: '#17141f', paint: paintLake(mode), solid: lakeSolid(), ...o });
 const lake = lakeRoom('day', {

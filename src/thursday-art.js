@@ -6,21 +6,21 @@ import { tufts } from './roomkit.js';
 import { strokes, slab, box, round, tuft, planter, leafAt, sashed, flat } from './mainstreet.js';
 import { flowSky } from './storybook.js';
 
-const T = 16, up = () => 1.52, TAU = 6.2832;
-const clip = (p, x, y, w, h, f) => { const c = p.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); f(); c.restore(); };
-const fade = (p, x, y, w, h, col, a, dir = 'down') => { const c = p.c, g = dir === 'down' ? c.createLinearGradient(0, y, 0, y + h) : dir === 'up' ? c.createLinearGradient(0, y + h, 0, y) : dir === 'right' ? c.createLinearGradient(x, 0, x + w, 0) : c.createLinearGradient(x + w, 0, x, 0); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(x, y, w, h); };
+const T = 16; export const up = () => 1.52, TAU = 6.2832;
+export const clip = (p, x, y, w, h, f) => { const c = p.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); f(); c.restore(); };
+export const fade = (p, x, y, w, h, col, a, dir = 'down') => { const c = p.c, g = dir === 'down' ? c.createLinearGradient(0, y, 0, y + h) : dir === 'up' ? c.createLinearGradient(0, y + h, 0, y) : dir === 'right' ? c.createLinearGradient(x, 0, x + w, 0) : c.createLinearGradient(x + w, 0, x, 0); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(x, y, w, h); };
 /** Floorboards, each its own piece of wood. */
-function boards(p, x, y, w, h, col, { step = 11, v = false } = {}) {
+export function boards(p, x, y, w, h, col, { step = 11, v = false } = {}) {
   const n = Math.ceil((v ? w : h) / step); for (let i = 0; i < n; i++) { let at = v ? y : x; const end = v ? y + h : x + w; at -= p.r() * 40;
     while (at < end) { const L = 46 + p.r() * 60, q = mix(col, ['#7a4632', '#e0a468', '#a8643f', '#8a5a5a'][Math.floor(p.r() * 4)], p.r() * 0.42), a = Math.max(at, v ? y : x), b = Math.min(at + L, end); if (b - a > 1) { if (v) slab(p, x + i * step, a, step, b - a, q, { angle: up, len: 11, dens: 0.26, edge: 0.4, spread: 0.24, light: () => 0.55 }); else slab(p, a, y + i * step, b - a, step, q, { angle: flat, len: 12, dens: 0.26, edge: 0.4, spread: 0.24, light: (u, k) => 0.66 - k * 0.22 }); if (p.r() < 0.3) { const kx = a + (b - a) * p.r(), ky = v ? 0 : y + i * step + step / 2; if (!v) for (const r of [1, 2]) p.line(round(kx, ky, r * 1.9, r, 8), mix(q, INK, 0.45), 0.4, { alpha: 0.5 }); } } at += L; } }
 }
 /** Grass, one blade at a time, leaning a little. */
-function lawn(p, x, y, w, h, col) { slab(p, x, y, w, h, col, { angle: (a, b) => 1.45 + Math.sin(a * 0.05 + b * 0.04) * 0.45, len: 6, dens: 0.42, edge: 0, spread: 0.2, light: (u, v, a, b) => 0.52 + Math.sin(a * 0.04 + b * 0.05) * 0.15 }); tufts(p, x + 1, y + 6, w - 2, h - 6, w * h / 95, mix(col, '#2f4a48', 0.35)); }
-function picket(p, x, y0, y1) { p.line([[x, y0 - 6], [x, y1 - 6]], '#b9adc4', 1.4); for (let y = y0; y < y1; y += 5.4) { p.poly([[x - 1.6, y], [x - 1.6, y - 8], [x, y - 10], [x + 1.6, y - 8], [x + 1.6, y]], '#f1e6d6', { ew: 0.55, gap: 0.8 }); } }
-const drift = (p, x, y, w, h, n) => { for (let i = 0; i < n; i++) leafAt(p, x + p.r() * w, y + p.r() * h, 0.7 + p.r() * 0.4); };
-const sprigs = (p, x0, x1, y0, y1, col, dot) => { for (let x = x0, i = 0; x < x1; x += 11, i++) for (let y = y0 + (i % 2) * 6; y < y1; y += 12) { p.line([[x, y + 3], [x, y - 1]], col, 0.6, { alpha: 0.8 }); p.line([[x, y + 1], [x - 1.8, y - 0.6]], col, 0.5, { alpha: 0.8 }); p.line([[x, y + 1], [x + 1.8, y - 0.6]], col, 0.5, { alpha: 0.8 }); p.dot(x, y - 2, 1, dot); } };
+export function lawn(p, x, y, w, h, col) { slab(p, x, y, w, h, col, { angle: (a, b) => 1.45 + Math.sin(a * 0.05 + b * 0.04) * 0.45, len: 6, dens: 0.42, edge: 0, spread: 0.2, light: (u, v, a, b) => 0.52 + Math.sin(a * 0.04 + b * 0.05) * 0.15 }); tufts(p, x + 1, y + 6, w - 2, h - 6, w * h / 95, mix(col, '#2f4a48', 0.35)); }
+export function picket(p, x, y0, y1) { p.line([[x, y0 - 6], [x, y1 - 6]], '#b9adc4', 1.4); for (let y = y0; y < y1; y += 5.4) { p.poly([[x - 1.6, y], [x - 1.6, y - 8], [x, y - 10], [x + 1.6, y - 8], [x + 1.6, y]], '#f1e6d6', { ew: 0.55, gap: 0.8 }); } }
+export const drift = (p, x, y, w, h, n) => { for (let i = 0; i < n; i++) leafAt(p, x + p.r() * w, y + p.r() * h, 0.7 + p.r() * 0.4); };
+export const sprigs = (p, x0, x1, y0, y1, col, dot) => { for (let x = x0, i = 0; x < x1; x += 11, i++) for (let y = y0 + (i % 2) * 6; y < y1; y += 12) { p.line([[x, y + 3], [x, y - 1]], col, 0.6, { alpha: 0.8 }); p.line([[x, y + 1], [x - 1.8, y - 0.6]], col, 0.5, { alpha: 0.8 }); p.line([[x, y + 1], [x + 1.8, y - 0.6]], col, 0.5, { alpha: 0.8 }); p.dot(x, y - 2, 1, dot); } };
 /** A plaited rug: every ring is worked round, not filled in. */
-function braid(p, x, y, rx, ry, cols) { const n = cols.length; cols.forEach((q, i) => { const k = 1 - i / n, a = rx * k, b = ry * k; strokes(p, round(x, y, a, b, 30), q, { smooth: true, len: 3.4, dens: 0.75, w: 0.9, edge: 0.6, base: 0.75, spread: 0.24, light: (u, v) => 0.68 - v * 0.24, angle: (X, Y) => Math.atan2((Y - y) / ry, (X - x) / rx) + 1.57 + ((X * 7 + Y * 3) % 2 > 1 ? 0.5 : -0.35) }); }); }
+export function braid(p, x, y, rx, ry, cols) { const n = cols.length; cols.forEach((q, i) => { const k = 1 - i / n, a = rx * k, b = ry * k; strokes(p, round(x, y, a, b, 30), q, { smooth: true, len: 3.4, dens: 0.75, w: 0.9, edge: 0.6, base: 0.75, spread: 0.24, light: (u, v) => 0.68 - v * 0.24, angle: (X, Y) => Math.atan2((Y - y) / ry, (X - x) / rx) + 1.57 + ((X * 7 + Y * 3) % 2 > 1 ? 0.5 : -0.35) }); }); }
 
 /* ---------- Home ---------- */
 export function paintHome(p) {
@@ -48,20 +48,24 @@ export function paintHome(p) {
 }
 
 /* ---------- The street, and where it stops being one ---------- */
-export function paintStreet(p, w, h) {
-  if (!h) return; const c = p.c, N = 334;
-  lawn(p, 0, N, 48, h - N, '#5c8558'); lawn(p, 208, N, 48, h - N, '#5c8558');
+/** Kerbs, paving, tarmac and leaves, from N down the page. Friday's street is this one with the stars put away. */
+export function road(p, w, h, N, grass = '#5c8558', tar = '#857b9c') {
+  const c = p.c;
+  lawn(p, 0, N, 48, h - N, grass); lawn(p, 208, N, 48, h - N, grass);
   for (const [a, b] of [[634, 668], [522, 556], [412, 446], [724, h]]) { picket(p, 45, a, b); picket(p, 211, a - 18, b - 18); }
-  slab(p, 64, 0, 128, h, '#857b9c', { angle: (x, y) => 1.52 + Math.sin(y * 0.02) * 0.05, len: 15, dens: 0.36, edge: 0, spread: 0.2, light: (u, v) => 0.5 + (Math.abs(u - 0.26) < 0.07 || Math.abs(u - 0.74) < 0.07 ? 0.13 : 0) - Math.abs(u - 0.5) * 0.16 });
+  slab(p, 64, 0, 128, h, tar, { angle: (x, y) => 1.52 + Math.sin(y * 0.02) * 0.05, len: 15, dens: 0.36, edge: 0, spread: 0.2, light: (u, v) => 0.5 + (Math.abs(u - 0.26) < 0.07 || Math.abs(u - 0.74) < 0.07 ? 0.13 : 0) - Math.abs(u - 0.5) * 0.16 });
   for (const [x, a] of [[48, 0], [192, 1]]) for (let y = N - 10; y < h;) { const k = 17 + p.r() * 8; slab(p, x + (a ? 2 : 0), y, 14, k, mix('#b3a7b8', ['#a095b4', '#cbb8a8', '#aaa8ba'][Math.floor(p.r() * 3)], 0.55), { angle: () => 0.1 + p.j(0.5), len: 5, dens: 0.5, edge: 0.55, light: (u, v) => 0.72 - v * 0.3 }); y += k; }
   slab(p, 62, N, 3, h - N, '#cfc2bf', { angle: up, len: 9, dens: 1, edge: 0.6 }); slab(p, 191, N, 3, h - N, '#cfc2bf', { angle: up, len: 9, dens: 1, edge: 0.6 });
   fade(p, 65, N, 7, h - N, '#241c48', '78', 'right'); fade(p, 185, N, 6, h - N, '#241c48', '50', 'left');
-  for (let y = 356; y < h; y += 30) slab(p, 126, y, 4.4, 15, '#f3cf72', { angle: up, len: 5, dens: 1.2, edge: 0, alpha: 0.7 });
+  for (let y = N ? 356 : 86; y < h; y += 30) slab(p, 126, y, 4.4, 15, '#f3cf72', { angle: up, len: 5, dens: 1.2, edge: 0, alpha: 0.7 });
   for (let i = 0; i < 12; i++) { const x = 72 + p.r() * 104, y = 350 + p.r() * 370; let a = x, b = y; const pts = [[a, b]]; for (let k = 0; k < 4; k++) { a += 2 + p.r() * 5; b += p.j(5) + 2; pts.push([a, b]); } p.line(pts, '#3f3a58', 0.7, { alpha: 0.65 }); }
   p.oval(98, 600, 8.4, 5.4, '#6d6684', { gap: 1 }); for (const r of [6, 3.6]) p.line(round(98, 600, r, r * 0.64, 12).concat([[98 + r, 600]]), INK, 0.5, { alpha: 0.6 });
-  drift(p, 65, 340, 5, h - 344, 80); drift(p, 186, 340, 5, h - 344, 80); drift(p, 4, 350, 40, h - 354, 46); drift(p, 212, 350, 40, h - 354, 46); drift(p, 70, 350, 116, h - 354, 36);
+  const n = (h - N) / 400; drift(p, 65, N + 6, 5, h - N - 10, 80 * n); drift(p, 186, N + 6, 5, h - N - 10, 80 * n); drift(p, 4, N + 16, 40, h - N - 20, 46 * n); drift(p, 212, N + 16, 40, h - N - 20, 46 * n); drift(p, 70, N + 16, 116, h - N - 20, 36 * n);
   // Chalk, from the afternoon: a family, holding hands. There's always one more than you count
   { const k = (x, s, q) => { p.line(round(x, 672 - 10 * s, 2.2 * s, 2.2 * s, 9).concat([[x + 2.2 * s, 672 - 10 * s]]), q, 0.9, { alpha: 0.72 }); p.line([[x, 672 - 8 * s], [x, 672 - 3.4 * s]], q, 0.9, { alpha: 0.72 }); p.line([[x - 2 * s, 672], [x, 672 - 3.4 * s], [x + 2 * s, 672]], q, 0.9, { alpha: 0.72 }); p.line([[x - 4, 672 - 5.4 * s], [x, 672 - 6.8 * s], [x + 4, 672 - 5.4 * s]], q, 0.9, { alpha: 0.72 }); }; k(150, 0.9, '#fbf0b8'); k(158, 1.2, '#bfe6e0'); k(166, 1.65, '#f6ecdc'); p.line([[170.6, 671], [171, 668], [174, 668], [174.6, 671], [177, 666]], '#f6ecdc', 0.9, { alpha: 0.72 }); for (let i = 0; i < 6; i++) p.line([[180, 654], [180 + Math.cos(i) * 5, 654 + Math.sin(i) * 5]], '#ffd98a', 0.8, { alpha: 0.6 }); }
+}
+export function paintStreet(p, w, h) {
+  if (!h) return; const c = p.c, N = 334; road(p, w, h, N);
   // North of the second hedge: the pavement comes loose, and there's nothing under it but evening
   const stops = [[0, '#1a1746'], [0.4, '#2c2563'], [0.75, '#443478'], [1, '#5b4684']];
   flowSky(p, 0, 0, w, N, stops, { stars: 150, swirl: 1.5 });

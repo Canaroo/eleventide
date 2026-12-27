@@ -9,6 +9,7 @@ import { look, ground } from './roomkit.js';
 import { person } from './town.js';
 import { showFriday } from './screens.js';
 import { cards } from './rules.js';
+import { paintStudio } from './friday-art.js';
 
 const F = () => game.state.flags;
 /* ---------- Channel eleven: three sets and a sign-off ---------- */
@@ -30,10 +31,7 @@ async function quiz(W) {
 }
 const channel = {
   name: 'Channel Eleven', w: 16, h: 48, task: (f) => (f.quiz ? 'Sign off' : f.weather ? 'The next show' : 'The weather'), music: 'channel', ambient: ['#a99cd6', '#8fa0cc'], outside: '#0d0b18', pal: 'sis', air: 'dust', dream: true, spawns: { in: [128, 726, 'up'] }, solid: (x, y) => x < 2 || x > 13 || y < 5 || y > 46,
-  paint(p, w, h) {
-    ground(p, 0, 0, w, h, '#2e2a52'); for (let y = 0; y < h; y += 14) p.line([[0, y], [w, y]], '#4b4580', 0.7, { alpha: 0.5 }); [['#7aa6c9', 480, 700, 'WEATHER'], ['#d9b27a', 290, 460, 'KITCHEN'], ['#b0708a', 100, 270, 'QUIZ']].forEach(([col, a, b, s]) => { ground(p, 26, a, 204, b - a, col); p.rect(26, a, 204, 40, mix(col, '#ffffff', 0.35), { gap: 2.4 }); for (const x of [26, 226]) p.rect(x, a - 8, 5, b - a, '#6d5a4a'); p.line([[26, b], [230, b]], '#f7e6b0', 2); p.text(s, 60, b - 12, mix(col, INK, 0.4), 9); });
-    for (let i = 0; i < 12; i++) p.rect(40 + (i % 6) * 32, 104 + Math.floor(i / 6) * 14, 16, 8, ['#ffd66e', '#ff9fb4', '#8fd0f0'][i % 3], { edge: null }); for (const x of [128]) for (let y = 86; y < 740; y += 20) p.dot(x, y, 1.6, '#ffe9a8');
-  },
+  paint: paintStudio,
   ents: (f, W) => [
     { x: 76, y: 532, art: 'weathermap', solid: [30, 8] }, f.weather ? look(178, 560, 'foe-weather', [['narrator', f.weather === 'mercy' ? 'The weatherman\'s sitting on the edge of the set with his feet over the side, looking up.' : 'A flat piece of cardboard with half a smile on it.']], { key: 'weather2', scale: f.weather === 'mercy' ? 0.45 : 0.4, arg: 'mellow', rot: f.weather === 'mercy' ? 0 : 1.4, solid: [12, 6], tall: 46 })
       : { x: 150, y: 566, art: 'foe-weather', scale: 0.66, solid: [22, 8], reach: [28, 26], tall: 66, mark: () => 'star', shadow: 14, light: [50, '#a9c4ff', 0, -30], touch: [32, 570, 224, 598], onTouch: (w) => weather(w), talk: (w) => weather(w) },

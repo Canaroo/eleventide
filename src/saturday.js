@@ -12,6 +12,8 @@ import { person, door, card, cardFor, inside } from './town.js';
 import { sky, daylight } from './friday.js';
 import { warmPanes, paneLight, MW, dx, paintMain, marquee, lamps } from './wickett.js';
 import { showSaturday } from './screens.js';
+import { hallArt } from './weekend-art.js';
+import { cutaway } from './friday-art.js';
 
 const cols = { cols: 2, cancel: true }, F = () => game.state.flags;
 export const T = async (...list) => { for (const p of list) await say(p[0], ...p.slice(1)); };
@@ -196,10 +198,7 @@ const far = async (W) => {
   f.visit = a; if (a === 'no') await W.goto('sside', 'hal'); W.checkpoint(); W.refresh();
 };
 async function guestBook(W) { const f = F(), r = await startBattle('book'); if (r === 'retreat') { W.p.y = 214; W.p.x = 120; W.resetTrail(); return; } f.book2 = r; if (r === 'mercy') { game.state.items.mint += 2; await say('narrator', 'There\'s a glass bowl next to the book. Peppermints. It nudges it toward you with a corner.'); } W.checkpoint(); W.refresh(); }
-const hall = inside({ name: 'Halvorsen & Daughter', wall: '#b9a6b6', floor: '#96606e', w: 15, h: 16, exit: ['sside', 'hal'], music: 'carpet', light: '#ffe6c0', extra(p, W) {
-  p.rect(100, 14, 40, 50, '#ffe2a6', { shade: 0, gap: 3 }); p.line([[98, 64], [98, 12], [142, 12], [142, 64]], '#f3ead8', 4, { smooth: false }); for (const x of [40, 196]) { p.rect(x - 14, 18, 28, 22, '#d9b266'); p.rect(x - 11, 21, 22, 16, '#9fbfae'); p.shape([[x - 11, 37], [x - 4, 28], [x + 3, 33], [x + 11, 26], [x + 11, 37]], '#7f9a7a', { edge: null }); }
-  p.rect(34, 78, W - 68, 150, '#a86a78', { gap: 2, shade: 0.1 }); p.line([[40, 84], [W - 40, 84], [W - 40, 222], [40, 222], [40, 84]], '#d9a2a0', 1.2, { smooth: false }); for (let i = 0; i < 40; i++) p.dot(46 + p.r() * (W - 92), 90 + p.r() * 126, 0.9, '#d9a2a0');
-}, ents: (f, W) => [
+const hall = inside({ name: 'Halvorsen & Daughter', wall: '#b9a6b6', floor: '#96606e', w: 15, h: 16, exit: ['sside', 'hal'], music: 'carpet', light: '#ffe6c0', ...hallArt, around: cutaway('#f3eee2', 'Halvorsen & Daughter', { roof: 'gable', sign: '#efe6d6' }), ents: (f, W) => [
   { x: 120, y: 66, art: null, draw(c) { put(c, 'flowers', 108, 56, { sx: 0.7, sy: 0.7 }); put(c, 'streetlamp', 128, 58, { arg: 'nap', sx: 0.5, sy: 0.5 }); }, light: [80, '#ffdf9a', 0, -20], reach: [18, 22], tall: 52, mark: () => f.visit ? 'done' : 'star', talk: () => far(W) },
   f.book2 ? look(56, 206, 'foe-book', [['narrator', f.book2 === 'mercy' ? ['You turn to your own line. Somebody\'s drawn a small star next to it.', 'In blue pen. It must be that kind of pen. _It must come with the book._'] : 'It\'s closed. There\'s a ribbon holding the pages in.']], { key: 'gb', scale: 0.4, draw(c) { put(c, 'foe-book', 56, 206, { arg: 'mellow', sx: 0.42, sy: 0.42 }); }, solid: [10, 5], reach: [18, 18], tall: 36 })
     : { x: 120, y: 176, art: 'foe-book', scale: 0.5, shadow: 10, solid: [16, 7], reach: [24, 24], tall: 44, mark: () => 'star', touch: [16, 160, 224, 189], onTouch: guestBook, talk: guestBook },

@@ -4,7 +4,7 @@ const check = (...text) => ({ id: 'check', label: 'Check', sub: 'Look closer', r
 
 export const FRIDAY_FOES = {
   casserole: {
-    name: 'The Seventh Casserole', art: 'foe-casserole', level: 2, xp: 12, hp: 80, mood: 'mellow', music: 'battle',
+    name: 'The Seventh Casserole', art: 'foe-casserole', stage: 'kitchen', level: 2, xp: 12, hp: 80, mood: 'mellow', music: 'battle',
     intro: ['The fridge door swings open. A casserole lowers itself to the floor with great dignity.', 'There is a note taped to its lid. The note says "350 for 40 min. So sorry."'],
     attacks: ['noodles', 'peas', 'noodles+pulse'],
     taunts: ['You haven\'t TOUCHED me.', 'I serve eight. There are four of you.', 'There\'s a potato chip crust. It took her an HOUR.', 'She wants the dish back. No rush. But she does.', 'I am made of cream of something.'],
@@ -21,7 +21,7 @@ export const FRIDAY_FOES = {
     notYet: 'It hasn\'t finished being offered.', beaten: ['The dish cracks. There\'s tuna on the ceiling.', '_She\'s going to want that back._'],
   },
   hand: {
-    name: 'The Handshake', art: 'foe-hand', fit: 0.92, level: 2, xp: 18, hp: 120, mood: 'rattled', music: 'battle',
+    name: 'The Handshake', art: 'foe-hand', stage: 'main', fit: 0.92, level: 2, xp: 18, hp: 120, mood: 'rattled', music: 'battle',
     intro: ['A handshake is standing in the middle of Main Street. It\'s the size of a mailbox, and then some.', '"SORRY FOR YOUR," it says. It has been saying it all week. It can\'t find the end.'],
     attacks: ['sorries', 'squeeze', 'sorries+pulse'],
     taunts: ['SORRY FOR YOUR. SORRY FOR YOUR.', 'You\'re the man of the. The man of the.', 'If there\'s ANYTHING. Anything AT ALL. (There isn\'t.)', 'He\'s in a better. In a better.', 'So GROWN UP. Look how GROWN UP.'],
@@ -38,7 +38,7 @@ export const FRIDAY_FOES = {
     notYet: 'It won\'t let go. It doesn\'t know if it\'s allowed.', beaten: ['The glove falls flat in the road, empty.', '_It only wanted to know what to say._'],
   },
   weather: {
-    name: 'The Extended Forecast', art: 'foe-weather', level: 3, xp: 18, hp: 126, mood: 'focused', music: 'battle',
+    name: 'The Extended Forecast', art: 'foe-weather', stage: 'studio', fit: 0.9, level: 3, xp: 18, hp: 126, mood: 'focused', music: 'battle',
     intro: ['A weatherman steps out from behind the map. He\'s cardboard all the way through.', '"TODAY: no change. TOMORROW: no change. SUNDAY..." He shuffles his papers. He shuffles them again.'],
     attacks: ['front', 'drizzle+pulse', 'front+drizzle'],
     taunts: ['A sixty percent chance of everybody being FINE.', 'Back to you. Back to YOU. Back to you?', 'Expect scattered relatives by evening.', 'SUNDAY will be brought to you by MONDAY.', 'I just read what they HAND me.'],
@@ -55,7 +55,7 @@ export const FRIDAY_FOES = {
     notYet: 'He isn\'t ready to go off script.', beaten: ['The cardboard folds. The map falls on top of it.', '{sis} picks up the card that says SUNDAY. _She doesn\'t say anything._'],
   },
   clock: {
-    name: 'The Punch Clock', art: 'foe-clock', fit: 0.9, level: 4, xp: 20, hp: 140, mood: 'focused', music: 'battle',
+    name: 'The Punch Clock', art: 'foe-clock', stage: 'works', fit: 0.9, level: 4, xp: 20, hp: 140, mood: 'focused', music: 'battle',
     intro: ['The clock from the gatehouse swings around on its post to look at you.', '"NUMBER ELEVEN," it says. "YOU DID NOT CLOCK OUT."'],
     attacks: ['punch', 'hands', 'hands+pulse'],
     taunts: ['THIRTY-ONE YEARS AND NEVER LATE. AND NOW THIS.', 'THE SHIFT ISN\'T OVER UNTIL EVERYBODY\'S COUNTED.', 'I AM ACCURATE TO THE MINUTE. ASK ANYONE. THERE IS NO ONE.', 'KACHUNK.', 'SOMEBODY\'S CARD IS STILL IN THE RACK.'],
@@ -72,7 +72,7 @@ export const FRIDAY_FOES = {
     notYet: 'It isn\'t finished counting. It\'s one short.', beaten: ['The glass goes. The hands drop off, one after the other.', '_The card is still in the rack. It still says IN._'],
   },
   bus: {
-    name: 'The Last Bus', art: 'foe-bus', fit: 0.95, level: 5, xp: 34, hp: 190, mood: 'rattled', music: 'lastbus', boss: true, voice: 'driver',
+    name: 'The Last Bus', art: 'foe-bus', stage: 'road', fit: 0.95, level: 5, xp: 34, hp: 190, mood: 'rattled', music: 'lastbus', boss: true, voice: 'driver',
     intro: ['The number 11 comes around the corner with every light on and nobody driving.', 'It isn\'t slowing down. _It has decided that if it never stops, it never has to have been the last one._'],
     attacks: ['lanes', 'punch'],
     phases: [

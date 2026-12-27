@@ -7,11 +7,12 @@ import { sfx, play, humTune, TUNE_NOTES, TUNE_SHORT } from './audio.js';
 import { plate } from './plates.js';
 import { interlude } from './interlude.js';
 import { hour, cards } from './rules.js';
-import { look, ground } from './roomkit.js';
+import { look } from './roomkit.js';
 import { person, cardFor, inside } from './town.js';
 import { sky, daylight } from './friday.js';
 import { T, opened, SIGNS } from './saturday.js';
 import { showFinale } from './screens.js';
+import { paintChurch, foodArt, underground } from './weekend-art.js';
 
 const cols = { cols: 2, cancel: true }, F = () => game.state.flags, near = () => F().with;
 const NAMES = { marcus: 'Marcus', june: 'June', theo: 'Theo' };
@@ -96,12 +97,7 @@ const churchTalk = () => { const f = F(), w = f.was, c = (id) => f.card?.[id]; r
 ]; };
 export const church = { name: 'The Small Church', task: sunTask, w: 16, h: 26, music: 'carpet', ambient: ['#f6e8cc', '#e0c9b0'], outside: '#17141f', air: 'dust', spawns: { in: [128, 372, 'up'], seat: [100, 152, 'up'] }, lights: [[128, 90, 120, '#ffe2a6'], [60, 200, 90, '#cfe6ea'], [196, 200, 90, '#ffd9c0']],
   solid: (x, y) => y < 5 || y > 25 || x < 1 || x > 14 || (y === 25 && x !== 7 && x !== 8),
-  paint(p, w, h) {
-    ground(p, 0, 0, w, 78, '#efdcb8', { angle: 1.57, gap: 3 }); ground(p, 16, 78, w - 32, h - 78, '#b98a66', { angle: 0.02, gap: 3.4 }); for (let y = 88; y < h; y += 12) p.line([[16, y], [w - 16, y]], '#8a5f45', 0.6, { smooth: false }); p.rect(16, 74, w - 32, 6, '#7a4f3e', { shade: 0 });
-    for (const x of [52, 204]) { p.shape([[x - 15, 66], [x - 15, 28], [x, 10], [x + 15, 28], [x + 15, 66]], '#bfe0ea', { gap: 2 }); p.line([[x, 10], [x, 66]], '#fffaf0', 2.4); p.line([[x - 15, 40], [x + 15, 40]], '#fffaf0', 2.4); p.oval(x - 7, 50, 4, 4, '#ffe08a', { shade: 0 }); p.oval(x + 7, 31, 4, 4, '#ff9ab0', { shade: 0 }); }
-    p.rect(100, 20, 56, 28, '#8d6a4c'); p.text('HYMN', 113, 23, '#fffaf0', 6); p.text('44  11  4', 128, 33, '#fffaf0', 10); p.rect(112, 82, 32, h - 82, '#c9685a', { gap: 2.2 }); for (const x of [114, 142]) p.line([[x, 84], [x, h]], '#f3c9a8', 1);
-    for (const x of [0, w - 16]) p.rect(x, 0, 16, h, '#8a6a5a', { shade: 0 }); p.rect(0, h - 14, 110, 14, '#8a6a5a', { shade: 0 }); p.rect(146, h - 14, 120, 14, '#8a6a5a', { shade: 0 });
-  },
+  paint: paintChurch,
   ents: (f, W) => [
     look(128, 100, 'table', [['narrator', ['It\'s just a table, with a cloth on it. The beach photo\'s there, and his radio, and the brown cap.', 'Somebody has put out an ashtray, for the granola bar. It must have been {sis}.']], ['narrator', 'It isn\'t very much. _It\'s everything he\'d have put in his pockets._'], () => { if ((f.was.leaf || f.was.redleaf) && !f.leafed) { f.leafed = true; sfx('item'); } }, ['narrator', f.was.leaf || f.was.redleaf ? 'You take the red leaf out of your top pocket, and you put it on the brim of the cap. You don\'t bend it.' : 'You straighten the photo. It wasn\'t crooked.']], { key: 'altar', solid: [22, 8], reach: [26, 22], tall: 34, draw(c) { put(c, 'table', 128, 101, { sx: 1.7, sy: 1.2 }); put(c, 'photo', 114, 84, { arg: 'thumb', sx: 0.8, sy: 0.8 }); put(c, 'radio', 143, 88, { sx: 0.7, sy: 0.7 }); c.fillStyle = '#6f5a46'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(119, 88); c.quadraticCurveTo(121, 80, 128, 80); c.quadraticCurveTo(135, 81, 135, 87); c.lineTo(138, 89); c.lineTo(119, 89); c.closePath(); c.fill(); c.stroke(); if (f.leafed) { c.fillStyle = '#d8402f'; c.beginPath(); c.ellipse(131, 86.4, 3.4, 2, -0.4, 0, 7); c.fill(); c.stroke(); } } }),
     ...[[74, 100], [92, 106], [164, 106]].map(([x, y], i) => ({ x, y, art: 'flowers', arg: ['', '#d9b98a', '#c9a0b0'][i], solid: [7, 5] })), { x: 188, y: 108, art: 'podium', arg: '#8d6a4c', solid: [11, 7] }, person('ames', 210, 112, { day: [[['ames', [':soft:You\'re {me}. I\'m the pastor. I\'m also the crossing guard. You might not know me without the vest.', ':soft:He used to come in Thursdays and do the radiators. I asked him once if he was a believer. He said, "I believe that\'s your thermostat."']]], [['ames', ':soft:Whenever you\'re ready. We don\'t start till you sit. That\'s not a rule. It\'s just what\'s going to happen.']]] }),
@@ -156,9 +152,7 @@ async function tune(W, f) {
 
 /* ---------- Downstairs, after ---------- */
 const eat = (id, x, y, convo, o) => person(id, x, y, { day: convo }, o);
-export const food = inside({ name: 'Downstairs, After', wall: '#a9c0a4', floor: '#c9b8a0', tiles: '#b8a68e', w: 17, h: 18, exit: ['ufood', 'in'], music: 'sunday', light: '#fff1d0', extra(p, W) {
-  p.rect(60, 16, 152, 26, '#fffaf0'); p.text('ALL WELCOME. PLEASE STACK CHAIRS', 136, 22, '#4a6f8f', 10); for (const [x, y] of [[62, 150], [204, 150], [62, 224], [204, 224]]) { p.oval(x, y, 32, 15, '#fbf6ea', { gap: 2.4 }); }
-}, ents: (f, W) => { const w = f.was; return [
+export const food = inside({ name: 'Downstairs, After', wall: '#a9c0a4', floor: '#c9b8a0', tiles: '#b8a68e', w: 17, h: 18, exit: ['ufood', 'in'], music: 'sunday', light: '#fff1d0', ...foodArt, around: underground, ents: (f, W) => { const w = f.was; return [
   { x: 48, y: 82, art: 'sinkful', solid: [22, 8], reach: [26, 24], tall: 40, mark: () => 'star', talk: () => dishes(W, f) }, { x: 136, y: 84, art: 'casseroles', solid: [18, 6], reach: [22, 20], scale: 1, talk: () => say('narrator', ['Nine casseroles. People are having seconds. The seventh one\'s nearly gone.', w.casserole === 'mercy' ? '"Forty minutes," it murmurs. _"Worth every one."_' : 'It looks at you, and then, a bit stiffly, it nods.']) }, { x: 176, y: 80, art: 'urn', solid: [8, 5], reach: [16, 20], tall: 30, talk: async () => { await say('narrator', 'The coffee urn from Bev\'s. The little red light\'s on. Somebody has taped a note to it. "HOT. (THE COFFEE)"'); } }, { x: 96, y: 84, art: 'casseroles', solid: [18, 6] },
   eat('margie', 112, 122, [[['margie', w.casserole === 'fight' ? [':worry:Oh, honey, the dish? It _broke?_', ':soft:Good. I never liked it. I\'ve been trying to lose that dish since 1988. People keep bringing it _back._'] : [':soft:You brought my dish back! You _washed_ it!', ':soft:Nobody ever knows what to say with it. I never do either. I just put more peas in.']], ['me', ':soft:It was really good.'], ['margie', ':happy:It\'s the potato chips.']]]),
   eat('bev', 226, 126, [[['bev', [':soft:Two thousand, eight hundred and sixty dollars. In ones.', ':worry:I can\'t give it back to him. I had it all planned. I was going to dump it on his head on his ninetieth.']], async () => { if (F().jar) return; const a = await choose([{ id: 'bulb', label: 'Light the big bulb', sub: 'The one on Main', color: '#ffd66e' }, { id: 'stool', label: 'Eggs for whoever\'s short', sub: 'Off the end stool', color: '#8fd0f0' }, { id: 'bus', label: 'A bench by the mailbox', sub: 'For bad knees', color: '#9fdc9c' }], { cols: 1, title: 'What do you do with it?' }); F().jar = a; await say('bev', { bulb: ['...', ':sad:It hasn\'t been on since they shut the gates.', ':happy:Wayne! WAYNE! You do electrics?'], stool: ['...', ':sad:He\'d have a fit. He\'d say, "Beverly, that\'s charity."', ':soft:And I\'d say, "No, Walt. That\'s _eggs._"'], bus: ['...', ':soft:For Gerald. Oh, he\'d never let me buy him one. But I could buy one for the _street._', ':soft:He\'ll sit on that if he thinks it\'s for somebody else. They\'re all the same, those two.'] }[a]); }], [['bev', ':soft:Best tip I ever got. Took him eleven years.']]]),

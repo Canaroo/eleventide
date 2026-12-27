@@ -4,7 +4,7 @@ const check = (...text) => ({ id: 'check', label: 'Check', sub: 'Look closer', r
 
 export const WEEKEND_FOES = {
   talk: {
-    name: 'The Small Talk', art: 'foe-talk', level: 4, xp: 20, hp: 150, mood: 'rattled', music: 'battle',
+    name: 'The Small Talk', art: 'foe-talk', stage: 'hall', level: 4, xp: 20, hp: 150, mood: 'rattled', music: 'battle',
     intro: ['Four conversations are standing in front of the door. They see you at the same time.', '"There he IS!" says all of it. "And what grade are we in NOW?"'],
     attacks: ['chat', 'pinch', 'chat+pulse'],
     taunts: ['Look at the HEIGHT on you!', 'And do we have a GIRLFRIEND? Do we have a HOBBY?', 'How was the DRIVE? You live here? How was the STAIRS?', 'Well! Some weather! There it is! WEATHER!', 'You must be so. You must all be SO.'],
@@ -21,7 +21,7 @@ export const WEEKEND_FOES = {
     notYet: 'It isn\'t finished. It\'s afraid of what happens when it\'s finished.', beaten: ['The balloons go down, one by one, all over the rug.', '_Somewhere in the kitchen, somebody very quietly starts drying the same plate again._'],
   },
   book: {
-    name: 'The Guest Book', art: 'foe-book', level: 5, xp: 22, hp: 160, mood: 'focused', music: 'battle',
+    name: 'The Guest Book', art: 'foe-book', stage: 'hall', level: 5, xp: 22, hp: 160, mood: 'focused', music: 'battle',
     intro: ['A book on a stand turns itself to face you and uncaps its own pen.', '"NAME," it says, in beautiful handwriting. "TOWN. _RELATIONSHIP._"'],
     attacks: ['ruled', 'ink', 'ruled+pulse'],
     taunts: ['PLEASE USE ONE LINE.', 'RELATIONSHIP: that isn\'t a relationship, that\'s a _smudge._', 'ELEVEN PEOPLE HAVE WRITTEN "FRIEND". WERE THEY ALL?', 'WE ASK THAT YOU PRESS HARD.', 'NEXT TO "TOWN" YOU HAVE WRITTEN "HERE".'],
@@ -38,7 +38,7 @@ export const WEEKEND_FOES = {
     notYet: 'It isn\'t satisfied with your answer. It\'s not sure it asked it right.', beaten: ['Pages all over the good carpet. You pick them up. They\'re out of order now.', '_"TOWN: HERE,"_ says the one on top.'],
   },
   rewind: {
-    name: 'The Rewind', art: 'foe-rewind', fit: 0.9, level: 6, xp: 40, hp: 156, mood: 'rattled', music: 'rewind', boss: true, voice: 'tape',
+    name: 'The Rewind', art: 'foe-rewind', stage: 'tape', fit: 0.9, level: 6, xp: 40, hp: 156, mood: 'rattled', music: 'rewind', boss: true, voice: 'tape',
     intro: ['The kitchen clock runs backwards. Something behind the door goes *k-chk.*', '*"AND WHAT IF YOU\'D TURNED AROUND?"* It has fourteen seconds of Tuesday, and it plays them again.'],
     attacks: ['rewind', 'again'],
     phases: [{ attacks: ['rewind', 'again'], moods: ['rattled', 'focused'] }, { attacks: ['beams>pins>scan', 'spools+rewind', 'drops>saw>channels', 'again'], moods: ['focused', 'rattled', 'mellow'] }, { attacks: ['lanes>front>headlights', 'again+pulse', 'spools+rewind', 'beams>lanes>again'], moods: ['mellow', 'rattled', 'focused'] }],
