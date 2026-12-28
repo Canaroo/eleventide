@@ -35,7 +35,7 @@ const walkTalk = [
     if (f.envelope === 'kept') {
       await W.says('sis', 'What\'s the white one? In your pocket.');
       const a = await W.ask([{ id: 'read', text: 'Read it with me?' }, { id: 'bill', text: 'It\'s just a bill.' }]);
-      if (a === 'read') { opened(); await W.says('boy', 'Read it with me?'); await W.says('sis', '"He talked about you both all day long."'); await W.says('sis', '"He said the boy swims like an otter."'); await W.says('boy', '...He never said that to me.'); await W.says('sis', 'He said it to _everybody._'); } else { if (a) await W.says('boy', 'It\'s just a bill.'); await W.says('sis', 'Bills have windows.'); }
+      if (a === 'read') { opened(); await W.says('boy', 'Read it with me?'); await W.says('sis', '"He talked about you both all day long."'); await W.says('sis', '"He said the boy swims like an otter."'); await W.says('boy', '...He never said that to me.'); await W.says('sis', 'He said it to everybody.'); } else { if (a) await W.says('boy', 'It\'s just a bill.'); await W.says('sis', 'Bills have windows.'); }
     } else if (f.sea || f.mend) { await W.says('sis', 'You smell like ' + (f.sea ? 'the kitchen' : 'the shed') + '.'); await W.says('boy', 'Do I?'); await W.says('sis', 'Early. You smell early.'); }
   }),
   stretch('side', 446, 560, async (W, f) => {
@@ -56,7 +56,7 @@ const hugLamp = { x: 0, y: 0, touch: [40, 566, 216, 600], onTouch: async (W) => 
   const f = game.state.flags; if (f.shadows) return; f.shadows = true; W.refresh();
   if (f.lamp === 'fight') { await say('narrator', 'It\'s very dark on this bit. {sis} takes hold of your sleeve.'); await say('sis', ':sad:There used to be a lamp here. It used to _say hello._'); await say('me', ':sad:...I know. Sorry.'); W.checkpoint('walk', 'top'); return; }
   await say('narrator', 'The sleeping lamp turns itself up a little as you go past. It doesn\'t wake.');
-  await plate('shadows', { lines: [['sis', 'Look. We\'re _giants._'], ['me', ':soft:Yeah. You, me, Crouton...'], ['narrator', 'You count them again.']], after: async () => { tapeStop(1.6); goQuiet(1.4); await wait(1.6); await say('sis', ':soft:_I always get four, too._'); } });
+  await plate('shadows', { lines: [['sis', 'Look. We\'re giants.'], ['me', ':soft:Yeah. You, me, Crouton...'], ['narrator', 'You count them again.']], after: async () => { tapeStop(1.6); goQuiet(1.4); await wait(1.6); await say('sis', ':soft:_I always get four, too._'); } });
   W.checkpoint('walk', 'top');
 } };
 
@@ -158,7 +158,7 @@ async function eleventide(W) {
     await say('me', ':sad:...Grandpa.'); await say('him', ':soft:There he is. You\'re late in.'); await say('me', ':sad:You waited up.'); await say('him', '\'Course I did. It\'s a good chair.');
     const a = await choose([{ id: 'ask', label: 'I never asked', sub: 'who left the light on', color: '#ffd66e' }, { id: 'see', label: 'I didn\'t see you', sub: 'not properly', color: '#8fd0f0' }], { cols: 2 });
     await say('me', a === 'ask' ? [':sad:I never even asked who left the light on.'] : [':sad:You were right there. The whole time. And I didn\'t _see_ you.']);
-    await say('him', ':soft:You came in. You got warm. You went up to bed.', ':happy:_That\'s it working,_ kiddo. That\'s what it looks like when it works.');
+    await say('him', ':soft:You came in. You got warm. You went up to bed.');
     await say('me', ':sad:I said "oh, they still work". I said it to the _stairs._'); await say('him', ':happy:I was on the stairs.'); await wait(1);
     await say('me', '{sis}\'s got the tune stuck in her head. We don\'t know how it ends.'); await say('him', ':soft:Don\'t you? You\'ve been humming it all night.');
     play(null); await wait(0.7); const t = humTune('him', TUNE_NOTES); await wait(Math.max(2, t + 0.6));
@@ -188,7 +188,7 @@ async function finish(W) {
     await plate('end-empty', { music: 'still', lines: [['narrator', noticed(f) >= 5 ? 'You saw it all, tonight. You nearly said so.' : 'There was something you were meant to notice. It\'s right on the tip of the house.', 'You go up. You step on the stair that creaks.', '_Nobody calls out to ask who it is._']] });
     return showEnding('empty');
   }
-  await say('narrator', 'Somebody always waited up until you were in.', '_You never once asked who left the light on._'); await wait(0.9);
+  await say('narrator', 'The porch light\'s on. You didn\'t leave it on.'); await wait(0.9);
   await say('me', ':sad:...Grandpa?'); f.blank = 'named'; W.warm = true; humTune('him', 9); await wait(3.4); f.blank = 'going'; await wait(2.4);
   sfx('door'); f.sisDown = true; W.refresh(); W.emo('sis', '!'); await say('sis', ':sad:You said his _name._'); await say('me', ':sad:Yeah.'); await say('sis', ':sad:Nobody\'s said it all week.'); await wait(0.6);
   await say('me', ':soft:Do you want a cocoa? I\'ll probably do it wrong.'); await say('sis', ':soft:Can we do it wrong together?');
@@ -197,9 +197,9 @@ async function finish(W) {
 }
 async function longNight(W) {
   const f = game.state.flags; setScore({ phase: 0 });
-  await say('narrator', 'It\'s hissing. It\'s been hissing _all night._'); await say('me', ':firm:*Turn it DOWN!*'); goQuiet(1.6); tapeStop(1.8); await wait(1.7);
+  await say('narrator', 'It\'s hissing. It\'s been hissing all night.'); await say('me', ':firm:*Turn it DOWN!*'); goQuiet(1.6); tapeStop(1.8); await wait(1.7);
   await say('narrator', 'You used to shout that every single night.', '_Somebody always did._'); await wait(0.8);
   play(null); sfx('off'); f.tvOff = true; W.refresh(); await wait(1.4); await say('narrator', 'You turn it off yourself. Your elbow catches the coat rack. Something falls off the end peg.');
-  await plate('end-long', { music: 'long', lines: [['narrator', 'It\'s a brown cap.', 'It has been there the whole time, under your hoodie.'], ['me', ':sad:...'], ['narrator', 'You sit down where you are.'], ['crouton', '... (He doesn\'t come over. But he doesn\'t go up, either.)'], ['narrator', 'You won everything tonight. The heating clicks off.']] });
+  await plate('end-long', { music: 'long', lines: [['narrator', 'It\'s a brown cap.', 'It has been there the whole time, under your hoodie.'], ['me', ':sad:...'], ['narrator', 'You sit down where you are.'], ['crouton', '... (He doesn\'t come over. But he doesn\'t go up, either.)'], ['narrator', 'The heating clicks off.']] });
   await showEnding('long');
 }

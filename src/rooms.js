@@ -5,9 +5,9 @@ import { game, goQuiet, transition, plays } from './core.js';
 import { sfx, play, tapeStop } from './audio.js';
 import { startBattle } from './battle.js';
 import { interlude } from './interlude.js';
+import { nameThem } from './naming.js';
 import { plate } from './plates.js';
-import { autoWins, maxHpFor, levelFor } from './rules.js';
-import { FOES } from './enemies.js';
+import { maxHpFor } from './rules.js';
 import { paintHome, paintStreet, paintCorner } from './thursday-art.js';
 import { T, look, blank, ground, tufts, lit, hedgeRow } from './roomkit.js';
 import { sea, shed, oddDoor } from './dreams.js';
@@ -36,7 +36,7 @@ const home = {
   spill: (f) => [[162, 183, 44, 84, '#8fa6ff', -0.5, 1.5], [112, 144, 160, 150, '#ffb861', 0, 1.5]], near: [{ art: 'bough', x: 338, y: 282, depth: 1.3, flip: true }, { art: 'verge', x: -20, depth: 1.25 }],
   paint: paintHome,
   ents: (f, w) => [
-    look(128, 60, 'tv', [['narrator', 'The TV is stuck between channels. It\'s been hissing since dinner.', 'You try the off switch. It\'s already off.']], { solid: [14, 9], reach: [16, 16], re: [['narrator', 'It was always on too loud. You used to shout for somebody to turn it down.', '_Nobody\'s had to all week._']] }),
+    look(128, 60, 'tv', [['narrator', 'The TV is stuck between channels. It\'s been hissing since dinner.', 'You try the off switch. It\'s already off.']], { solid: [14, 9], reach: [16, 16], re: [['narrator', 'It was always on too loud. You used to shout for somebody to turn it down.']] }),
     { x: 40, y: 56, art: 'shelf', solid: [15, 8], reach: [17, 18], tall: 60, mark: () => !f.bar ? 'new' : f.books ? 'done' : 'more', talk: async () => {
       if (!f.bar) { f.bar = true; game.state.items.bar++; sfx('item'); await say('narrator', 'Behind the encyclopedias, a granola bar. It predates some of the encyclopedias.', 'Got a Granola Bar!'); } else if (!f.shelf) { f.shelf = true; await say('narrator', '{sis} has shelved the books by "how much they\'d like each other".'); } else { f.books = true; await say('narrator', 'You check behind the encyclopedias again. There was always a granola bar there.', 'You thought they just _came_ with the shelf.'); }
       if (!f.cat) await say('crouton', '...', 'Mrp. (He\'s not coming down for a boy with no keys.)');
@@ -63,10 +63,10 @@ const home = {
     { x: 84, y: 50, art: 'backdoor', arg: plays() ? 'lit' : '', reach: [12, 18], tall: 40, mark: () => !f.knock ? 'new' : f.knock < 2 ? 'more' : 'done', light: plays() ? [24, '#ffd98a', 0, -4] : null, talk: async () => {
       const n = (f.knock = (f.knock || 0) + 1);
       if (plays()) { if (n === 1) { goQuiet(0.8); await wait(0.8); } await say('narrator', 'There\'s a line of light under the back room door.', n === 1 ? '_Was that there last time?_' : 'It sticks. It might not, later.'); return; }
-      await say('narrator', n === 1 ? ['The back room. The door sticks.', 'It\'s always stuck. You\'ve never really thought about it.'] : ['You knock.', '_You don\'t know why you knocked._']);
+      await say('narrator', n === 1 ? ['The back room. The door sticks.', 'It\'s always stuck. You\'ve never really thought about it.'] : ['You knock.']);
     } },
     { x: 128, y: 177, art: 'door', arg: f.keys ? 'open' : '', mark: () => f.keys && !f.tide ? 'star' : null, reach: [18, 22], reachY: -12, tall: 34, talk: f.keys ? null : () => say('narrator', 'Locked. Your keys are in the bowl on the little table, where they live.') },
-    look(88, 196, 'shoes', [['narrator', '{sis}\'s good shoes. So she\'s out there in the rain boots.', 'It isn\'t raining. She likes to be early.']], { reach: [14, 13], tall: 12, re: [['narrator', 'They\'ve been polished. So have yours. They\'re always polished.', 'You never wondered who by.']] }),
+    look(88, 196, 'shoes', [['narrator', '{sis}\'s good shoes. So she\'s out there in the rain boots.', 'It isn\'t raining. She likes to be early.']], { reach: [14, 13], tall: 12, re: [['narrator', 'They\'ve been polished. So have yours. They\'re always polished.']] }),
     look(214, 200, 'plant', [['narrator', 'A porch plant. It thrives on being ignored. You respect that.']], { solid: [7, 6] }),
     look(44, 262, 'mailbox', plays() ? [['narrator', 'One letter. It\'s postmarked _last time._', 'You put it back. You were surprised.']] : [['narrator', 'One letter. It\'s postmarked tomorrow.', 'You put it back. You\'ll be surprised later.']], { solid: [6, 5], tall: 24, re: [['narrator', 'The hinge squeaks. There\'s a new screw taped inside the lid.', 'A note, in neat blue pen: _"hinge, Weds."_']] }),
     { x: 222, y: 300, art: 'tree', solid: [6, 6] }, { x: 30, y: 376, art: 'tree', solid: [6, 6] },
@@ -80,15 +80,16 @@ const home = {
     const f = game.state.flags; if (f.intro) return;
     W.run(async () => {
       if (!f.prologue) {
-        f.prologue = true;
         await interlude([
           { art: 'page-house', lines: [plays() ? '10:47 PM. _Again._' : '10:47 PM.', 'The house is doing its impression of an empty house.'] },
-          { art: 'page-bed', lines: ['{sis}\'s bed is made.', '{sis} has _never once_ made her bed.'] },
+          { art: 'page-bed', lines: ['Your little sister\'s bed is made.', 'She has _never once_ made her bed.'] },
           { art: 'page-mat', lines: ['Her rain boots are gone from the mat.'] },
-          { art: 'page-steps', lines: ['_...{sis}?_'] },
         ]);
+        if (!game.settings.names?.sis) await nameThem(null, 'sis');
+        await interlude([{ art: 'page-steps', lines: ['_...{sis}?_'] }]);
+        if (!game.settings.names?.me) await nameThem(null, 'me');
       }
-      await wait(0.6);
+      f.prologue = true; await wait(0.6);
       await say('me', '...', ':firm:Okay. Keys, cat, sister. In that order.');
       f.intro = true; W.checkpoint('home', 'start');
     });
@@ -111,8 +112,8 @@ async function afterLines(id, r) {
 
 const strayTalk = (i) => async (W, e) => {
   const f = game.state.flags, s = game.state;
-  if (autoWins(s.level, FOES.sock.level, game.settings.autoWin)) {
-    sfx('calm'); f.socks[i] = true; s.xp += FOES.sock.xp; s.level = Math.max(s.level, levelFor(s.xp)); W.refresh(); W.checkpoint('street', 'home');
+  if (s.foes?.sock) { // you've met one. The other one's heard
+    f.socks[i] = true; W.refresh(); W.checkpoint('street', 'home');
     await say('narrator', 'A stray sock squares up. Crouton looks at it. The sock remembers an appointment.');
     return;
   }
@@ -152,12 +153,12 @@ const street = {
         await say('dot', 'Evening, {me}. Don\'t mind me. Flamingos drink more after dark.');
         await say('me', ':firm:Those are plastic, Mrs. Dot.'); await say('dot', ':happy:And yet they\'ve never once ^wilted.^');
         await say('dot', ':happy:Don\'t they look well, though? He stood them all back up for me, after the wind.'); goQuiet(0.9); await wait(0.9); await say('me', 'Who did?'); await say('dot', '...', ':soft:Oh, honey.');
-        await say('dot', ':worry:Your sister went north, ^yellow as a yolk.^ Things get moody up that way, so here\'s what my grandma told me:', '^Focused^ steadies *Rattled.* *Rattled* shakes up ~Mellow.~ ~Mellow~ melts ^Focused.^', 'Meet a mood with the one that settles it, and you\'ll hardly ever need to hit anything.');
+        await say('dot', ':worry:Your sister went north, ^yellow as a yolk.^ Things get moody up that way.', 'If one of them starts shouting at you, don\'t listen to how loud it is. Listen to what it\'s _asking._ Then answer that.');
         await say('me', ':soft:That\'s... actually useful.'); await say('dot', ':happy:It\'s mostly about toddlers, but it scales.');
         await say('dot', ':worry:Oh, and if you see Gladys, send her home? Pink. One leg. She\'s been gone since Tuesday.');
       } else if (!f.dot2) { f.dot2 = true; await say('dot', 'I could hear your TV right through the wall, you know. Every word.', ':soft:I\'d give just about anything to bang on that wall again.', 'I don\'t sleep much. It\'s the _not_ hearing it.'); }
       else if (f.lamp === 'fight') await say('dot', 'Little darker out than it was. The flamingos have noticed.');
-      else await say('dot', f.lamp ? 'That lamp\'s snoring! Well, bless its heart. You did that kindly.' : 'Focused, Rattled, Mellow, and back around again. Like a clothesline.');
+      else await say('dot', f.lamp ? 'That lamp\'s snoring! Well, bless its heart. You did that kindly.' : 'Focused steadies Rattled, Rattled shakes up Mellow, Mellow melts Focused. Round it goes. Like a clothesline.');
     } },
     { x: 200, y: 440, art: 'gerald', solid: [7, 6], shadow: 7, tall: 36, reach: [17, 17], mark: () => !f.gerald ? 'new' : f.gerald2 ? 'done' : 'more', talk: async () => {
       if (!f.gerald) {
@@ -217,7 +218,7 @@ const street = {
       if (r === 'retreat') { W2.p.y = 176; W2.unstick(); W2.resetTrail(); W2.checkpoint('street', 'home'); return; }
       f.boss = r; W2.refresh();
       await say('narrator', 'One by one the televisions click off. Behind them, there\'s a corner. An ordinary one.');
-      await interlude([{ art: 'page-dot', lines: ['It is very quiet.', '_Not the empty kind._'] }], () => { W2.load('corner', 'south'); play('finale'); W2.checkpoint('corner', 'south'); });
+      await interlude([{ art: 'page-dot', lines: ['It is very quiet.'] }], () => { W2.load('corner', 'south'); play('finale'); W2.checkpoint('corner', 'south'); });
     } },
   ],
 };
@@ -245,7 +246,7 @@ const corner = {
         else if (fights === 1) await say('sis', ':worry:I could hear you coming. Something got *loud* back there, and then it got _really quiet._', ':sad:Can we walk home past it? I want to say sorry to it.');
         else await say('sis', ':sad:It got dark, and then it got darker. _Was that you?_', ':worry:You look tired. You don\'t have to win at everything, {me}.');
         await say('crouton', ':happy:Mrow.'); await say('sis', ':happy:And you brought ~CROUTON!~');
-        await say('narrator', 'She puts a small cold hand in yours. Crouton walks between you, taking all the credit.');
+        await say('narrator', 'Her hand\'s freezing. Crouton walks between you, taking all the credit.');
         await say('sis', 'Listen. _Hear that?_'); await say('me', '...I don\'t hear anything.'); await say('sis', ':happy:Yeah. ~That\'s the good one.~');
         await wait(0.6);
         await say('me', ':soft:Come on. Home.');

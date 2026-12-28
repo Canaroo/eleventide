@@ -20,7 +20,7 @@ export function drawJournal(c, W, w) {
   drawText(c, dayName(s), L, top + 5, INK, 17); let q = 11; while (q > 8 && textWidth(c, place, q) > R - L - textWidth(c, dayName(s), 17) - 10) q -= 0.5; drawText(c, place, R, top + 10, '#6d6678', q, 'right');
   let y = top + 27; for (const r of wrapText(c, nudge(W), R - L, 12.5).slice(0, 2)) { drawText(c, r, L, y, INK, 12.5); y += 13.5; }
   y = Math.max(y + 3, top + 57); if (y + 14 > top + h) return;
-  drawText(c, `HP ${s.hp}/${maxHpFor(s.level)}`, L, y, INK, 11.5); meter(c, L + 58, y + 4, 44, 5, s.hp / maxHpFor(s.level), '#e0785c'); drawText(c, `Nerve ${s.level}`, R, y, INK, 11.5, 'right'); y += 19;
+  drawText(c, `HP ${s.hp}/${maxHpFor(s.level)}`, L, y, INK, 11.5); meter(c, L + 58, y + 4, 44, 5, s.hp / maxHpFor(s.level), '#e0785c'); y += 19;
   if (y + 32 > top + h) return;
   drawText(c, s.keeps.length ? 'Kept:' : 'Pocket: empty, for now.', L, y, '#6d6678', s.keeps.length ? 11 : 9.6); if (!s.keeps.length) return;
   s.keeps.forEach((k, i) => { const X = L + 7 + i * 18, Y = y + 24, on = s.keep === k; if (on) { c.fillStyle = '#ffe58a'; c.beginPath(); c.arc(X, Y, 9.5, 0, 7); c.fill(); } KEEP[k]?.(c, X, Y, INKS[k]); });

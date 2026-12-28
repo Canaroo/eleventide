@@ -9,11 +9,11 @@ The aim is the same *feeling*, with none of its characters, names, art, music or
 | A bright dream world set against a plain, grim real one ([Final Weapon](https://finalweapon.net/2021/03/10/omoris-usage-of-contrast-and-tone-escapism-and-realism-intertwined-feature-draft/), [G\|A\|M\|E journal](https://www.gamejournal.it/i11-06_codamo-rossi/)) | Read | Dream only | The chapter ends back in the same house with the colour gone |
 | Hand-drawn art over simple sprites ([Brothers in Gaming](https://www.brothers-in-gaming.com/post/omori)) | Read | Already coloured pencil | Kept |
 | Three-frame battle portraits and backgrounds that change with emotion ([modding encyclopedia](https://sites.google.com/view/omori-modding-encyclopedia/home/sprites-art), [portrait list](https://omori.fandom.com/wiki/Category:Battle_Portraits)) | Read | A small word tag | His face, redrawn in three frames, with a different drawing behind each feeling |
-| Emotions that stack into stronger versions, with a cost ([battle system](https://omori.fandom.com/wiki/BATTLE_SYSTEM)) | Read | One level, no side effects | Feel the same thing twice and it deepens: Locked In, Frantic, Drifting |
+| Emotions that stack into stronger versions, with a cost ([battle system](https://omori.fandom.com/wiki/BATTLE_SYSTEM)) | Read | One level, no side effects | Three moods and Fine, one strength each (version 8 took the deeper ones out: nobody could tell them apart) |
 | Empty, near-silent, colourless spaces ([SAGE paper](https://journals.sagepub.com/doi/10.1177/15554120231162982)) | Read | Quiet paper pages | One more page, plus moments when colour and music drop out |
 | Unease from silence and low sound, not jump scares ([Metacritic reviews](https://www.metacritic.com/game/omori/)) | Read | Little unease | The home tune returns with most of its notes missing |
 | A strange figure at the edge of things that nobody explains | Known | None | A figure nobody coloured in, who gains colour as you notice him |
-| Friends who chain bonus moves ([follow-ups](https://omori.fandom.com/wiki/FOLLOW-UPS)) | Read | Crouton's moves cost Focus | Meet a foe's mood and Crouton offers a follow-up |
+| Friends who chain bonus moves ([follow-ups](https://omori.fandom.com/wiki/FOLLOW-UPS)) | Read | Crouton's moves cost Focus | Answer a foe well and Crouton joins in by himself |
 
 ## The secret (spoilers)
 
@@ -62,7 +62,7 @@ None of this section was looked up: the notes on Oxenfree, Night in the Woods, U
 | Ending | How |
 | --- | --- |
 | The Other Kind | Be kind, but hurry, or don't say much to your sister |
-| The Long Night | Win at least two fights by force, and no fewer than you spare |
+| The Long Night | End at least two fights by force (three or more swings, on a big one), and no fewer than you spare |
 | The Good Quiet | Be mostly gentle, notice at least five small things, and be honest with your sister at least twice |
 | Eleventide | On a second night: be gentle, find both dream places, be honest with your sister, then try the back room door before the television |
 

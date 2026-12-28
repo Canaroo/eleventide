@@ -2,6 +2,7 @@
 // node tests/lab/lab.mjs            every foe, three kinds of player
 // node tests/lab/lab.mjs dodge      hits per attack only
 // RUNS=60 FOES=rewind,bus           narrow it down
+// PLAY=same|random|fight            somebody who isn't listening
 const el = { textContent: '', style: {}, classList: { toggle() {}, add() {}, remove() {} }, setAttribute() {}, getBoundingClientRect: () => ({ width: 390, height: 844 }) };
 globalThis.document ??= { getElementById: () => el, createElement: () => el, documentElement: el, body: el, addEventListener() {}, querySelector: () => el };
 const { game } = await import('../../src/core.js'), { Battle } = await import('../../src/battle.js'), { FOES } = await import('../../src/enemies.js'), { Dodge, ATTACKS, BOX } = await import('../../src/dodge.js');
@@ -33,15 +34,15 @@ export function hands(kind) {
 }
 const DT = 1 / 60;
 export function volley(name, kind, opts = {}) {
-  let grazes = 0, close = 0; const d = new Dodge(name, { onHit() {}, onGraze: () => grazes++, onClose: () => close++, ...opts }), h = kind && hands(kind);
-  while (!d.done) { h?.(d, DT); d.update(DT); } return { hits: d.hits, grazes, close };
+  let grazes = 0; const d = new Dodge(name, { onHit() {}, onGraze: () => grazes++, ...opts }), h = kind && hands(kind);
+  while (!d.done) { h?.(d, DT); d.update(DT); } return { hits: d.hits, grazes };
 }
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
 const flush = () => new Promise((r) => setImmediate(r));
 /** One real battle. Returns how it went. */
 export async function fight(id, kind, { level, items, cozy = false, keep = null } = {}) {
-  const st = (game.state = newState()); st.level = level; st.hp = rules.maxHpFor(level); st.items = { ...items }; st.keep = keep; st.foes = { ...WEEK }; game.settings.cozy = cozy; game.settings.sfx = game.settings.music = false;
+  const st = (game.state = newState()); st.learned = {}; st.chapter = DAY[id] || 1; st.level = level; st.hp = rules.maxHpFor(level); st.items = { ...items }; st.keep = keep; st.foes = { ...WEEK }; game.settings.cozy = cozy; game.settings.sfx = game.settings.music = false;
   const b = new Battle(id); game.scene = b; let out = null, h = null, t = 0, hits = 0, losses = 0, mortal = 0, seenMortal = false; b.result.then((r) => { out = r; }); b.enter();
   while (!out && t < 2400) {
     await flush(); const l = touch.currentList();
@@ -51,18 +52,17 @@ export async function fight(id, kind, { level, items, cozy = false, keep = null 
       const think = kind === 'sharp' ? 0.7 : kind === 'player' ? 1.3 : 2; for (let k = 0; k < think / DT && touch.currentList(); k++) { ui.updateUi(DT); b.update(DT); if (b.meter.mortal && !seenMortal) { seenMortal = true; mortal++; } if (!b.meter.mortal) seenMortal = false; t += DT; if (b.over) break; }
       await flush(); if (has('retry')) { if (++losses >= 9) { out = 'lost'; break; } l.done('retry'); await flush(); continue; } if (b.over || touch.currentList() !== l) continue;
       const m = b.meter, max = m.max, food = has('cocoa') || has('cup') || has('parcel') || has('pie') || has('bar') || has('mint') || has('leaf');
-      if (l.fixed) { if (m.mortal && b.focus >= 20 && !b.purred) pick('cat'); else if (m.target < max * 0.42 && ['cocoa', 'cup', 'parcel', 'pie', 'bar', 'mint'].some((k) => st.items[k] > 0)) pick('item'); else if (b.calm >= 100) pick('spare'); else if (b.focus >= 60) pick('cat'); else if (b.mute.size && (b.mute.size > 2 || (kind !== 'new' && b.cue && b.mute.has(b.cue.act)))) pick('breathe'); else if (kind !== 'new' && m.target < max * 0.55 && b.focus < 40) pick('breathe'); else pick('act'); }
+      if (l.fixed) { if (m.mortal && b.focus >= 20 && !b.purred) pick('cat'); else if (m.target < max * 0.42 && ['cocoa', 'cup', 'parcel', 'pie', 'bar', 'mint'].some((k) => st.items[k] > 0)) pick('item'); else if (b.calm >= 100) pick('spare'); else if (process.env.PLAY === 'fight') pick('fight'); else if (b.focus >= 60) pick('cat'); else if (b.mute.size && (b.mute.size > 2 || (kind !== 'new' && b.cue && b.mute.has(b.cue.act)))) pick('breathe'); else if (kind !== 'new' && m.target < max * 0.55 && b.focus < 40) pick('breathe'); else pick('act'); }
       else if (l.items.some((i) => i.id === 'purr')) m.mortal && has('purr') ? pick('purr') : pick('combo', 'knock', 'bat');
-      else if (has('nudge')) pick(m.target < max * 0.5 ? 'lean' : 'nudge');
       else if (food) pick('cocoa', 'cup', 'parcel', 'pie', 'bar', 'mint', 'leaf');
       else {
-        const want = rules.counterTo(b.foeMood), word = want && MOOD[want].name, acts = l.items.filter((i) => i.id !== 'check' && !b.mute.has(i.id) && !b.def.acts.find((a) => a.id === i.id)?.rush), cue = b.cue && acts.find((i) => i.id === b.cue.act), smart = Math.random() < { new: 0.45, player: 0.75, sharp: 0.95 }[kind];
-        const fit = acts.filter((i) => i.sub?.includes(word)).sort((p, q) => (b.used[p.id] || 0) - (b.used[q.id] || 0)); pick((smart && cue ? cue : smart && fit[0] ? fit[0] : acts[Math.floor(Math.random() * acts.length)]).id);
+        const want = rules.counterTo(b.foeMood), word = want && MOOD[want].name, how = process.env.PLAY || 'listen', acts = l.items.filter((i) => i.id !== 'check' && !b.mute.has(i.id) && !b.def.acts.find((a) => a.id === i.id)?.rush), cue = b.cue && acts.find((i) => i.id === b.cue.act), smart = Math.random() < { new: 0.45, player: 0.75, sharp: 0.95 }[kind];
+        const fit = acts.filter((i) => i.sub?.includes(word)).sort((p, q) => (b.used[p.id] || 0) - (b.used[q.id] || 0)); pick((how === 'same' ? acts[0] : how === 'random' ? acts[Math.floor(Math.random() * acts.length)] : smart && cue ? cue : smart && fit[0] ? fit[0] : acts[Math.floor(Math.random() * acts.length)]).id);
       }
       continue;
     }
     if (b.dodge) { if (!b.dodge.h) b.dodge.h = hands(kind); const n = b.dodge.hits; b.dodge.h(b.dodge, DT); b.update(DT); if (b.dodge && b.dodge.hits > n) hits++; } else b.update(DT);
-    if (b.swing) b.stopSwing(); ui.updateUi(DT); t += DT; if (b.meter.mortal && !seenMortal) { seenMortal = true; mortal++; } if (!b.meter.mortal) seenMortal = false;
+    if (b.swing && !b.swing.done && b.swing.t > 0.3) { b.swing.pos = 0.5 + (Math.random() - 0.5) * 0.16; b.stopSwing(); } ui.updateUi(DT); t += DT; if (b.meter.mortal && !seenMortal) { seenMortal = true; mortal++; } if (!b.meter.mortal) seenMortal = false;
   }
   ui.abortAll(); await flush(); touch.showPad('none');
   return { won: !losses, losses, turns: b.turn, hits, mortal, left: Math.max(0, b.meter.target) / b.meter.max, t };
@@ -71,7 +71,8 @@ export async function fight(id, kind, { level, items, cozy = false, keep = null 
 const early = { cocoa: 2, headphones: 1, bar: 1, pop: 1 }, fri = { parcel: 3, bar: 1, pop: 1, headphones: 1 }, sat = { parcel: 2, bar: 1, pop: 1, pie: 1, headphones: 1 };
 /** How the week went, for whoever turns up to help. */
 const WEEK = Object.fromEntries(['lamp', 'basket', 'kettle', 'chair', 'static', 'casserole', 'hand', 'weather', 'clock', 'bus', 'talk', 'book', 'rewind', 'goodbye', 'calls'].map((k) => [k, process.env.ROUGH ? 'fight' : 'mercy']));
-export const BILL = { lamp: [1, { cocoa: 3, headphones: 1 }], basket: [2, early], kettle: [2, early], chair: [3, early], static: [3, early], casserole: [3, fri], hand: [4, fri], weather: [4, fri], clock: [4, fri], bus: [5, fri], talk: [5, sat], book: [5, sat], rewind: [6, sat], goodbye: [6, sat], calls: [6, sat], sign: [7, sat] };
+const DAY = Object.fromEntries([['kettle', 1], ...['casserole', 'hand', 'weather', 'clock', 'bus'].map((k) => [k, 2]), ...['talk', 'book', 'rewind'].map((k) => [k, 3]), ...['goodbye', 'calls', 'sign'].map((k) => [k, 4])]);
+export const BILL = Object.fromEntries([['lamp', { cocoa: 3, headphones: 1 }], ['basket', early], ['kettle', early], ['chair', early], ['static', early], ['casserole', fri], ['hand', fri], ['weather', fri], ['clock', fri], ['bus', fri], ['talk', sat], ['book', sat], ['rewind', sat], ['goodbye', sat], ['calls', sat], ['sign', sat]].map(([k, items]) => [k, [rules.nerve(DAY[k] || 1), items]]));
 export async function table(ids, kinds, runs, opts = {}) {
   const rows = {}; for (const id of ids) for (const k of kinds) { const [level, items] = BILL[id], r = []; for (let i = 0; i < runs; i++) r.push(await fight(id, k, { level, items, ...opts })); (rows[id] ||= {})[k] = { win: mean(r.map((x) => +x.won)), losses: mean(r.map((x) => x.losses)), turns: mean(r.map((x) => x.turns)), hits: mean(r.map((x) => x.hits / Math.max(1, x.turns))), left: mean(r.map((x) => x.left)), secs: mean(r.map((x) => x.t)) }; } return rows;
 }
@@ -80,7 +81,7 @@ if (import.meta.url === `file://${process.argv[1]}` && !process.env.PART) { // s
   await Promise.all(Array.from({ length: n }, (_, i) => new Promise((done) => { const k = spawn(process.execPath, process.argv.slice(1), { env: { ...process.env, PART: '1', FOES: all.filter((_, j) => j % n === i).join() } }); k.stdout.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim()) out[l.split(/\s/)[0]] = l; }); k.stderr.pipe(process.stderr); k.on('close', done); }))); for (const id of all) console.log(out[id] || `${id} gave no answer`); process.exit(0);
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const runs = +(process.env.RUNS || 24), kinds = ['new', 'player', 'sharp'];
+  const runs = +(process.env.RUNS || 24), kinds = (process.env.KINDS || 'new,player,sharp').split(',');
   if (process.argv[2] === 'dodge') { for (const n of (process.env.FOES || Object.keys(ATTACKS).join()).split(',')) console.log(n.padEnd(12), kinds.map((k) => { const r = Array.from({ length: runs }, () => volley(n, k)); return `${k} ${mean(r.map((x) => x.hits)).toFixed(2)}`; }).join('  '), ` still ${mean(Array.from({ length: runs }, () => volley(n, null).hits)).toFixed(2)}`); }
   else { const ids = (process.env.FOES || Object.keys(BILL).join()).split(','), all = await table(ids, kinds, runs, { cozy: !!process.env.COZY }); for (const id of ids) console.log(id.padEnd(10), kinds.map((k) => { const r = all[id][k]; return `${k} ${String(Math.round(r.win * 100)).padStart(3)}% first, ${r.losses.toFixed(1)} lost, ${r.hits.toFixed(2)} hits x ${r.turns.toFixed(1)}t, ${String(Math.round(r.left * 100)).padStart(3)}% hp, ${Math.round(r.secs)}s`; }).join(' | ')); }
   process.exit(0);

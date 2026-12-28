@@ -75,12 +75,14 @@ function bot(plan) {
     if (window.__pause) return;
     game.speed = s.dodge || s.swing ? 5 : 9;
     if (game.trans) { lift(); return; }
+    if (name === 'Plate') note('plate-' + s.id);
     if (talking()) { lift(); H.tap(95, 150); return; }
     if (name === 'Lamplighter' && s.state === 'play') { // keep the finger just below where the little man should go
       const b = s.box, todo = s.lamps.filter((q) => !q.on).sort((p, q) => Math.hypot(p.x - s.me.x, p.y - s.me.y) - Math.hypot(q.x - s.me.x, q.y - s.me.y)), to = todo[0] || s.porch, x = b.x + to.x * b.w, y = b.y + to.y * b.h + 18; note('lamps' + s.n); if (!drag) { drag = { x, y }; H.fire('pointerdown', x, y); } else H.fire('pointermove', drag.x = x, drag.y = y); return;
     }
     if (name === 'Radio' && padMode() === 'rub') { const at = [0.2, 0.5, 0.83][s.got.size]; if (!drag) { drag = { x: view.W / 2, y: view.H / 2 }; H.fire('pointerdown', drag.x, drag.y); } const go = (at - s.x) * view.W * 0.86; if (Math.abs(go) > 1.5) H.fire('pointermove', drag.x += Math.max(-9, Math.min(9, go)), drag.y); note('radio'); return; }
     if (name === 'Windows' && padMode() === 'rub') { const q = s.spots.find((v) => !s.got.has(v)); if (q) { note('windows'); H.tap(q.x * view.W, q.y * view.H); } return; }
+    if (name === 'Plate') note('plate-' + s.id);
     if (padMode() === 'rub') { // colour the page in, side to side
       if (!drag) { drag = { x: 10, y: 20 }; H.fire('pointerdown', drag.x, drag.y); note('rub-' + s.id); return; }
       sweep += 0.35; drag.x = view.W * (0.5 + 0.48 * Math.sin(sweep)); drag.y = Math.min(view.H - 5, drag.y + 4); if (drag.y >= view.H - 6) drag.y = 10; H.fire('pointermove', drag.x, drag.y); return;
@@ -95,8 +97,8 @@ function bot(plan) {
       if (name === 'Battle') {
         if (padMode() === 'battle') {
           if (s.meter.mortal) window.__mortal = (window.__mortal || 0) + 1;
-          const last2 = hard && s.def.minor; H.pick(s.meter.mortal && s.focus >= 20 && !s.purred ? 'cat' : s.meter.target < 26 && FOOD.some((k) => game.state.items[k] > 0) ? 'item' : s.calm >= 100 ? 'spare' : s.meter.target < 16 && !hard && s.turn % 2 ? 'breathe' : hard && !last2 ? 'fight' : s.mute.size > 2 ? 'breathe' : 'act');
-        } else if (H.item('nudge')) { note('followup'); H.pick(s.meter.target < 25 ? 'lean' : 'nudge'); }
+          const last2 = hard && s.def.minor; H.pick(s.meter.mortal && s.focus >= 20 && !s.purred ? 'cat' : s.meter.target < 26 && FOOD.some((k) => game.state.items[k] > 0) ? 'item' : s.calm >= 100 ? 'spare' : s.meter.target < 16 && !hard && s.turn % 2 ? 'breathe' : hard && !last2 && !(s.def.boss && s.swings >= 3) ? 'fight' : s.mute.size > 2 ? 'breathe' : 'act');
+        }
         else if (l.items.some((i) => i.id === 'purr')) { (s.meter.mortal && H.pick('purr')) || H.first(['combo', 'knock', 'bat', 'purr']); }
         else if (FOOD.some((k) => H.item(k))) H.first(FOOD);
         else { if (H.item('tune')) note('tune'); if (s.cue && H.item(s.cue.act) && !(s.used[s.cue.act] > 1)) { note('heard'); H.pick(s.cue.act); return; } const best = { rattled: ['shade', 'heat', 'mend', 'breathe', 'fold'], mellow: ['joke', 'call', 'wobble', 'pet'], focused: ['tune', 'listen', 'wait', 'sit', 'hum', 'pet'] }[s.foeMood] || ['fold']; const word = { rattled: 'Focused', mellow: 'Rattled', focused: 'Mellow' }[s.foeMood], fits = l.items.filter((i) => !['check', 'rush'].includes(i.id) && i.sub?.includes(word)), rest = l.items.filter((i) => !['check', 'rush'].includes(i.id) && !s.mute.has(i.id)).sort((p, q) => (s.used[p.id] || 0) - (s.used[q.id] || 0)); if (friday) { H.first([...fits.filter((i) => (s.used[i.id] || 0) < 3), ...rest].map((i) => i.id)); return; } const it = best.filter((b) => (s.used[b] || 0) < 3); H.first([...it, ...best, l.items[1].id]); }
@@ -162,7 +164,7 @@ async function friday(plan, half) {
   check(f.with === plan, `evening. ${all}`); check(f.card.friend && (plan === 'marcus' ? n === 11 : plan === 'june' ? n < 3 : n < 4), `${n} cards. ${all}`);
   if (half === 1) { check(stats.mercy + stats.fight === (plan === 'june' ? 1 : 2) && (plan === 'theo' ? stats.fight > 0 : !stats.fight), `fights. ${all}`); if (plan === 'theo') check(r.log.includes('lamps2') && f.wlt === 'n', `arcade. ${all}`); if (plan === 'june') check(r.log.includes('windows'), `tower. ${all}`); return back(); }
   check(f.done && r.echo.with.includes(plan) && !!(plan === 'theo' ? f.phraseLater : f.phrase), `morning. ${all}`); check(f.friday === { marcus: 'asked', june: 'some', theo: 'rough' }[plan], `ending ${f.friday}. ${all}`);
-  check(stats.mercy + stats.fight === 3 && (plan === 'theo' ? stats.fight >= 2 : !stats.fight), `fights. ${all}`); check(['radio', 'rub-shift', 'rub-lastin', 'past', 'dream', 'channel'].every((k) => r.log.includes(k)), `night. ${all}`);
+  check(stats.mercy + stats.fight === 3 && (plan === 'theo' ? stats.fight >= 2 : !stats.fight), `fights. ${all}`); check(['radio', 'plate-shift', 'rub-lastin', 'past', 'dream', 'channel'].every((k) => r.log.includes(k)), `night. ${all}`);
   return back();
 }
 /** Saturday, Sunday and the Tuesday after, in one go: three people who'd each do it differently. */
@@ -182,10 +184,10 @@ async function weekend(plan, half) {
   const r = await g.page.evaluate(() => ({ s: window.__qh.game.state, echo: window.__qh.game.settings.echo, losses: window.__losses || 0, log: window.__log })); await g.page.waitForTimeout(2600); await g.shot(`${plan}${half}-end`);
   const f = r.s.flags, a = f, all = `${plan}: ${JSON.stringify({ f, log: r.log })}`, back = async () => { await g.page.reload(); await g.page.evaluate(helpers); await g.page.waitForFunction(() => window.__h.item('days')); await g.shot(`${plan}${half}-title`); check(!g.errors.length, `${plan}: ${g.errors[0]}`); await g.ctx.close(); return `"${half > 1 ? f.last : a.saturday}", level ${r.s.level}, losses ${r.losses}, real ${Math.round((Date.now() - t0) / 1000)}s`; };
   if (half === 1) { check(a.visit === one({ wander: 'in', linger: 'no', quiet: 'door' }) && a.sign === one({ wander: 'light', linger: 'comma', quiet: 'mind' }) && a.saturday === one({ wander: 'in', linger: 'no', quiet: 'rough' }), `saturday. ${all}`);
-  check(a.talk && a.book2 && a.rewind && a.rested && r.s.keeps.includes('comma') && !!a.stork === (plan === 'wander'), `saturday's fights. ${all}`); check(plan === 'quiet' ? r.s.stats.fight > 0 : r.s.stats.mercy === 3 && !r.s.stats.fight, `mercy. ${all}`); check(plan === 'quiet' || a.card.rena, `late card. ${all}`); check(['letters', 'after', ...(plan === 'wander' ? ['knot'] : [])].every((k) => r.log.includes('rub-' + k)), `drawings. ${all}`); return back(); }
-  if (half === 2) { check(f.last === one({ wander: 'read', linger: 'give', quiet: 'keep' }) && f.jar && f.was.sign === sat.sign && f.with === fri.with, `sunday. ${all}`); check(['hum', 'wash'].every((k) => r.log.includes('rub-' + k)), `drawings. ${all}`); return back(); }
+  check(a.talk && a.book2 && a.rewind && a.rested && r.s.keeps.includes('comma') && !!a.stork === (plan === 'wander'), `saturday's fights. ${all}`); check(plan === 'quiet' ? r.s.stats.fight > 0 : r.s.stats.mercy === 3 && !r.s.stats.fight, `mercy. ${all}`); check(plan === 'quiet' || a.card.rena, `late card. ${all}`); check(['letters', 'after', ...(plan === 'wander' ? ['knot'] : [])].every((k) => r.log.includes('plate-' + k)), `drawings. ${all}`); return back(); }
+  if (half === 2) { check(f.last === one({ wander: 'read', linger: 'give', quiet: 'keep' }) && f.jar && f.was.sign === sat.sign && f.with === fri.with, `sunday. ${all}`); check(['hum', 'wash'].every((k) => r.log.includes('plate-' + k)) && r.log.includes('rub-hum'), `drawings. ${all}`); return back(); }
   check(f.done && r.echo.lasts.includes(f.last) && f.goodbye && f.calls && f.signs && f.heardIt && f.schooled !== false && (plan === 'quiet' ? r.s.stats.fight > 0 : !r.s.stats.fight) && (plan !== 'wander' || f.low && f.asked) && r.s.foes.sign && r.s.foes.goodbye, `monday. ${all}`);
-  check(['signdown', 'lighton'].every((k) => r.log.includes('rub-' + k)), `drawings. ${all}`);
+  check(['signdown', 'lighton'].every((k) => r.log.includes('plate-' + k)) && r.log.includes('rub-lighton'), `drawings. ${all}`);
   return back();
 }
 async function jump() { // start a Friday bot from any state: JUMP='{"room":..,"flags":{..}}' PLAN=june
@@ -208,11 +210,11 @@ async function playthrough(plan) {
   await g.page.waitForTimeout(2600); await g.shot(`${plan}-end`);
   const { stats, flags: f } = r.s, all = `${plan}: ${JSON.stringify({ stats, f, log: r.log })}`;
   check(f.ending === WANT[plan], `ending ${f.ending}, wanted ${WANT[plan]}. ${all}`); check(r.echo.ends.includes(f.ending), `not remembered. ${all}`);
-  check(r.log.includes('walk') && r.log.some((x) => x.startsWith('said-')), `never talked on the way home. ${all}`); check(r.s.items.bar === 1 && f.pop && r.mortal > 0, `missed a pickup or the mortal hit. ${all}`);
-  check(stats.mercy + stats.fight === (plan === 'quick' ? 3 : 5), `fights. ${all}`); check(plan === 'fight' ? stats.fight === 4 && r.s.tension > 25 : stats.fight === 0 && r.s.tension === 0, `stats. ${all}`);
-  if (plan !== 'quick') check(r.log.includes('rub-sea') && r.log.includes('rub-mend') && r.s.keeps.includes('mug') && r.s.keeps.includes('tape'), `memories. ${all}`);
+  check(r.log.includes('walk') && r.log.some((x) => x.startsWith('said-')), `never talked on the way home. ${all}`); check(f.bar && f.pop && r.mortal > 0, `missed a pickup or the mortal hit (${r.mortal}). ${all}`);
+  check(stats.mercy + stats.fight === (plan === 'quick' ? 3 : 5), `fights. ${all}`); check(plan === 'fight' ? stats.fight === 5 && r.s.tension > 25 : stats.fight === 0 && r.s.tension === 0, `stats. ${all}`);
+  if (plan !== 'quick') check(r.log.includes('rub-sea') && r.log.includes('plate-mend') && r.s.keeps.includes('mug') && r.s.keeps.includes('tape'), `memories. ${all}`);
   if (plan === 'second') check(r.log.includes('back') && r.log.includes('rub-end-eleven') && f.gladysHome && f.badge, `second night. ${all}`);
-  if (plan === 'mercy') check(r.log.includes('followup'), `no follow-up. ${all}`);
+  if (plan === 'mercy') check(r.log.includes('heard'), `never listened. ${all}`);
   await g.ctx.close();
   return `ending "${f.ending}", ${JSON.stringify(stats)} level ${r.s.level}, losses ${r.losses}, real ${Math.round((Date.now() - t0) / 1000)}s`;
 }
@@ -326,7 +328,7 @@ async function ui() {
     const me = await state('({ x: s.p.x - s.cam.x, y: s.p.y - 16 - s.cam.y })'); await tap(me.x, me.y); await pg.waitForFunction(() => window.__h.item('help')); await fits('bag'); await g.shot(`ui-${name}-4bag`); await pick('settings'); await pg.waitForFunction(() => window.__h.item('cozy')); await fits('settings'); await pick('done'); await pg.waitForFunction(() => window.__h.item('help')); await pg.waitForTimeout(280); await tap(95, 90); await pg.waitForFunction(() => __qh.padMode() === 'world');
     // Into the lamp
     await go(() => { Object.assign(__qh.game.scene.p, { x: 128, y: 575 }); __qh.game.scene.goTo(128, 545); }); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'Battle', null, { timeout: 9000 });
-    const until = async (f, what) => { for (let i = 0; i < 90; i++) { if (await go(f)) return; if (await go(() => __qh.talking())) await tap(95, 170); else if (await go(() => !!window.__h.item('nudge')?.rects)) { await fits('follow-up'); await g.shot(`ui-${name}-6follow`); await pick('no'); } await pg.waitForTimeout(80); } throw new Error(`${name}: never reached ${what}`); };
+    const until = async (f, what) => { for (let i = 0; i < 90; i++) { if (await go(f)) return; if (await go(() => __qh.talking())) await tap(95, 170); await pg.waitForTimeout(80); } throw new Error(`${name}: never reached ${what}`); };
     const battle = () => __qh.padMode() === 'battle' && !!__qh.currentList().items[0].rects;
     await until(battle, 'battle menu'); await fits('battle'); await g.shot(`ui-${name}-5battle`);
     await pick('cat'); await pg.waitForFunction(() => window.__h.item('purr')); await fits('cat'); await g.shot(`ui-${name}-6cat`); await pg.waitForTimeout(200); await tap(95, 100); await until(battle, 'back from cards');
@@ -400,13 +402,16 @@ async function naming() {
     const g = await open(dev, { named: false, ...(old ? { save } : {}) }), pg = g.page; await pg.evaluate(helpers); await pg.waitForTimeout(300);
     const at = (f, a) => pg.evaluate(f, a), on = (who) => pg.waitForFunction((who) => __qh.game.scene.who === who && !__qh.game.trans && !__qh.game.scene.busy && __qh.currentList(), who), pick = async (id) => { await pg.waitForFunction((id) => window.__h.item(id), id); await pg.waitForTimeout(220); check(await at((id) => window.__h.pick(id), id), `naming: ${name}: no ${id}`); };
     const letters = async (s) => { for (const ch of s) { const l = await at((c) => { const s = __qh.game.scene; if (!window.__h.item('k' + c)) return 0; window.__h.pick('k' + c); return 1; }, ch); check(l, `naming: ${name}: no letter ${ch}`); await pg.waitForTimeout(25); } }, word = () => at(() => __qh.game.scene.word), hush = async () => { for (let i = 0; i < 40; i++) { if (await at(() => __qh.talking())) await at(() => window.__h.tap(95, 60)); else if (i > 3) return; await pg.waitForTimeout(70); } };
-    await pick(old ? 'go' : 'new'); await on('me'); await pg.waitForTimeout(400); await g.shot(`naming-${name}-1`);
+    await pick(old ? 'go' : 'new'); const settle = async () => { await pick('done'); await hush(); await pick('yes'); }, story = async (who) => { for (let i = 0; i < 300 && !(await at((w) => __qh.game.scene.who === w, who)); i++) { if (await at(() => __qh.talking())) await at(() => window.__h.tap(95, 60)); await pg.waitForTimeout(60); } await on(who); };
+    if (!old) { await story('sis'); await pg.waitForTimeout(300); await g.shot(`naming-${name}-0sis`); await settle(); await story('me'); } // a new game asks inside the story, his sister first
+    await on('me'); await pg.waitForTimeout(400); await g.shot(`naming-${name}-1`);
     const bad = await at(() => { const v = __qh.view, r = []; for (const i of __qh.currentList().items) for (const [x, y, w, h] of i.rects) if (x < -1 || y < v.st || x + w > v.W + 1 || y + h > v.H + 1 || (v.css > 1.2 && (w * v.css < 40 || h * v.css < 40))) r.push(`${i.id} ${[x, y, w, h].map(Math.round)}`); return r; }); check(!bad.length, `naming: ${name}: ${bad}`);
     check(await word() === 'Sam', 'naming: Sam is not filled in'); await letters('WALT'); check(await word() === 'Walt', `naming: ${await word()}`); await pick('done'); await hush(); await on('me'); // taken
     for (let i = 0; i < 4; i++) { await pick('rub'); } check(await word() === '', 'naming: rubbing out'); await pick('done'); await hush(); await on('me');
     if (name === 'iphone') { await letters('ZO'); await pick('page'); await pg.waitForTimeout(150); await g.shot('naming-iphone-2marks'); await letters('Ë'); check(await word() === 'Zoë', `naming: ${await word()}`); } else if (name === 'se') { await pg.keyboard.type('maximiliano'); check(await word() === 'Maximiliano', `naming: typed ${await word()}`); } else await letters('ALEXANDRA');
-    const me = await word(); await pick('done'); await hush(); await pick('yes'); await on('sis'); await pg.waitForTimeout(300); await g.shot(`naming-${name}-3sis`); if (name === 'se') { await pg.keyboard.type('maximiliano'); await pg.keyboard.press('Enter'); await hush(); await on('sis'); for (let i = 0; i < 11; i++) await pg.keyboard.press('Backspace'); await pg.keyboard.type("o'dette"); check(await word() === "O'Dette", `naming: ${await word()}`); }
-    await pick('done'); await hush(); await pick('yes'); await pg.waitForFunction(() => __qh.game.scene.constructor.name !== 'Naming' && !__qh.game.trans);
+    const me = await word(); await settle(); if (old) { await on('sis'); await pg.waitForTimeout(300); await g.shot(`naming-${name}-3sis`); if (name === 'se') { await pg.keyboard.type('maximiliano'); await pg.keyboard.press('Enter'); await hush(); await on('sis'); for (let i = 0; i < 11; i++) await pg.keyboard.press('Backspace'); await pg.keyboard.type("o'dette"); check(await word() === "O'Dette", `naming: ${await word()}`); }
+    await settle(); }
+    await pg.waitForFunction(() => __qh.game.scene.constructor.name !== 'Naming' && !__qh.game.trans);
     const r = await at(async () => { const { fill } = await import('./src/names.js'); return [__qh.game.settings.names.me, fill('{me} {sis} {ME} {TAG}'), JSON.parse(localStorage.getItem('quiet-hours.settings')).names.me, __qh.game.state.room]; }); check(r[0] === me && r[2] === me && r[1].startsWith(me) && r[3] === (old ? 'street' : 'home'), `naming: ${name}: ${r}`);
     if (old) { await at(async () => { const { startBattle } = await import('./src/battle.js'); startBattle('lamp'); }); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'Battle' && !__qh.game.trans); await hush(); await pg.waitForTimeout(700); await g.shot(`naming-${name}-4battle`); }
     await pg.reload(); await pg.waitForFunction(() => __qh?.currentList()?.items[0]?.rects); await pg.evaluate(helpers); await pg.waitForTimeout(300); await g.shot(`naming-${name}-5title`); await pick('settings'); await pick('names'); await on('me'); check(await word() === me, 'naming: old name is not offered'); await pick('done'); await hush(); await pick('yes'); await on('sis'); await pick('done'); await hush(); await pick('yes'); await pg.waitForFunction(() => __qh.game.scene.constructor.name === 'Title' && !__qh.game.trans); await pick('settings'); await pick('done'); await pg.waitForFunction(() => window.__h.item('new'));

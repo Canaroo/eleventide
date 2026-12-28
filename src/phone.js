@@ -58,7 +58,7 @@ export async function openPhone() {
     await chatScreen(T.name, list);
     if (id !== 'landline') continue;
     if (when() > 2) { await say('narrator', { 3: 'It\'s the longest you\'ve ever kept him talking. _It was four minutes._', 4: 'It\'s from last spring. You\'d looked out past the lights, and there he was. Third row. The good tie.',  6: 'You were pretty annoyed about that. You\'d forgotten. You read it a couple of times.', 5: 'One tick.' }[when()]); continue; }
-    if (game.state.chapter === 2) { await say('narrator', f.with === 'theo' && f.night2 ? 'You back it up. All of it. It takes eleven minutes. _You don\'t look away from the bar._' : ['You keep scrolling up. There\'s always more. You\'re a little afraid of the top.', f.was?.replied ? '_"thank you for supper."_ Still one tick.' : 'You don\'t type anything. You just hold it.']); continue; }
+    if (game.state.chapter === 2) { await say('narrator', f.with === 'theo' && f.night2 ? 'You back it up. All of it. It takes eleven minutes.' : ['You keep scrolling up. There\'s always more. You\'re a little afraid of the top.', f.was?.replied ? '_"thank you for supper."_ Still one tick.' : 'You don\'t type anything. You just hold it.']); continue; }
     if (!f.landline) { await say('narrator', 'You scroll up. It goes back years. There are hundreds.', 'You\'ve sent him one letter at a time. It\'s nearly always the same letter.'); f.landline = true; }
     if (f.replied) { await say('narrator', 'Under it all: _"thank you for supper."_ One tick.'); continue; }
     const a = await choose([{ id: 'type', label: 'Type something', sub: 'You don\'t have to send it', color: '#9fdc9c' }, { id: 'no', label: 'Close it', color: '#b9b2d6' }], { cols: 2, cancel: true });

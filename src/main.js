@@ -52,22 +52,25 @@ function drawTransition(c) {
 function step(dt) {
   tickBoil(dt); updateUi(dt); updateTransition(dt);
   if (!game.trans || game.trans.phase === 'out') game.scene?.update?.(dt);
-  if (game.playing) game.state.stats.time += dt;
+  if (game.playing || game.scene?.inPlay) game.state.stats.time += dt;
 }
 /** If a phone can't keep up while you're walking about, draw everything a little softer rather than a little late. */
-const args = new URLSearchParams(location.search), pace = { n: 0, sum: 0 };
+const args = new URLSearchParams(location.search), pace = { n: 0, sum: 0, bad: 0, good: 0 };
 function keepUp(ms) {
-  if (args.has('debug') && !args.has('lite') || sharp < 4 || !game.playing || game.trans || ms > 250) return;
-  pace.sum += ms; if (++pace.n < 120) return; const slow = pace.sum / pace.n > 34; pace.n = pace.sum = 0; pace.bad = slow ? (pace.bad || 0) + 1 : 0;
-  if (pace.bad >= 2) { sharp = Math.max(1.6, view.k * 0.66); resize(); }
+  if (args.has('debug') && !args.has('lite') || !(game.playing || game.scene?.inPlay) || game.trans || ms > 250) return;
+  pace.sum += ms; if (++pace.n < 120) return; const mean = pace.sum / pace.n; pace.n = pace.sum = 0;
+  if (sharp === 4) { pace.bad = mean > 34 ? pace.bad + 1 : 0; if (pace.bad >= 2) { pace.good = 0; sharp = Math.max(1.6, view.k * 0.66); resize(); } return; }
+  pace.good = mean < 19 ? pace.good + 1 : 0; if (pace.good >= 10 && !pace.again) { pace.again = true; pace.bad = 0; sharp = 4; resize(); } // it was only busy for a bit: one more try at full size
 }
 /** Start again on the new version, once. */
 function renew() { game.stale = false; location.reload(); }
 let last = 0;
+/** Sixty a second is plenty, and a still page only needs thirty. Phones get warm. */
+const rest = () => (game.trans ? 10.5 : game.scene?.calm ? 28 : 10.5);
 function frame(now) {
+  requestAnimationFrame(frame); if (now - last < rest()) return;
   if (game.stale && game.scene instanceof Title && !game.trans) renew();
   keepUp(now - last);
-  requestAnimationFrame(frame);
   const dt = Math.min(1 / 20, Math.max(0, (now - last) / 1000)); last = now;
   for (let i = 0; i < (game.speed || 1); i++) step(dt);
   tickAudio();

@@ -3,18 +3,18 @@ import { put, rand, pick, clamp, INK, PAPER, mix } from './gfx.js';
 import { sfx } from './audio.js';
 
 export const BOX = { w: 112, h: 82 };
-const HIT = 2.2, GRAZE = 9, CLOSE = 5;
+const HIT = 2.2, GRAZE = 8;
 /** Nothing can hurt you until you've had this long to see it coming (seconds). */
 export const TELL = 0.42;
 const TAU = Math.PI * 2;
 
 export class Dodge {
-  constructor(attack, { speed = 1, density = 1, dur = null, tell = TELL, pool = null, onHit, onGraze, onClose }) {
-    this.pool = pool && { ...pool, x: BOX.w / 2, y: BOX.h * 0.62, a: Math.random() * 6.3, t: 0 };
+  constructor(attack, { speed = 1, density = 1, dur = null, tell = TELL, pool = null, mood = 'neutral', onHit, onGraze }) {
+    this.mood = mood; this.pool = pool && { ...pool, x: BOX.w / 2, y: BOX.h * 0.62, a: Math.random() * 6.3, t: 0 };
     this.attack = attackFor(attack); this.speed = speed; this.density = density; this.tell = tell; this.mems = {}; this.scope = ''; this.from = 0; this.lastTell = -1;
-    this.dur = (dur ?? this.attack.dur) + tell; this.until = this.dur; this.onHit = onHit; this.onGraze = onGraze; this.onClose = onClose;
+    this.dur = (dur ?? this.attack.dur) + tell; this.until = this.dur; this.onHit = onHit; this.onGraze = onGraze;
     this.x = BOX.w / 2; this.y = BOX.h * 0.62; this.vx = 0;
-    this.t = 0; this.bullets = []; this.sparks = []; this.clocks = {}; this.inv = 0; this.hits = 0; this.grazes = 0; this.closes = 0; this.done = false;
+    this.t = 0; this.bullets = []; this.sparks = []; this.clocks = {}; this.inv = 0; this.hits = 0; this.grazes = 0; this.done = false;
   }
   /** What a pattern remembers. Patterns running side by side each keep their own. */
   get mem() { return (this.mems[this.scope] ??= {}); }
@@ -60,7 +60,6 @@ export class Dodge {
       else if (g < GRAZE && this.inv <= 0 && b.grazeT <= 0) {
         b.grazeT = b.w || b.orb ? 0.55 : 99; this.grazes++; this.burst('#ffe26a', 4); sfx('graze', this.grazes); this.onGraze(b);
       }
-      if (g >= HIT && g < CLOSE && this.inv <= 0 && !b.close) { b.close = true; this.closes++; this.burst('#fff6d8', 7); sfx('close'); this.onClose?.(b); }
     }
     this.bullets = this.bullets.filter((b) => !b.dead && (b.w || (b.x > -26 && b.x < BOX.w + 26 && b.y > -34 && b.y < BOX.h + 26)));
     for (const s of this.sparks) { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; }
@@ -75,6 +74,8 @@ export class Dodge {
   }
   burst(color, n) { for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(18, 46); this.sparks.push({ x: this.x, y: this.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: rand(0.2, 0.42), color }); } }
 
+  /** What the other one is feeling shows in how its things move. Only to look at: it never moves what can touch you by more than a pencil's width. */
+  sway(b, still) { const k = still ? 0 : { rattled: 0.8, mellow: 1 }[this.mood] || 0, r = b.x0r ??= Math.random() * 9; return !k ? [0, 0] : this.mood === 'rattled' ? [Math.sin(this.t * 41 + r) * k, Math.cos(this.t * 37 + r) * k] : [Math.sin(this.t * 2.1 + r) * k, Math.cos(this.t * 1.7 + r) * k]; }
   draw(c, ox, oy, z, tint, still) {
     c.save(); c.translate(ox, oy); c.scale(z, z);
     c.fillStyle = INK; c.fillRect(-3, -3, BOX.w + 6, BOX.h + 6);
@@ -88,7 +89,7 @@ export class Dodge {
       if (b.tell > 0) { this.drawTell(c, b, still); continue; }
       if (b.orb) { this.drawOrb(c, b); continue; }
       if (b.age < b.delay) { c.globalAlpha = 0.45; }
-      put(c, b.art, b.x, b.y, { rot: b.rot, arg: b.art === 'b-moth' ? String(Math.floor(b.age * 9) % 2) : b.arg || '', sx: b.scale || 1, sy: b.scale || 1, q: 1.5 });
+      const [wx, wy] = this.sway(b, still); put(c, b.art, b.x + wx, b.y + wy, { rot: b.rot, arg: b.art === 'b-moth' ? String(Math.floor(b.age * 9) % 2) : b.arg || '', sx: b.scale || 1, sy: b.scale || 1, q: 1.5 });
       c.globalAlpha = 1;
     }
     for (const s of this.sparks) { c.strokeStyle = s.color; c.lineWidth = 1; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * 0.07, s.y - s.vy * 0.07); c.stroke(); }

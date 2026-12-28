@@ -6,8 +6,8 @@ const HOUSE = new Set(['home', 'night', 'fhome', 'shome', 'uhome', 'mhome', 'tho
 export const dailyOf = (art, room) => (HOUSE.has(room) ? DAILY[art] || null : null);
 /** What you say to yourself once you've looked at the same thing on two, three and four days running. Never a score: nobody's counting but you. */
 export const LINES = {
-  photo: ['You checked the thumb yesterday, too. It hasn\'t moved.', 'This is just something you do now. You come down, and you say hello to a thumb.', 'You don\'t look for the thumb any more. _You just know where it is._'],
-  rack: ['You looked at the end peg. You do that when you come in, apparently.', 'You look at the end peg before you look at your own.', 'You nod at the end peg. _It isn\'t a big deal. It\'s only manners._'],
+  photo: ['You checked the thumb yesterday, too. It hasn\'t moved.', 'This is just something you do now. You come down, and you say hello to a thumb.', 'You don\'t look for the thumb any more.'],
+  rack: ['You looked at the end peg. You do that when you come in, apparently.', 'You look at the end peg before you look at your own.', 'You nod at the end peg.'],
   couch: ['You go around the older dent again. Your knees have learned it.', 'You\'ve never once discussed it. Everyone just knows how to walk around that end.', 'You touch the arm of it on your way past. _It\'s only a couch. You do it anyway._'],
   fern: ['You tell the fern it\'s doing fine. That\'s two days in a row. It\'ll expect it now.', 'You say good morning to the fern. It isn\'t morning. The fern is very polite about it.', 'You tell the fern the weather. _You\'ve got quite good at the weather._'],
   tv: ['You check that it\'s off. You checked yesterday. It was off then as well.', 'You check the television the way other people check the stove.', 'You don\'t check the television. Then you go back, and you check it.'],
@@ -35,6 +35,6 @@ export const spotNear = (room, x, y, r = 34) => { let best = null, bd = r; for (
 /** What happens if you go to him while he's at it. */
 export const SPOT_LINES = {
   purr: [['narrator', 'He\'s purring at nothing. It\'s the good purr, the one like a boat.'], ['narrator', 'He pushes his head against the air, at about the height of a hand. _Then he looks at you as if you\'d interrupted._']],
-  bat: [['narrator', 'He bats at the empty air. He misses. He looks delighted.'], ['narrator', 'Pat. Pat. It\'s the shoelace game. _There isn\'t a shoelace._']],
-  sit: [['narrator', 'He\'s sitting very straight, looking up. He only does that when he thinks somebody\'s about to come in.'], ['narrator', 'You wait with him for a bit. _Nobody comes in. He doesn\'t seem to mind._']],
+  bat: [['narrator', 'He bats at the empty air. He misses. He looks delighted.'], ['narrator', 'Pat. Pat. It\'s the shoelace game.']],
+  sit: [['narrator', 'He\'s sitting very straight, looking up. He only does that when he thinks somebody\'s about to come in.'], ['narrator', 'You wait with him for a bit.']],
 };

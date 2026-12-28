@@ -9,18 +9,18 @@ A story RPG drawn in colored pencil, about a fifteen-year-old you name yourself,
 It's made for a phone and played entirely by touch, with no buttons on screen:
 
 - Drag anywhere to walk, or tap a spot to go there. Tap people and things to talk or look.
-- Marks over things: a gold star moves the story on, a glint is something new, a green eye means look twice, and a gray check is finished.
+- Marks over things: a gold star moves the story on, a glint is something you haven't heard yet, and a gray check is finished.
 - Tap Crouton to pet him. Tap yourself for the journal: the day, what you've kept, snacks, phone, notes and settings.
-- In battle, read what the foe says, then pick a card: ACT, CAT, ITEM, BREATHE or SPARE. The flashlight (FIGHT) is off to the side. Hold a card to see what it does. Tap the picture to back out.
+- In battle, read what the foe says, then ACT and answer it. CAT, ITEM and BREATHE help. At 100 Calm, SPARE takes over the bottom row. FIGHT is a paper tag off to the side, and the big foes can't be beaten that way. Hold a card to see what it does. Tap the picture to back out.
 - While dodging, drag anywhere.
 - On the walk home people talk while you walk. Tap an answer, or let the moment pass.
 - When a drawing has no color, rub it in with a finger.
 
-You name the hero and his little sister when you start (Sam and Nell are filled in). Change them any time in Settings.
+You name the hero and his little sister in the first minute of the story (Sam and Nell are filled in). Change them any time in Settings.
 
 For testing on a computer, a mouse works the same way, and so do the arrow keys with Z and X.
 
-The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The design notes, including the hidden story and how to reach every ending (spoilers), are in `docs/OMORI-VIBE.md`. How the music works is in `docs/MUSIC.md`. What version 5 changed and why is in `docs/REFINEMENT.md`.
+The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The design notes, including the hidden story and how to reach every ending (spoilers), are in `docs/OMORI-VIBE.md`. How the music works is in `docs/MUSIC.md`. What versions 5 to 8 changed and why is in `docs/REFINEMENT.md`.
 
 ## Change it
 
@@ -32,7 +32,7 @@ The town, its people and how each day goes (spoilers) are in `docs/TOWN.md`. The
 | Marks, glints, walk rings and exit arrows | `src/cues.js` |
 | The journal page | `src/journal.js` |
 | Dodge patterns | `src/dodge.js` |
-| Rolling HP, emotion triangle, damage, levels | `src/rules.js` |
+| Rolling HP, moods, damage, how much listening is worth, nerve | `src/rules.js` |
 | The house, the street and the corner | `src/rooms.js` |
 | The Warm Sea and the Shed | `src/dreams.js` |
 | The walk home, the back room and the endings | `src/home.js` |

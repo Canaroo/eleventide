@@ -15,40 +15,36 @@ export function counterTo(mood) {
   return Object.keys(BEATS).find((k) => BEATS[k] === mood) || null;
 }
 /** Multiplier for calm or damage dealt by `a` against `b`. */
-export const dealtMult = (a, b, deep = false) => (deep ? [0.6, 1, 1.75] : [0.75, 1, 1.5])[advantage(a, b) + 1];
-/** What a feeling does to you. Feeling the same thing twice deepens it: stronger, and with a cost. */
-export const moodFx = (mood, deep = false) => ({
-  focused: { graze: deep ? 1.6 : 1.25, hurt: 1, roll: 1 }, // sees everything, so near misses pay
-  rattled: { graze: 1, hurt: 1, roll: deep ? 1.5 : 1.2 }, // the meter runs faster
-  mellow: { graze: deep ? 0.5 : 0.75, hurt: deep ? 0.75 : 0.88, roll: 1 }, // softer hits, slower wits
+export const dealtMult = (a, b) => [0.75, 1, 1.4][advantage(a, b) + 1];
+/** What a feeling does to you. */
+export const moodFx = (mood) => ({
+  focused: { graze: 1.25, hurt: 1, roll: 1 }, // sees everything, so near misses pay
+  rattled: { graze: 1, hurt: 1, roll: 1.2 }, // the meter runs faster
+  mellow: { graze: 0.75, hurt: 0.88, roll: 1 }, // softer hits, slower wits
 }[mood] || { graze: 1, hurt: 1, roll: 1 });
 /** Multiplier for damage taken by `a` from `b`. */
 export const takenMult = (a, b) => [1.25, 1, 0.7][advantage(a, b) + 1];
 
-/** Calm gained by an ACT. Repeating the same one is worth less each time; answering what it just said is worth more. */
-export const HEARD = 1.4;
-export function calmGain(base, timesUsed, mine, theirs, deep = false, { scale = 1, again = [1, 0.75, 0.55], heard = false } = {}) {
-  return Math.round(base * scale * again[Math.min(timesUsed, 2)] * dealtMult(mine, theirs, deep) * (heard ? HEARD : 1));
+/** Calm gained by an ACT. Answer what it just said and it counts for a lot, every time. Say something else and it's worth about half, and less each time after. */
+export const HEARD = 1.55, UNHEARD = 0.55;
+export function calmGain(base, timesUsed, mine, theirs, { scale = 1, again = [1, 0.5, 0.3], heard = null } = {}) {
+  return Math.round(base * scale * (heard ? HEARD : again[Math.min(timesUsed, 2)] * (heard === false ? UNHEARD : 1)) * dealtMult(mine, theirs));
 }
 /** Where a foe changes on the way to 100. Bosses turn twice; Saturday's foes turn once, halfway. */
-export const stagesOf = (def) => (def.boss ? [33, 66] : def.turn ? [50] : []);
+export const stagesOf = (def) => (def.stages ? def.stages : def.boss ? [33, 66] : def.turn ? [50] : []);
 /** Calm can carry a foe into its next stage, but never past it: nobody skips the part where it changes. */
 export const calmCap = (stages, phase) => (phase >= stages.length ? 100 : phase + 1 < stages.length ? stages[phase + 1] - 1 : 99);
-/** Slipping right past something earns a little calm, up to a limit each turn. */
-export const CLOSE_CALM = 1, CLOSE_MAX = 6;
 /** Swing damage. accuracy is 0..1 from the timing bar. */
-export function swingDamage(level, accuracy, mine, theirs, deep = false) {
-  return Math.max(1, Math.round((8 + level * 2 + accuracy * 14) * dealtMult(mine, theirs, deep)));
+export function swingDamage(level, accuracy, mine, theirs) {
+  return Math.max(1, Math.round((8 + level * 2 + accuracy * 14) * dealtMult(mine, theirs)));
 }
 export function bulletDamage(base, mine, theirs, cozy) {
   return Math.max(1, Math.round(base * takenMult(mine, theirs) * (cozy ? 0.6 : 1)));
 }
 
-export const XP_LEVELS = [0, 10, 22, 60, 84, 120, 160];
-export const levelFor = (xp) => XP_LEVELS.filter((n) => xp >= n).length;
+/** How sturdy he is depends on what day it is, and on nothing else. Nobody gets stronger by winning. */
+export const nerve = (chapter) => [2, 2, 4, 5, 6][chapter] || 2;
 export const maxHpFor = (level) => 40 + (level - 1) * 5;
-/** Over-leveled encounters resolve on contact when the option is on. */
-export const autoWins = (level, foeLevel, on) => !!on && level >= foeLevel + 2;
 
 /**
  * Rolling HP. `target` is where the damage says you are, `shown` is where the
@@ -99,7 +95,7 @@ export function ledger(s) {
   return { ...out, ...w.foes, ...s.foes };
 }
 /** What Friday needs to know about Thursday night. */
-export const carry = (s) => { const f = s.flags; return { rit: carryRituals(f), foes: ledger(s), ending: f.ending || null, noticed: noticed(f), lamp: f.lamp, basket: f.basket, porch: f.porch, envelope: f.envelope, replied: !!f.replied, gladys: !!f.gladysHome, harsh: harsh(s.stats), headphones: s.items.headphones, keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {} }; };
+export const carry = (s) => { const f = s.flags; return { rit: carryRituals(f), foes: ledger(s), ending: f.ending || null, noticed: noticed(f), lamp: f.lamp, basket: f.basket, porch: f.porch, envelope: f.envelope, replied: !!f.replied, gladys: !!f.gladysHome, harsh: harsh(s.stats), headphones: s.items.headphones, keeps: s.keeps, keep: s.keep, learned: s.learned || {} }; };
 export const ERRANDS = ['jacket', 'urn', 'bulb'];
 export const errands = (f) => ERRANDS.filter((k) => f[k]).length;
 /** morning, dusk or night: the time of day in Wickett. */
@@ -113,7 +109,7 @@ export const FRIDAYS = {
 export const fridayFor = (f, stats) => (harsh(stats) ? 'rough' : cards(f) >= 8 ? 'asked' : 'some');
 /* ---------- The weekend ----------
    Each day hands the next one everything it needs. `was` always holds the days before it, laid flat. */
-const kept = (s) => ({ rit: carryRituals(s.flags), foes: ledger(s), keeps: s.keeps, keep: s.keep, level: s.level, xp: s.xp, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
+const kept = (s) => ({ rit: carryRituals(s.flags), foes: ledger(s), keeps: s.keeps, keep: s.keep, learned: s.learned || {}, items: s.items, noticed: noticed(s.flags), card: { ...s.flags.card } });
 export const carryFriday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), with: f.with, den: f.den, wlt: f.wlt, told: !f.phraseLater, recipe: !!f.recipe, leaf: !!f.leaf, tag: !!f.tag, friday: f.friday, casserole: f.casserole, hand: f.hand, harsh: harsh(s.stats) }; };
 export const carrySaturday = (s) => { const f = s.flags; return { ...f.was, ...kept(s), visit: f.visit, sign: f.sign, saturday: f.saturday, stork: !!f.stork, redleaf: !!f.redleaf, rewind: f.rewind, snap: f.snap || null, marcus: f.marcus || null, told: true, harsh: harsh(s.stats) }; };
 /** Monday picks up from Sunday evening, for anyone starting the day again from the title page. */

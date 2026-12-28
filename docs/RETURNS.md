@@ -8,7 +8,8 @@ What changed after 6.0, and the rules it follows.
 2. **Nothing grades the player.** Fights end with what happened, not with what it was worth. Being short with somebody is allowed.
 3. **Anyone you meet can turn up again, and they've had a day since.** How you left it shows. It is never a punishment: whoever you fought still comes. They stand a bit further off, and you can say sorry.
 4. **Some things stay open.** Not everything gets fixed, answered or forgiven by the last page.
-5. SPARE still ends any fight at 100 Calm. No on-screen buttons. Offline. Old saves keep working.
+5. **Being kind isn't a score.** No XP, no win music, no tally at the end of a day. You get braver because days pass, not because you won.
+6. SPARE still ends any fight at 100 Calm. No on-screen buttons. Offline. Old saves keep working.
 
 ## The ledger
 

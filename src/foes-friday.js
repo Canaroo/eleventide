@@ -4,7 +4,7 @@ const check = (...text) => ({ id: 'check', label: 'Check', sub: 'Look closer', r
 
 export const FRIDAY_FOES = {
   casserole: {
-    name: 'The Seventh Casserole', art: 'foe-casserole', stage: 'kitchen', level: 2, xp: 12, hp: 80, mood: 'mellow', music: 'battle',
+    name: 'The Seventh Casserole', art: 'foe-casserole', stage: 'kitchen', hp: 80, mood: 'mellow', music: 'battle',
     intro: ['The fridge door swings open. A casserole lowers itself to the floor with great dignity.', 'There is a note taped to its lid. The note says "350 for 40 min. So sorry."'],
     attacks: ['noodles', 'peas', 'noodles+pulse'],
     taunts: ['You haven\'t TOUCHED me.', 'I serve eight. There are four of you.', 'There\'s a potato chip crust. It took her an HOUR.', 'She wants the dish back. No rush. But she does.', 'I am made of cream of something.'],
@@ -18,10 +18,10 @@ export const FRIDAY_FOES = {
     ],
     cat: { bat: ['Crouton bats a pea under the fridge, where peas go.', 'It loses some of its momentum.'], knock: ['Crouton puts one paw in the tuna. He looks you in the eye the entire time.', 'The casserole is, briefly, somebody\'s favorite.'], combo: ['You hold up the foil. Crouton does what he was always going to do.', 'Finally, somebody has seconds.'] },
     spare: ['You find it a spot on the bottom shelf and you write MARGIE on the list by the phone.', 'The casserole tucks its foil in. "Forty minutes," it says. "Whenever you\'re ready."'],
-    notYet: 'It hasn\'t finished being offered.', beaten: ['The dish cracks. There\'s tuna on the ceiling.', '_She\'s going to want that back._'],
+    beaten: ['The dish cracks. There\'s tuna on the ceiling.', '_She\'s going to want that back._'],
   },
   hand: {
-    name: 'The Handshake', art: 'foe-hand', stage: 'main', fit: 0.92, level: 2, xp: 18, hp: 120, mood: 'rattled', music: 'battle',
+    name: 'The Handshake', art: 'foe-hand', stage: 'main', fit: 0.92, hp: 120, mood: 'rattled', music: 'battle',
     intro: ['A handshake is standing in the middle of Main Street. It\'s the size of a mailbox, and then some.', '"SORRY FOR YOUR," it says. It has been saying it all week. It can\'t find the end.'],
     attacks: ['sorries', 'squeeze', 'sorries+pulse'],
     taunts: ['SORRY FOR YOUR. SORRY FOR YOUR.', 'You\'re the man of the. The man of the.', 'If there\'s ANYTHING. Anything AT ALL. (There isn\'t.)', 'He\'s in a better. In a better.', 'So GROWN UP. Look how GROWN UP.'],
@@ -35,10 +35,10 @@ export const FRIDAY_FOES = {
     ],
     cat: { bat: ['Crouton bats a cuff button until it comes off. It\'s his button now.', 'The grip loosens.'], knock: ['Crouton rubs his whole face on the thumb. The thumb was not prepared.', 'It goes up at the end, like a question.'], combo: ['You offer it a paw instead. Crouton allows one shake. One.', 'It holds the paw like it\'s made of glass.'] },
     spare: ['"Sorry," it says, and stops. That\'s the whole sentence. It turns out that was the end.', '"Thanks," you say. It waves with all of itself and goes to stand outside the bank.'],
-    notYet: 'It won\'t let go. It doesn\'t know if it\'s allowed.', beaten: ['The glove falls flat in the road, empty.', '_It only wanted to know what to say._'],
+    beaten: ['The glove falls flat in the road, empty.', '_It only wanted to know what to say._'],
   },
   weather: {
-    name: 'The Extended Forecast', art: 'foe-weather', stage: 'studio', fit: 0.9, level: 3, xp: 18, hp: 126, mood: 'focused', music: 'battle',
+    name: 'The Extended Forecast', art: 'foe-weather', stage: 'studio', fit: 0.9, hp: 126, mood: 'focused', music: 'battle',
     intro: ['A weatherman steps out from behind the map. He\'s cardboard all the way through.', '"TODAY: no change. TOMORROW: no change. SUNDAY..." He shuffles his papers. He shuffles them again.'],
     attacks: ['front', 'drizzle+pulse', 'front+drizzle'],
     taunts: ['A sixty percent chance of everybody being FINE.', 'Back to you. Back to YOU. Back to you?', 'Expect scattered relatives by evening.', 'SUNDAY will be brought to you by MONDAY.', 'I just read what they HAND me.'],
@@ -52,10 +52,10 @@ export const FRIDAY_FOES = {
     ],
     cat: { bat: ['Crouton bats a paper lightning bolt off its string and eats a corner of it.', 'Visibility improves.'], knock: ['Crouton walks through the map. There is now a cat-shaped hole over the lake.', 'He\'s lost his place.'], combo: ['{sis} holds the umbrella. You hold {sis}. Crouton holds still, which is his part.', 'It stops raining in about a four-foot circle.'] },
     spare: ['He peels the blank card off SUNDAY and hands it to {sis}. "You do it," he says. "You\'ll be nicer."', 'She draws a small yellow umbrella and sticks it up.'],
-    notYet: 'He isn\'t ready to go off script.', beaten: ['The cardboard folds. The map falls on top of it.', '{sis} picks up the card that says SUNDAY. _She doesn\'t say anything._'],
+    beaten: ['The cardboard folds. The map falls on top of it.', '{sis} picks up the card that says SUNDAY. _She doesn\'t say anything._'],
   },
   clock: {
-    name: 'The Punch Clock', art: 'foe-clock', stage: 'works', fit: 0.9, level: 4, xp: 20, hp: 140, mood: 'focused', music: 'battle',
+    name: 'The Punch Clock', art: 'foe-clock', stage: 'works', fit: 0.9, hp: 104, mood: 'focused', music: 'battle',
     intro: ['The clock from the gatehouse swings around on its post to look at you.', '"NUMBER ELEVEN," it says. "YOU DID NOT CLOCK OUT."'],
     attacks: ['punch', 'hands', 'hands+pulse'],
     taunts: ['THIRTY-ONE YEARS AND NEVER LATE. AND NOW THIS.', 'THE SHIFT ISN\'T OVER UNTIL EVERYBODY\'S COUNTED.', 'I AM ACCURATE TO THE MINUTE. ASK ANYONE. THERE IS NO ONE.', 'KACHUNK.', 'SOMEBODY\'S CARD IS STILL IN THE RACK.'],
@@ -69,19 +69,18 @@ export const FRIDAY_FOES = {
     ],
     cat: { bat: ['Crouton bats the pendulum. It\'s the best thing that has ever happened to him.', 'It is suddenly 4:15 and also Thursday.'], knock: ['Crouton sits on the lever. KACHUNK. KACHUNK. KACHUNK.', 'According to the record, he has worked nine shifts.'], combo: ['You hold the card. Crouton stamps it with a paw. It\'s official somewhere.', 'The clock says it has never seen neater work.'] },
     spare: ['You slide the card into the slot. KACHUNK. It says 11:00 PM, and under that, OUT.', '"Thank you," says the clock, at a normal volume. "I didn\'t like leaving it open."'],
-    notYet: 'It isn\'t finished counting. It\'s one short.', beaten: ['The glass goes. The hands drop off, one after the other.', '_The card is still in the rack. It still says IN._'],
+    beaten: ['The glass goes. The hands drop off, one after the other.', '_The card is still in the rack. It still says IN._'],
   },
   bus: {
-    name: 'The Last Bus', art: 'foe-bus', stage: 'road', fit: 0.95, level: 5, xp: 34, hp: 190, mood: 'rattled', music: 'lastbus', boss: true, voice: 'driver', shape: 'pace', pace: [0.8, 1.1, 1.35],
-    intro: ['The number 11 comes around the corner with every light on and nobody driving.', 'It isn\'t slowing down. _If it never stops, it never has to have been the last one._'],
+    name: 'The Last Bus', art: 'foe-bus', stage: 'road', fit: 0.95, hp: 190, mood: 'rattled', music: 'lastbus', boss: true, voice: 'driver', shape: 'pace', pace: [0.8, 1.1, 1.35],
+    intro: ['The number 11 comes around the corner with every light on and nobody driving.', 'It isn\'t slowing down.'],
     attacks: ['lanes', 'punch'],
     phases: [
       { attacks: ['lanes', 'punch'], moods: ['rattled', 'focused', 'rattled'] },
       { attacks: ['headlights', 'lanes+pulse', 'punch+sorries'], moods: ['focused', 'rattled', 'mellow'] },
       { attacks: ['lanes+headlights', 'rings+pulse', 'punch>lanes>headlights'], moods: ['mellow', 'rattled', 'focused'] },
     ],
-    phaseText: [null, ['*NEXT STOP. NEXT STOP. NEXT STOP.*', 'The windows go by, and go by. There are people in every one of them, looking out.'], ['Somebody inside is humming. The engine drops down to listen.', '"i had a REGULAR," says the bus. *"i had one regular. i held the door for him in the rain."*']],
-    mortalText: '*THIS SERVICE HAS BEEN. THIS SERVICE HAS BEEN.*', humText: 'he did that the whole way. every night. *he always got off before the end of it.*',
+    phaseText: [null, ['The windows go by, and go by. There are people in every one of them, looking out. *NEXT STOP. NEXT STOP.*'], ['It slows down to a walk, next to you. *"i had a REGULAR,"* says the bus. _"i held the door for him in the rain."_']],
     dent: 'You swing. A headlight goes. It drives on, a little blinder.', after: 'The engine ticks as it cools.',
     taunts: ['NO STANDING PAST THE YELLOW LINE.', 'IF I STOP, THEN THAT WAS IT.', 'PLEASE HAVE YOUR EXACT FARE. PLEASE HAVE ANYTHING.', 'I CAN DO THIS ALL NIGHT. I CAN ONLY DO THIS ALL NIGHT.', 'WATCH YOUR STEP. WATCH IT GO.', 'EVERYBODY GETS OFF. EVERYBODY ALWAYS GETS OFF.'],
     calmTaunts: ['...is this you?', 'it\'s warm in here, at least.', 'forty years, and nobody ever asked where i go after.'],
@@ -89,19 +88,19 @@ export const FRIDAY_FOES = {
     acts: [
       { id: 'check', label: 'Check', sub: 'Look closer', run: (b) => ({ calm: 5, text: b.phase ? ['THE LAST BUS. It isn\'t running away from you.', 'Its mood shifts at every corner. Meet it with the feeling that settles it.'] : ['THE LAST BUS. Out of service in the spring. Nobody asked it.', 'It\'s Rattled. Focus steadies it, for now.'] }) },
       { id: 'cord', label: 'Pull The Cord', sub: 'You: Focused', run: (b, n) => ({ me: 'focused', calm: 21, focus: 8, text: by([['You reach up and pull the cord. _Ding._', 'STOP REQUESTED. It\'s been a long time since anybody requested anything.'], ['_Ding._ The sign lights up again. The bus pretends not to notice. It noticed.'], ['_Ding._ You\'d know that sound anywhere. It\'s the sound of nearly home.']])(n) }) },
-      { id: 'thank', label: 'Thank The Driver', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', calm: 22, text: by([['"Thanks," you say, the way you do, not really looking.', 'Then you look. _There\'s nobody in the seat._ "Thanks," you say again, to the bus.'], ['"Thanks for waiting that time it was raining."', 'You don\'t know if that was you. It might have been.'], ['"Thank you." It gets easier. It\'s a shame how late it gets easier.']])(n) }) },
+      { id: 'thank', label: 'Thank The Driver', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', calm: 22, text: by(['"Thank you." You used to just get off.', ['"Thanks for waiting that time it was raining."', 'You don\'t know if that was you. It might have been.'], ['"Thank you." It gets easier. It\'s a shame how late it gets easier.']])(n) }) },
       { id: 'run', label: 'Run Alongside', sub: 'You: Rattled', run: (b, n) => ({ me: 'rattled', calm: 21, ease: true, text: by([['You run. You bang on the side with your hand. *"HEY! WAIT!"*', 'It\'s the loudest you\'ve been all week. It felt amazing. It felt awful.'], ['"I don\'t want it to be the last one either!"', 'The bus swerves, like someone wiping their eyes.'], ['You run out of breath. So does the bus.']])(n) }) },
-      { id: 'tune', label: 'Hum The Tune', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', hum: true, calm: n ? 20 : 29, text: by([['You hum it, the way Pop did, so they\'d know it was you coming.', 'Down the whole length of the bus, the reading lights come on.'], ['You hum it again. It stops where it always stops.', '_The bus idles there with you, at the edge of it._']])(n) }) },
+      { id: 'tune', label: 'Hum The Tune', sub: 'You: Mellow', run: (b, n) => ({ me: 'mellow', hum: true, calm: n ? 21 : 27, text: by([['You hum it, the way Pop did, so they\'d know it was you coming.', 'Down the whole length of the bus, the reading lights come on.'], ['You hum it again. It stops where it always stops.', '_The bus idles there with you, at the edge of it._']])(n) }) },
     ],
     cat: { bat: ['Crouton hooks a wiper blade and rides it back and forth twice. By choice.', 'The bus is having trouble seeing the point.'], knock: ['Crouton sits down in the exact middle of the road and washes a foot.', 'Nothing has ever braked so hard for so little cat.'], combo: ['You hold out an arm, like you\'re hailing it. Crouton holds up a paw. He\'s seen it done.', 'Two passengers. It has to at least consider it.'] },
-    notYet: 'It can\'t stop yet. It\'s still going around.', stubborn: ['You swing at it. It\'s eleven tons of bus.', 'You can\'t knock a thing out of being over. You have to flag it down.'],
+    stubborn: ['You swing at it. It\'s eleven tons of bus.', 'You can\'t knock a thing out of being over. You have to flag it down.'],
     async finale(b, { say, wait, sfx }) {
-      await say('narrator', ['You stop running. You stand at the bus stop, like a person waiting for a bus.', 'Crouton sits down next to you, like a cat waiting for a bus.']); sfx('door'); await wait(0.6);
-      await say('driver', ['*IF I OPEN THE DOORS...*', '_...then that\'s the last time i open the doors._']);
-      await say('me', [':soft:Yeah.', ':sad:But everybody in there wants to go home.']); await wait(0.7);
-      await say('driver', '...', '_would you ride it with me? just to the end._'); await say('me', ':soft:Yeah. Okay.');
+      await say('narrator', 'You stop running. You stand at the stop, and you put your arm out.'); await wait(0.5); sfx('door');
+      await say('narrator', 'It stops. The doors fold open. There\'s nobody in the seat.'); await wait(0.5);
+      await say('driver', '_you getting on?_'); await say('me', ':worry:I\'ve only got a five.'); await say('driver', '_i can\'t make change._'); await wait(0.9); await say('driver', '_...sit anywhere._');
       sfx('off'); b.setFoeMood('mellow'); b.clearing = true; while (b.clear < 1) await wait(0.03);
-      await say('narrator', 'The doors fold open. It kneels down at the curb with a long, long sigh, the way buses do for old people and for you.');
+      await say('driver', '_i was dreading this one,_ it says. _it\'s all right, though. it\'s just the road, with the lights on._');
+      await say('narrator', 'It kneels down at the curb with a long, long sigh, the way buses do for old people and for you.');
     },
   },
 };

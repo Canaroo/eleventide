@@ -26,7 +26,7 @@ async function quiz(W) {
     goQuiet(1.4); await say('me', [':sad:I had my headphones in.', ':sad:He said something. He was holding my lunch out. I saw his mouth move. I said "yep".', ':sad:_I don\'t know what it was._']); await wait(0.9);
     await say('host', ['...', '_Oh._', ':soft:Um. It says here... I don\'t have a card for this one, kid. They didn\'t give me a card.']); await say('sis', [':firm:I know what it was.']); await say('me', ':worry:...You do?'); await say('sis', [':soft:I was on the stairs. I heard him.', ':soft:Do you want me to say it?']);
     const t = await choose([{ id: 'tell', label: 'Tell me', color: '#ffd66e' }, { id: 'later', label: 'Don\'t tell me yet', color: '#8fd0f0' }], { cols: 1 });
-    if (t === 'tell') { f.phrase = true; await say('sis', ['"Mind how you go."']); await wait(0.6); await say('me', ':sad:...'); await say('sis', [':soft:It\'s _always_ "Mind how you go". He said it to the _mailman._']); }
+    if (t === 'tell') { f.phrase = true; await say('sis', ['"Mind how you go."']); await wait(0.6); await say('me', ':sad:...'); await say('sis', [':soft:It\'s _always_ "Mind how you go". He said it to the mailman.']); }
     else { f.phraseLater = true; await say('sis', [':soft:Okay.', ':soft:I\'ve got it. It\'s not going anywhere.']); await say('me', ':soft:Is it... is it bad?'); await say('sis', ':firm:You said _yet._'); }
     await wait(0.4); await say('host', [':soft:The judges will accept that.', '...That\'s our show.']);
   }
@@ -48,7 +48,7 @@ const channel = {
 async function weather(W) { const f = F(), r = await startBattle('weather'); if (r === 'retreat') { W.p.y = 640; W.resetTrail(); return; } f.weather = r; W.checkpoint(); W.refresh(); }
 async function signOff(W) {
   const f = F(); if (!f.quiz) return say('narrator', 'A television, inside the television. It isn\'t your turn yet.');
-  await say('narrator', 'The last set is just a chair, a flag, and a small gray sign. SIGN-OFF.'); await say('sis', [':soft:Somebody has to say goodnight. Or it just goes on and on, and it gets _tired._', 'You do the words. I\'ll do the button.']);
+  await say('narrator', 'The last set is just a chair, a flag, and a small gray sign. SIGN-OFF.'); await say('sis', [':soft:Somebody has to say goodnight. Or it just goes on and on, and it gets tired.', 'You do the words. I\'ll do the button.']);
   const bye = f.phraseLater ? 'Night, everybody' : 'Mind how you go'; await choose([{ id: 'a', label: 'Goodnight, Wickett', color: '#ffd66e' }, { id: 'b', label: bye, color: '#8fd0f0' }], { cols: 1 }).then((a) => say('me', a === 'a' ? ':soft:Goodnight, Wickett.' : `:soft:${bye}.`)); sfx('off'); await wait(0.6);
   f.tv = true; await transition(() => { W.load('fhome', 'tv'); play('still'); W.checkpoint('fhome', 'tv'); }); await say('narrator', ['You\'re on the rug. The TV\'s off. {sis}\'s gone up. She skipped the stair that creaks.', 'It\'s very quiet. Except it isn\'t, quite. _There\'s a radio on in the back room._']); W.refresh();
 }

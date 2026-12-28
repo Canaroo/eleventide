@@ -120,6 +120,7 @@ export async function plate(id, { rub = false, title, lines = [], music, then, a
 }
 const GX = 9, GY = 16;
 class Plate {
+  get calm() { return !this.rub || this.filled; }
   constructor(id, rub, title) { this.def = PLATES[id]; this.id = id; this.rub = rub; this.title = title; this.t = 0; this.full = rub ? 0 : 1; this.cells = new Set(); this.noted = 0; this.done = new Promise((r) => { this.finish = r; }); this.pen = null; this.hint = 1; }
   enter() { setTextBox(worldBox); showPad(this.rub && !this.filled ? 'rub' : 'none'); setDrag((k, x, y, start) => { if (k === 'rub') this.colour(x, y, start); }); }
   resize() { this.col = null; }

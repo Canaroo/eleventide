@@ -1,6 +1,6 @@
 // Dialogue, choices and waits, all as promises so scenes can be written as plain scripts.
 import { view, panel, mix, put, drawText, wrapText, textWidth, INK, PAPER } from './gfx.js';
-import { PICS } from './cues.js';
+import { PICS, glint } from './cues.js';
 import { showPad, padMode, currentList, showFocus } from './touch.js';
 import { voice, sfx } from './audio.js';
 import { fill } from './names.js';
@@ -38,7 +38,7 @@ export function wait(sec) { const [p, o] = defer(); waits.push({ t: sec, o }); r
 /** Reading speed, from the settings: 1 is as written. */
 let pace = 1;
 export const setPace = (n) => { pace = n || 1; };
-/** What the corner of the page says about the thing you're looking at: 'more' puts an eye on it, 'done' ticks it, 'star' means it mattered. */
+/** What the corner of the page says about the thing you're looking at: 'more' puts a glint on it, 'done' ticks it, 'star' means it mattered. */
 let corner = null;
 export const setCorner = (k) => { corner = k; };
 
@@ -126,9 +126,9 @@ export function drawUi(c, dt) {
     put(c, 'face-' + talk.who, x + P / 2, y + P - 3 - bob, { arg: talk.mood, sy: 1 - talk.squash * 0.08, sx: 1 + talk.squash * 0.05 }); c.restore();
   }
   panel(c, b.x, b.y, b.w, b.h, col, PAPER, true);
-  if (corner) { // a small tab standing on the top edge, clear of the words: an eye to look again, a check when that's all, a star if it mattered
+  if (corner) { // a small tab standing on the top edge, clear of the words: a glint to look again, a check when that's all, a star if it mattered
     const x = face && talk.who !== 'me' && talk.who !== 'crouton' ? b.x + 16 : b.x + b.w - 16, y = b.y - 5;
-    if (corner === 'more') PICS.eye(c, x, y, '#2fa79c'); else if (corner === 'star') PICS.star(c, x, y, view.still ? 0 : blink); else PICS.check(c, x, y); c.globalAlpha = s;
+    if (corner === 'more') glint(c, x, y, view.still ? 0 : blink); else if (corner === 'star') PICS.star(c, x, y, view.still ? 0 : blink); else PICS.check(c, x, y); c.globalAlpha = s;
   }
   if (name) {
     const left = !face || talk.who === 'me' || talk.who === 'crouton', w = textWidth(c, name, 11.5) + 14, x = left ? b.x + (face ? P + 5 : 6) : b.x + b.w - P - 5 - w;

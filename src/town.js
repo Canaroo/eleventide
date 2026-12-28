@@ -27,7 +27,7 @@ export const cardFor = (k) => CARD_TEXT[k === 'friend' ? game.state.flags.with |
 /** Somebody has given you one. It goes on a card, and the card goes in your bag for Sunday. */
 export async function card(id) {
   const f = game.state.flags; if ((f.card ||= {})[id]) return; f.card[id] = true; sfx('item'); const n = cards(f);
-  await say('narrator', n === 1 ? ['You get out one of the index cards. You write it down, the way they said it.', 'One card. _It looks like less than it was._'] : n === CARDS.length ? 'You write it down. That\'s the last blank card.' : `You write it down. (Card ${n} of ${CARDS.length})`);
+  await say('narrator', n === 1 ? ['You get out one of the index cards. You write it down, the way they said it.', 'One card.'] : n === CARDS.length ? 'You write it down. That\'s the last blank card.' : `You write it down. (Card ${n} of ${CARDS.length})`);
 }
 /** Run through a scrap of conversation: [who, ...lines] or a function. */
 export async function talkThrough(part, W, f) { if (typeof part === 'function') return part(W, f); for (const p of part) typeof p === 'function' ? await p(W, f) : await say(p[0], ...p.slice(1)); }

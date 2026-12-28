@@ -117,7 +117,7 @@ export const shed = {
     { x: 128, y: 88, art: 'workbench', mark: () => f.mend ? null : 'star', solid: [40, 10], tall: 42, reach: [42, 20], light: [90, '#ffcf7a', 0, -34], talk: async (W2) => {
       if (f.mend) return say('narrator', 'The roll of tape has a little flag folded in the end, so the next person can find it.');
       await say('narrator', 'A workbench. Everything on it has been put back where it lives.', 'There\'s another drawing pinned above it. This one\'s only lines, too.');
-      await plate('mend', { rub: true, music: 'page', lines: [['me', 'My headphones. They snapped in October.', 'I left them on the stairs. I was going to get new ones.'], ['narrator', 'They were back on your door handle in the morning, with tape around them. Neat tape. Somebody used a ruler.', 'You remember what you said. You said _"oh, they still work."_'], ['me', ':sad:_I said it to nobody. I said it to the stairs._']] });
+      await plate('mend', { music: 'page', lines: [['me', 'My headphones. They snapped in October.', 'I left them on the stairs. I was going to get new ones.'], ['narrator', 'They were back on your door handle in the morning, with tape around them. Neat tape. Somebody used a ruler.', 'You remember what you said. You said _"oh, they still work."_'], ['me']] });
       f.mend = true; giveKeep('tape'); W2.refresh(); sfx('item'); await say('narrator', 'Got the Blue Tape! It holds things together longer than it should.', 'A little more of the tune comes back, too. It still stops in the same place.');
       humTune('boy'); await wait(5.4); W2.emo('cat', '?'); await say('me', ':worry:How does the _end_ go?'); W2.checkpoint('shed', 'top');
     } },

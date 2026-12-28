@@ -22,7 +22,7 @@ export function reply(who, raw, other) {
   if (k === 'crouton') return { ok: false, say: ['crouton', 'Mrp. (That one\'s taken. He\'s sitting right here.)'] };
   if (k === 'walt' || k === 'walter') return { ok: false, say: ['narrator', 'You write it down, and then you rub it out.', '_Somebody\'s already got that one._'] };
   if (['mom', 'mum', 'dad', 'grandpa', 'grandad', 'pop'].includes(k)) return { ok: false, say: ['narrator', 'That\'s somebody else\'s job.'] };
-  if (who === 'sis' && k === other?.toLowerCase()) return { ok: false, say: ['narrator', 'You\'d both answer. _Every single time._'] };
+  if (k === other?.toLowerCase()) return { ok: false, say: ['narrator', 'You\'d both answer. _Every single time._'] };
   if (k === 'gladys') return { ok: true, say: ['narrator', 'Like the flamingo. That\'s a lot to live up to.'] };
   if (TOWN.includes(k)) return { ok: true, say: ['narrator', `There's already a ${n} in town. It's a town. It happens.`] };
   if (k === DEFAULTS.me.toLowerCase() && who === 'me') return { ok: true, say: ['narrator', `${n}. It's a good plain name. It fits in most pockets.`] };

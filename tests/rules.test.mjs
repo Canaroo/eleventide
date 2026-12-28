@@ -28,10 +28,9 @@ test('a stretched meter leaves the promised time', () => {
   const m = new R.RollingMeter(6, 40, 5); m.hurt(999); m.stretch(12); m.update(11.9); assert.ok(!m.empty); m.update(0.2); assert.ok(m.empty);
 });
 test('repeating an act is worth less', () => assert.ok(R.calmGain(20, 0, 'neutral', 'neutral') > R.calmGain(20, 1, 'neutral', 'neutral')));
-test('levels and auto-win', () => {
-  assert.deepEqual([0, 9, 10, 22, 60].map(R.levelFor), [1, 1, 2, 3, 4]);
-  assert.ok(R.autoWins(3, 1, true)); assert.ok(!R.autoWins(3, 1, false)); assert.ok(!R.autoWins(2, 1, true));
-  assert.equal(R.levelFor(FOES.lamp.xp + FOES.basket.xp), 3);
+test('nerve comes with the days, never from winning', () => {
+  const n = [1, 2, 3, 4].map(R.nerve); assert.ok(n.every((x, i) => !i || x >= n[i - 1])); assert.ok(R.maxHpFor(n[3]) > R.maxHpFor(n[0]));
+  for (const f of Object.values(FOES)) assert.ok(!('xp' in f) && !('level' in f));
 });
 test('every foe can be spared by acts alone', () => {
   for (const [id, f] of Object.entries(FOES)) {
@@ -48,10 +47,9 @@ test('attacks exist and every line fits a dialogue page', () => {
   for (const f of Object.values(FOES)) for (const a of [...f.attacks, ...(f.turn?.attacks || []), ...(f.phases || []).flatMap((p) => p.attacks)]) for (const one of a.split(/[+>]/)) assert.ok(ATTACKS[one], a);
   for (const l of allLines()) assert.ok(l && l.length < 125, `too long: ${l}`);
 });
-test('a feeling gets stronger when it deepens, and always costs something', () => {
-  assert.ok(R.dealtMult('focused', 'rattled', true) > R.dealtMult('focused', 'rattled')); assert.ok(R.dealtMult('rattled', 'focused', true) < R.dealtMult('rattled', 'focused'));
-  assert.ok(R.moodFx('focused', true).graze > R.moodFx('focused').graze); assert.ok(R.moodFx('rattled', true).roll > R.moodFx('rattled').roll && R.moodFx('rattled').roll > 1);
-  const m = R.moodFx('mellow', true); assert.ok(m.hurt < R.moodFx('mellow').hurt && m.graze < 1); assert.deepEqual(R.moodFx('neutral'), { graze: 1, hurt: 1, roll: 1 });
+test('every feeling does something, and always costs something', () => {
+  assert.ok(R.moodFx('focused').graze > 1); assert.ok(R.moodFx('rattled').roll > 1);
+  const m = R.moodFx('mellow'); assert.ok(m.hurt < 1 && m.graze <= 1); assert.deepEqual(R.moodFx('neutral'), { graze: 1, hurt: 1, roll: 1 });
 });
 test('noticing small things colours him in', () => {
   assert.equal(R.noticed({}), 0); assert.equal(R.noticed({ seen: { photo: 1 } }), 0); assert.equal(R.noticed({ seen: { photo: 2, rack: 5 }, dot2: true }), 3);
@@ -69,11 +67,12 @@ test('the door that sticks says what it is missing', () => {
 });
 
 test('every foe says things, and there is a fitting answer to each of them', () => {
-  for (const [id, f] of Object.entries(FOES)) { if (f.minor) continue; assert.ok(f.cues?.length >= 3, id); assert.ok(f.breathe, id); assert.equal(f.acts.some((a) => a.rush), f.day > 1, id);
+  for (const [id, f] of Object.entries(FOES)) { if (f.minor) continue; assert.ok(f.cues?.length >= 3, id); assert.ok(f.breathe, id); assert.equal(f.acts.some((a) => a.rush), f.day > 1 || id === 'chair', id);
     for (const { text, act } of f.cues) { const a = f.acts.find((x) => x.id === act); assert.ok(a && !a.rush && act !== 'check', `${id}: ${act}`); assert.ok(text.length < 90, text); } }
 });
 test('listening is worth more, repeating is worth less, and later days ask for more', () => {
-  const g = (d, n, heard) => R.calmGain(20, n, 'neutral', 'neutral', false, { scale: paceOf('x', d).calm, again: paceOf('x', d).again, heard });
+  const g = (d, n, heard) => R.calmGain(20, n, 'neutral', 'neutral', { scale: paceOf('x', d).calm, again: paceOf('x', d).again, heard });
+  assert.equal(g(1, 1, true), g(1, 0, true)); // the right answer is right however often it's asked for
   for (const d of [1, 2, 3]) { assert.ok(g(d, 0, true) > g(d, 0, false)); assert.ok(g(d, 0) > g(d, 1) && g(d, 1) > g(d, 2) && g(d, 2) > 0); if (d > 1) { assert.ok(g(d, 0) < g(d - 1, 0)); assert.ok(paceOf('x', d).speed > paceOf('x', d - 1).speed && paceOf('x', d).density > paceOf('x', d - 1).density); } }
   for (const id of Object.keys(FOES)) assert.ok(paceOf(id, FOES[id].day).tell >= 0.35, id);
 });

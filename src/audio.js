@@ -278,7 +278,7 @@ function bendNow(dt) {
 }
 
 function playStep(t, len) {
-  const T = track, bar = Math.floor(step / 8) % T.chords.length, s = step % 8, soft = live.calm, fierce = T === TRACKS.battle || T === TRACKS.boss;
+  const T = track, bar = Math.floor(step / 8) % T.chords.length, s = step % 8, soft = live.calm, fierce = !!T.gentle;
   const at = t + (s % 2 ? len * T.swing : 0), chord = T.chords[bar].split(' '), drums = T.drums * (fierce ? 1 - soft * 0.85 : 1);
   const detune = 1200 * Math.log2(warp.rate) + Math.sin(at * 3.1) * warp.wow * 34 + Math.sin(at * 7.7) * warp.wow * 14;
   const b = T.bassline[s];
@@ -320,15 +320,15 @@ const NOTES = [...TUNE, ...LAST].filter((n) => n !== '-' && n !== '.'), END = LA
 export const TUNE_NOTES = NOTES.length, TUNE_SHORT = NOTES.length - END;
 /** One note of the tune, by number. Colouring a picture in plays it a note at a time. */
 export function tuneNote(i, who = 'box') {
-  if (!ac || !on.sfx || ac.state !== 'running') return;
+  if (!ac || !on.music || ac.state !== 'running') return;
   const f = freq(NOTES[i % NOTES.length]), t = ac.currentTime;
-  if (who === 'box') { tone(sfxBus, 'triangle', f * 2, t, 0.9, 0.08); tone(sfxBus, 'sine', f, t, 1.3, 0.1); } else { tone(sfxBus, 'sine', f / (who === 'him' ? 4 : 2), t, 0.5, 0.17, { attack: 0.06, vib: 5.5 / 2 }); tone(sfxBus, 'triangle', f / (who === 'him' ? 4 : 2), t, 0.45, 0.04, { attack: 0.08 }); }
+  if (who === 'box') { tone(master, 'triangle', f * 2, t, 0.9, 0.08); tone(master, 'sine', f, t, 1.3, 0.1); } else { tone(master, 'sine', f / (who === 'him' ? 4 : 2), t, 0.5, 0.17, { attack: 0.06, vib: 5.5 / 2 }); tone(master, 'triangle', f / (who === 'him' ? 4 : 2), t, 0.45, 0.04, { attack: 0.08 }); }
 }
 /** Somebody hums it out loud, as far as they know it. Resolves the length in seconds. */
 export function humTune(who = 'boy', to = TUNE_SHORT, from = 0) {
-  if (!ac || !on.sfx || ac.state !== 'running') return 0;
+  if (!ac || !on.music || ac.state !== 'running') return 0;
   const k = who === 'him' ? 0.25 : 0.5, L = 0.21, all = [...TUNE, ...LAST]; let t = ac.currentTime + 0.05, n = 0, first = null, end = 0;
-  all.forEach((x, i) => { if (x === '-' || x === '.') return; const at = i * L; if (n >= from && n < to) { first ??= at; let hold = 1; while (all[i + hold] === '-') hold++; tone(sfxBus, 'sine', freq(x) * k, t + at - first, L * hold * 0.92, 0.2, { attack: 0.05 }); tone(sfxBus, 'triangle', freq(x) * k, t + at - first, L * hold * 0.8, 0.045, { attack: 0.07, cents: 5 }); end = at - first + L * hold; } n++; });
+  all.forEach((x, i) => { if (x === '-' || x === '.') return; const at = i * L; if (n >= from && n < to) { first ??= at; let hold = 1; while (all[i + hold] === '-') hold++; tone(master, 'sine', freq(x) * k, t + at - first, L * hold * 0.92, 0.2, { attack: 0.05 }); tone(master, 'triangle', freq(x) * k, t + at - first, L * hold * 0.8, 0.045, { attack: 0.07, cents: 5 }); end = at - first + L * hold; } n++; });
   return end;
 }
 
@@ -357,7 +357,7 @@ export function voice(who, ch) {
   const t = ac.currentTime;
   if (who === 'crouton') { const f = 780 + (ch.charCodeAt(0) % 6) * 45; tone(sfxBus, 'sine', f, t, 0.1, 0.09, { to: f * 1.22, vib: 26 }); return; }
   if (who === 'page') { noise(sfxBus, t, 0.05, 0.05, 2600 + (ch.charCodeAt(0) % 5) * 300, 'bandpass'); return; } // pencil on paper
-  if (who === 'narrator') { tone(sfxBus, 'sine', 420, t, 0.025, 0.035); return; }
+  if (who === 'narrator') return; // the page doesn't make a noise
   const v = VOICES[who]; if (!v) return;
   tone(sfxBus, v[0], v[1] * (1 + ((ch.charCodeAt(0) % 7) - 3) * 0.035), t, 0.055, v[2]);
   if (who === 'static') noise(sfxBus, t, 0.04, 0.05, 2400);
@@ -367,10 +367,11 @@ const FX = {
   click: (t) => tone(sfxBus, 'triangle', 620, t, 0.05, 0.12, { to: 820 }),
   back: (t) => tone(sfxBus, 'triangle', 520, t, 0.07, 0.1, { to: 340 }),
   tick: (t) => tone(sfxBus, 'square', 1500, t, 0.018, 0.022),
-  hit: (t) => { noise(sfxBus, t, 0.18, 0.3, 700, 'lowpass'); tone(sfxBus, 'sawtooth', 190, t, 0.2, 0.12, { to: 60 }); },
+  hurt: (t) => { tone(sfxBus, 'sine', 150, t, 0.2, 0.3, { to: 48 }); noise(sfxBus, t, 0.12, 0.2, 420, 'lowpass'); }, // a soft, low thud: that was you
+  hit: (t) => { noise(sfxBus, t, 0.035, 0.22, 3400, 'bandpass'); tone(sfxBus, 'triangle', 520, t, 0.06, 0.07, { to: 330 }); }, // a dry click: that was it
   graze: (t, n) => tone(sfxBus, 'sine', 880 * 2 ** (Math.min(n, 14) / 12), t, 0.12, 0.09),
   swing: (t) => { noise(sfxBus, t, 0.12, 0.18, 1800, 'bandpass'); tone(sfxBus, 'square', 240, t + 0.06, 0.12, 0.06, { to: 90 }); },
-  calm: (t) => [523, 659, 784].forEach((f, i) => tone(sfxBus, 'sine', f, t + i * 0.07, 0.3, 0.09)),
+  calm: (t, n = 0) => { const k = 2 ** ([0, 2, 4, 7, 9, 12][Math.min(5, Math.floor(n / 18))] / 12); [392, 494].forEach((f, i) => tone(sfxBus, 'sine', f * k, t + i * 0.08, 0.34, 0.08)); }, // two notes, a step higher the calmer it gets
   heal: (t) => [440, 587, 740, 880].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.06, 0.2, 0.09)),
   purr: (t) => { for (let i = 0; i < 16; i++) tone(sfxBus, 'triangle', i % 2 ? 74 : 62, t + i * 0.055, 0.05, 0.22); },
   meow: (t) => { tone(sfxBus, 'triangle', 620, t, 0.14, 0.12, { to: 980 }); tone(sfxBus, 'triangle', 980, t + 0.13, 0.24, 0.12, { to: 560, vib: 9 }); },
@@ -380,10 +381,12 @@ const FX = {
   mortal: (t) => { tone(sfxBus, 'sawtooth', 330, t, 0.7, 0.13, { to: 55 }); noise(sfxBus, t, 0.6, 0.25, 900, 'lowpass'); },
   lose: (t) => [392, 349, 311, 262].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.22, 0.4, 0.11)),
   door: (t) => { noise(sfxBus, t, 0.1, 0.16, 500, 'lowpass'); tone(sfxBus, 'sine', 150, t + 0.08, 0.12, 0.16, { to: 90 }); },
-  mood: (t) => tone(sfxBus, 'sine', 392, t, 0.3, 0.1, { to: 587 }),
+  focused: (t) => tone(sfxBus, 'triangle', 988, t, 0.16, 0.08),
+  rattled: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'triangle', i % 2 ? 330 : 370, t + i * 0.055, 0.05, 0.1); },
+  mellow: (t) => tone(sfxBus, 'sine', 330, t, 0.45, 0.11, { to: 247, attack: 0.06 }),
+  neutral: (t) => tone(sfxBus, 'sine', 294, t, 0.12, 0.05),
   breathe: (t) => { noise(sfxBus, t, 0.7, 0.05, 900, 'bandpass'); noise(sfxBus, t + 0.8, 0.9, 0.045, 520, 'bandpass'); },
   heard: (t) => [587, 880].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.1, 0.35, 0.1)),
-  close: (t) => { tone(sfxBus, 'sine', 1568, t, 0.16, 0.08); tone(sfxBus, 'sine', 2093, t + 0.05, 0.22, 0.06); },
   tell: (t) => tone(sfxBus, 'triangle', 740, t, 0.04, 0.02),
   warn: (t) => tone(sfxBus, 'square', 980, t, 0.05, 0.025),
   rub: (t) => noise(sfxBus, t, 0.09, 0.045, 1900 + Math.random() * 1400, 'bandpass'),

@@ -20,7 +20,7 @@ export const today = (f) => !f.list ? 'Mom\'s got a list' : !f.hand && errands(f
 async function morning(W) {
   await wait(0.6); const w = F().was || {};
   await say('narrator', ['Friday.', 'You come downstairs. There are nine people\'s coats on the coat rack and six people in no part of the house you can see.']);
-  if (w.porch === 'on') await say('narrator', 'The porch light is still on, in broad daylight. Nobody has turned it off. _Everybody has noticed._');
+  if (w.porch === 'on') await say('narrator', 'The porch light is still on, in broad daylight. Nobody has turned it off.');
   else if (w.porch) await say('narrator', 'The porch light is off. Somebody has been standing out there flicking the switch. You can tell from Mom\'s face.');
   await say('mom', ':soft:Morning, sweetie. There\'s... casserole.');
 }
@@ -31,7 +31,7 @@ async function getList(W, f) {
   sfx('item'); f.list = true; await say('narrator', ['Got the List, eleven dollars and a stack of blank cards!', 'She\'s put three foil parcels in your bag, too. They all say "tuna?" on them.', 'Your thermos is in there. You pick the bag up, and it weighs nothing.']); W.checkpoint(); W.refresh();
 }
 async function backHome(W, f) {
-  await say('mom', ':happy:You got everything? You got _everything._'); await say('me', 'Here\'s your change.');
+  await say('mom', ':happy:You got everything? You got everything.'); await say('me', 'Here\'s your change.');
   await say('mom', f.leaf ? [':worry:Honey, this is ten dollars and ninety-five cents.'] : [':worry:Honey, this is eleven dollars.']);
   await say('me', f.leaf ? [':soft:Nobody would take it. Except Pim.'] : [':soft:Nobody would take it.']); await wait(0.5);
   await say('mom', [':sad:...No. No, I guess they wouldn\'t.', 'Put it in the bowl. Under the keys.']); f.fiver = true;
@@ -55,8 +55,8 @@ const dadTalk = {
     const a = await choose([{ id: 'ok', label: 'I\'m okay', sub: 'The usual one', color: '#c9c5da' }, { id: 'no', label: 'I don\'t know', sub: 'The other one', color: '#ffd66e' }, { id: 'you', label: 'How are you doing?', color: '#8fd0f0' }], cols);
     if (a === 'no') { F().open = (F().open || 0) + 1; await say('dad', [':soft:Yeah.', ':soft:That\'s the right answer, I think. I keep saying "hanging in there". I don\'t even know what I\'m hanging from.']); }
     else if (a === 'you') { F().open = (F().open || 0) + 1; await say('dad', [':worry:Me? He wasn\'t my...', ':sad:Twenty years I called him "sir" as a joke. It wasn\'t a joke.']); } else await say('dad', ':soft:Okay. Good. Me too.');
-  }], [['me', 'What was he like? When you met him?'], ['dad', [':happy:Terrifying. I came to dinner in a tie. He opened the door, looked at the tie, and handed me a wrench.', 'We did the whole water heater. He never asked me a single question.', ':soft:At the end he said, "Well, you can hold a light." _Your mother says that was him crying._']], async () => card('dad')], [['dad', 'Thirty-one. And the piano bench.']]],
-  dusk: [[['dad', [':soft:I found nine chairs. They were at the Elks. They were on his _tab._', 'The man had a tab for _chairs._']]], [['dad', ':soft:Get some air, bud. It\'s good air. It\'s right outside.']]],
+  }], [['me', 'What was he like? When you met him?'], ['dad', [':happy:Terrifying. I came to dinner in a tie. He opened the door, looked at the tie, and handed me a wrench.', 'We did the whole water heater. He never asked me a single question.', ':soft:At the end he said, "Well, you can hold a light."']], async () => card('dad')], [['dad', 'Thirty-one. And the piano bench.']]],
+  dusk: [[['dad', [':soft:I found nine chairs. They were at the Elks. They were on his _tab._', 'The man had a tab for chairs.']]], [['dad', ':soft:Get some air, bud. It\'s good air. It\'s right outside.']]],
 };
 const renaTalk = {
   day: [[['rena', [':happy:There he IS! Look at you! Look at those SHOULDERS! Have you eaten? There\'s seven casseroles!', ':worry:Now. I thought I\'d make a start on the back room. While I\'m here. While I\'ve got the boxes.']], async (W) => {
@@ -69,7 +69,7 @@ const renaTalk = {
 };
 const sisTalk = {
   day: [[['sis', ['I\'m on fridge duty. I\'m doing the labels.', ':firm:You can\'t just say "tuna". There\'s _four_ tunas. They\'re all different people.']]], [['sis', [':worry:Aunt Rena keeps saying he\'s "at peace".', ':firm:He was already at peace. He was at _home._ He had a _chair._']]], [['sis', [':firm:I yelled at a casserole.', ':worry:It didn\'t do anything. I just had a yell, and it was closest.']], ['me', 'Did it help?'], ['sis', ['A bit.', 'I\'m going to do the lasagna next.']]], [['sis', ':soft:If you go by the hardware store, get the yellow kind. Not the white kind. White\'s for hospitals.']]],
-  dusk: [[['sis', ['Aunt Rena is letting me win and I\'m letting her think I didn\'t notice.', ':soft:Are you going out? Is it the kind of going out where you come back?']], ['me', ':soft:That\'s the only kind I do.'], ['sis', ':soft:Okay. Nine o\'clock. I can tell time now. _So watch out._']], [['sis', ['If you see a sock, it\'s ours. There\'s two missing.', 'They were in the basket. Then they had a _fight._ You were there.']]], [['sis', ':happy:Gin.']]],
+  dusk: [[['sis', ['Aunt Rena is letting me win and I\'m letting her think I didn\'t notice.', ':soft:Are you going out? Is it the kind of going out where you come back?']], ['me', ':soft:That\'s the only kind I do.'], ['sis', ':soft:Okay. Nine o\'clock. I can tell time now. So watch out.']], [['sis', ['If you see a sock, it\'s ours. There\'s two missing.', 'They were in the basket. Then they had a _fight._ You were there.']]], [['sis', ':happy:Gin.']]],
 };
 const fridge = { x: 212, y: 58, art: 'fridge', solid: [11, 9], tall: 46, reach: [18, 18], mark: () => { const f = F(); return f.casserole ? 'done' : f.list ? 'more' : 'new'; }, talk: async (W) => {
   const f = F(); if (f.casserole) return say('narrator', f.casserole === 'mercy' ? 'Six casseroles, asleep. The seventh one is snoring, a little.' : 'Six casseroles. They\'ve all turned to face the back.');
@@ -95,7 +95,7 @@ export const makeHome = (home) => ({
   lights: [[128, 70, 110, '#ffd9a0'], [128, 190, 74, '#ffc266']], solid: home.solid, paint: home.paint,
   ents: (f, W) => { const h = hour(f), n = h === 'night'; return [
     n ? { x: 128, y: 60, art: 'tv', arg: f.tv ? 'off' : '', mark: () => f.tv ? 'done' : 'star', solid: [14, 9], reach: [16, 16], light: f.tv ? null : [92, '#c4d2ea', 0, -14], talk: () => tvOn(W, f) }
-      : look(128, 60, 'tv', [['narrator', 'The TV\'s off. Somebody has dusted it.', 'It looks smaller without anything on.']], { key: 'ftv', arg: 'off', solid: [14, 9], reach: [16, 16], re: [['narrator', 'You can see yourself in it. And the room behind you. _And the chair by the window._']] }),
+      : look(128, 60, 'tv', [['narrator', 'The TV\'s off. Somebody has dusted it.', 'It looks smaller without anything on.']], { key: 'ftv', arg: 'off', solid: [14, 9], reach: [16, 16], re: [['narrator', 'You can see yourself in it. And the room behind you.']] }),
     look(40, 56, 'shelf', [['narrator', 'You check behind the encyclopedias.', 'There\'s a granola bar. _{sis}\'s standing very still on the other side of the room, not looking at you._']], { key: 'fshelf', solid: [15, 8], reach: [17, 18], tall: 60, re: [['narrator', 'You leave it there. Somebody in this house is about to look very pleased with herself.']] }),
     n ? look(212, 58, 'fridge', [['narrator', 'On the calendar, in crayon, somebody\'s crossed off Wednesday, Thursday and Friday.', 'The crosses are yellow. They\'re very neat.']], { key: 'fcal', solid: [11, 9], tall: 46 }) : fridge,
     look(193, 52, 'photo', [['narrator', 'The beach photo. The nail\'s been moved, so it\'s at the height people look.']], { key: 'fphoto', draw: (c) => put(c, 'photo', 193, 39, { arg: 'thumb' }), reach: [10, 16], tall: 26, re: [['narrator', 'Everybody who comes in says "oh, look at you all".', 'You say, "that\'s his thumb."']] }),
@@ -150,13 +150,13 @@ export const makeSide = (street) => ({
     person('dot', 72, 634, { day: [
       [['dot', [f.was.gladys ? ':happy:Good morning, honey! Four flamingos! All present! Look at them!' : ':soft:Good morning, honey. Three flamingos. I count them now. It\'s something to do.', ':soft:You\'re off to town? Good. They\'ll all want to see you. Let them. It\'s more for them than for you.']]],
       [['me', 'Mrs. Dot? I\'m sort of collecting things. About him.'], ['dot', [':soft:Are you. Well.', 'I had the flu in March. Flat on my back. A foot of snow, and when I got up, my driveway was clear to the road.', ':happy:I said, "Walt, was that you?" He said, "Must have been the wind." Well! The wind wears galoshes with _square toes._']], ['me', ':worry:...Walt?'], ['dot', [':soft:Walt. Walter. That\'s his name, sweetheart.', '_...What did you think it was?_']], ['narrator', 'You knew that. You\'ve seen it on envelopes.', 'You try it, in your head. It sounds like somebody who\'d have a brother.'], async () => { F().walt = true; await card('dot'); }],
-      [['dot', ':soft:Tell Bev I said hello. Tell her I said it _nicely._']]],
+      [['dot', ':soft:Tell Bev I said hello. Tell her I said it nicely.']]],
     dusk: [[['dot', [':soft:I was out here at four with the shovel, and there isn\'t any snow yet.', ':soft:I just thought I\'d know where it was.']]], [['dot', ':soft:I\'ll listen for your door.']]] }, { art: 'dot', arg: '', tall: 36 }),
     ...[54, 40, 56].map((x, i) => ({ x, y: [642, 632, 622][i], art: 'flamingo', flip: i === 1 })), f.was.gladys ? { x: 86, y: 646, art: 'flamingo', flip: true } : null,
     person('gerald', 184, 300, { day: [
       [['gerald', [':worry:{me}? Is that you? Sorry. I\'m on days now. It\'s very... _bright,_ isn\'t it?', 'I\'ve walked this street forty years and I had no idea that house was green.']]],
       [['me', 'Did you know him? Walt?'], ['gerald', [':happy:Know him! I\'ve got a bad knee, see. And your place has the steps.', 'He was at the box. Every night, eleven-fifteen, coat over his pajamas. "Just getting some air, Gerald."', ':soft:Forty years. It took me about thirty to work out he hadn\'t needed the air.']], async () => { F().walt = true; await card('gerald'); }],
-      [['gerald', ':soft:There\'s dogs, in the daytime. Nobody warned me. They\'re _lovely._']]],
+      [['gerald', ':soft:There\'s dogs, in the daytime. Nobody warned me. They\'re lovely.']]],
     dusk: [[['gerald', [':happy:Ah! There we go! Now I can see!', ':soft:I clocked off at four. I thought I\'d just... stay out till it\'s right.']]], [['gerald', ':soft:Evening, {me}. Feels better, that. "Evening."']]] }, { art: 'gerald', arg: '', tall: 36 }),
     look(68, 212, 'mailbox', [['narrator', 'The Alder Street mailbox. The hinge doesn\'t squeak. It\'s Friday.', '_It was fixed on a Wednesday._ You\'ve started noticing hinges.']], { key: 'fmail', solid: [5, 4] }),
     look(182, 134, 'newsbox', [['narrator', 'THE WICKETT LANTERN. Yesterday\'s. "SIGN TO COME DOWN MONDAY. Works lettering \'a hazard\', says man with ladder."']], { key: 'fnews', solid: [7, 5], tall: 26, re: [['narrator', 'Page six has a small square with a black line around it, and a photo.', 'It\'s from about 1970. He\'s _squinting._ You close the paper. _You open it again and take the page._']] }),

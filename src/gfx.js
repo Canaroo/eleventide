@@ -5,9 +5,9 @@ export const PAPER = '#f3ead8';
 export const FONT = '"Patrick Hand", "Chalkboard SE", "Comic Sans MS", cursive';
 export const MOOD = {
   neutral: { name: 'Steady', color: '#b9b2d6', a: '#1c1a2b', b: '#4a4470' },
-  focused: { name: 'Focused', deep: 'Locked In', color: '#74c4f0', a: '#14203a', b: '#33699a' },
-  rattled: { name: 'Rattled', deep: 'Frantic', color: '#ff9072', a: '#2e1626', b: '#a04453' },
-  mellow: { name: 'Mellow', deep: 'Drifting', color: '#93dd9c', a: '#122a2b', b: '#338074' },
+  focused: { name: 'Focused', color: '#74c4f0', a: '#14203a', b: '#33699a' },
+  rattled: { name: 'Rattled', color: '#ff9072', a: '#2e1626', b: '#a04453' },
+  mellow: { name: 'Mellow', color: '#93dd9c', a: '#122a2b', b: '#338074' },
 };
 /** The canvas in logical units. k = device pixels per unit, css = CSS pixels per unit, st/sb = safe areas top and bottom. */
 export const view = { W: 195, H: 253, k: 2, css: 2, st: 0, sb: 0, still: false };

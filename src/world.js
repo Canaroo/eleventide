@@ -138,7 +138,7 @@ export class World {
   says(who, text) { return new Promise((done) => { this.balloons = this.balloons.filter((b) => b.who !== who); const t = plain(text); document.getElementById('live').textContent = t; this.balloons.push({ who, text: t, t: 0, dur: 1.15 + t.length * (game.settings.cozy ? 0.075 : 0.058), done, heard: 0 }); }); }
   /** Offer a few things to say. Resolves with an id, or null if you say nothing at all. */
   ask(options) { return new Promise((done) => { this.asking = { options, t: 0, dur: game.settings.cozy ? 16 : 9, done }; }); }
-  answer(id) { const a = this.asking; if (!a) return; this.asking = null; sfx(id ? 'click' : 'back'); a.done(id); }
+  answer(id) { const a = this.asking; if (!a) return; this.asking = null; sfx(id ? 'click' : 'back'); if (!id && this.pal) this.emo(this.palWho, '...'); a.done(id); } // saying nothing gets noticed too
   emo(who, kind) { this.emotes.push({ who, kind, t: 0 }); }
   updateTalk(dt) {
     for (const e of this.emotes) e.t += dt; this.emotes = this.emotes.filter((e) => e.t < 1.5);
@@ -166,8 +166,8 @@ export class World {
     const k = Math.min(1, q.t * 5), left = 1 - q.t / q.dur; let y = Math.min(H - view.sb - 24 - q.options.length * 33, this.p.y - Y + 20);
     for (const [i, o] of q.options.entries()) { // things he could say, hanging in the air until the moment passes
       const w = Math.min(W - 16, textWidth(c, o.text, 14.5) + 26), x = clamp(this.p.x - X - w / 2 + (i % 2 ? 14 : -14), 8, W - w - 8), yy = y + i * 33 + (1 - k) * 10 + (view.still ? 0 : Math.sin(this.t * 2 + i * 1.7) * 1.4);
-      o.rect = [x - 4, yy - 3, w + 8, 32]; c.globalAlpha = k * (0.55 + 0.45 * Math.min(1, left * 3)); panel(c, x, yy, w, 26, '#2fa79c', mix('#2fa79c', '#fffaf0', 0.86)); drawText(c, o.text, x + w / 2, yy + 5, INK, 14.5, 'center');
-      c.fillStyle = '#2fa79c'; c.fillRect(x + 6, yy + 22, (w - 12) * left, 1.4); c.globalAlpha = 1;
+      o.rect = [x - 4, yy - 3, w + 8, 32]; c.globalAlpha = k * Math.min(1, 0.12 + left * 2.2); panel(c, x, yy, w, 26, '#2fa79c', mix('#2fa79c', '#fffaf0', 0.86)); drawText(c, o.text, x + w / 2, yy + 5, INK, 14.5, 'center');
+      c.globalAlpha = 1;
     }
   }
   /** What's in the air: leaves, moths, steam or dust, plus slow cloud shadows outdoors. */
@@ -215,7 +215,7 @@ export class World {
     };
     for (const e of this.ents) if (e.talk) offer('talk', e, e.x, e.y - (e.tall || 30) - 16, e.y + 9, Math.max(13, (e.reach || [15])[0]));
     if (f.cat) offer('cat', null, this.cat.x, this.cat.y - 22, this.cat.y + 5, 13);
-    if (!this.room.nobag || this.room.pocket) offer('bag', null, p.x, p.y - 34, p.y + 4, 11);
+    if (!p.moving && !this.goal && (!this.room.nobag || this.room.pocket)) offer('bag', null, p.x, p.y - 34, p.y + 4, 11);
     this.ring = { x, y, t: 0 };
     if (best?.kind === 'bag') { this.learn('bag'); this.run(() => this.bag()); return; }
     if (best?.kind === 'cat') { this.learn('tap'); if (Math.hypot(p.x - this.cat.x, p.y - this.cat.y) < 40) { this.run(() => this.petCat()); return; } }

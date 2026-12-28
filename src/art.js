@@ -377,11 +377,11 @@ export const blush = (p, y, gap, on) => { if (on) for (const s of [-1, 1]) p.scr
 const sweat = (p, x, y) => p.shape([[x, y - 3], [x + 1.6, y + 0.4], [x, y + 1.8], [x - 1.6, y + 0.4]], '#9fd4ee', { ...look2, shade: 0, ew: 0.6 });
 /* What each feeling looks like behind the hero's face. Drawn three times, so it never sits still. */
 defineArt('feeling', [-20, -20, 40, 40], (p, arg) => {
-  const m = arg.split('-')[0], d = arg.endsWith('-deep'), M = MOOD[m], hi = M.color;
-  p.c.fillStyle = mix(M.b, d ? INK : M.b, d ? 0.35 : 0); p.c.fillRect(-20, -20, 40, 40); p.scribble(-20, -20, 40, 40, mix(M.b, INK, 0.4), { gap: 2.4, w: 1.3, alpha: 0.5 });
-  if (m === 'focused') for (let i = 0; i < 14; i++) { const a = i * 0.449 + p.r() * 0.2, r = d ? 13 : 17; p.line([[Math.cos(a) * r, -3 + Math.sin(a) * r], [Math.cos(a) * 31, -3 + Math.sin(a) * 31]], hi, 1 + p.r() * (d ? 1.8 : 1)); }
-  else if (m === 'rattled') for (let j = 0; j < (d ? 7 : 4); j++) { const y = -18 + j * (d ? 6 : 10), pts = []; for (let x = -21; x <= 21; x += 6) pts.push([x, y + (p.r() - 0.5) * (d ? 13 : 9)]); p.line(pts, hi, d ? 1.8 : 1.3, { smooth: false }); }
-  else if (m === 'mellow') for (let j = 0; j < 6; j++) { const y = -18 + j * 7.4, pts = []; for (let x = -22; x <= 22; x += 4) pts.push([x, y + Math.sin(x * 0.2 + j + p.r() * 0.5) * (d ? 4 : 2.4)]); p.line(pts, hi, 1.3); }
+  const m = arg, M = MOOD[m], hi = M.color;
+  p.c.fillStyle = M.b; p.c.fillRect(-20, -20, 40, 40); p.scribble(-20, -20, 40, 40, mix(M.b, INK, 0.4), { gap: 2.4, w: 1.3, alpha: 0.5 });
+  if (m === 'focused') for (let i = 0; i < 14; i++) { const a = i * 0.449 + p.r() * 0.2, r = 17; p.line([[Math.cos(a) * r, -3 + Math.sin(a) * r], [Math.cos(a) * 31, -3 + Math.sin(a) * 31]], hi, 1 + p.r()); }
+  else if (m === 'rattled') for (let j = 0; j < 4; j++) { const y = -18 + j * 10, pts = []; for (let x = -21; x <= 21; x += 6) pts.push([x, y + (p.r() - 0.5) * 9]); p.line(pts, hi, 1.3, { smooth: false }); }
+  else if (m === 'mellow') for (let j = 0; j < 6; j++) { const y = -18 + j * 7.4, pts = []; for (let x = -22; x <= 22; x += 4) pts.push([x, y + Math.sin(x * 0.2 + j + p.r() * 0.5) * 2.4]); p.line(pts, hi, 1.3); }
   else for (let j = 0; j < 9; j++) p.line([[-22, -18 + j * 6], [22, -26 + j * 6]], hi, 0.7);
 }, 3);
 export const FACE = [-28, -54, 56, 56];
