@@ -8,6 +8,7 @@ import { initTouch, setPress, setTap, releaseAll, currentList, padMode } from '.
 import { updateUi, drawUi, drawCards, uiPress, setMeasure, talking } from './ui.js';
 import { tickAudio, suspend, audioInfo } from './audio.js';
 import { Title } from './screens.js';
+import { World } from './world.js';
 
 const cv = document.getElementById('screen'), ctx = cv.getContext('2d', { alpha: false });
 let vignette = null, sharp = 4; // sharp: how many pixels a unit is worth, at most
@@ -60,8 +61,11 @@ function keepUp(ms) {
   pace.sum += ms; if (++pace.n < 120) return; const slow = pace.sum / pace.n > 34; pace.n = pace.sum = 0; pace.bad = slow ? (pace.bad || 0) + 1 : 0;
   if (pace.bad >= 2) { sharp = Math.max(1.6, view.k * 0.66); resize(); }
 }
+/** Start again on the new version, once. */
+function renew() { game.stale = false; location.reload(); }
 let last = 0;
 function frame(now) {
+  if (game.stale && game.scene instanceof Title && !game.trans) renew();
   keepUp(now - last);
   requestAnimationFrame(frame);
   const dt = Math.min(1 / 20, Math.max(0, (now - last) / 1000)); last = now;
@@ -97,9 +101,11 @@ async function boot() {
   if (new URLSearchParams(location.search).has('debug')) globalThis.__qh = { game, view, talking, audioInfo, currentList, padMode };
   if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('sw')) {
     // A new version takes over on the title screen, never in the middle of a game.
-    const had = !!navigator.serviceWorker?.controller;
-    navigator.serviceWorker?.addEventListener('controllerchange', () => { if (had && game.scene instanceof Title) location.reload(); });
-    navigator.serviceWorker?.register('sw.js').catch(() => { /* offline support is optional */ });
+    // Phones keep an app asleep for days, so it looks for one every time it wakes, not only when it's opened.
+    const sw = navigator.serviceWorker, had = !!sw?.controller; let look = () => {};
+    sw?.addEventListener('controllerchange', () => { game.stale = had; });
+    sw?.register('sw.js').then((r) => { const watch = (w) => w?.addEventListener('statechange', () => { game.updating = w.state === 'installing'; }); r.addEventListener('updatefound', () => { game.updating = had; watch(r.installing); }); look = () => r.update().catch(() => { /* no signal: next time */ }); }).catch(() => { /* offline support is optional */ });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; const W = game.scene; if (game.stale && W instanceof World && !W.busy && !game.trans && !talking() && W.p) { W.checkpoint(); renew(); } else look(); });
   }
 }
 boot();

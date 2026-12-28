@@ -18,22 +18,22 @@ export const strands = (p, col, lines) => lines.forEach((l, i) => p.line(l, i % 
 const folds = (p, col, lines) => lines.forEach((l) => p.line(l, mix(col, '#2a1f52', 0.5), 0.55, { alpha: 0.75, wob: 0.1 }));
 
 /* ---------- The boy: arg = direction + step (0..3), or a way of standing about: pocket, look, phones, blink, sidep ---------- */
-let bare = false; // 1956 hasn't got headphones
+let bare = false, young = false; // 1956 hasn't got headphones, and neither has a nine-year-old
 const boy = (p, arg) => {
-  const c = p.c, how = /^(down|up|side)\d$/.test(arg) ? '' : arg, dir = how === 'sidep' ? 'side' : how === 'upp' ? 'up' : how ? 'down' : arg.slice(0, -1) || 'down', f = how ? 0 : +arg.slice(-1), bob = f % 2 ? 0.6 : 0, T = C.teal, dk = mix(T, '#2a1f52', 0.3);
+  const c = p.c, how = /^(down|up|side)\d$/.test(arg) ? '' : arg, dir = how === 'sidep' || how === 'reach' ? 'side' : how === 'upp' ? 'up' : how ? 'down' : arg.slice(0, -1) || 'down', f = how ? 0 : +arg.slice(-1), bob = f % 2 ? 0.6 : 0, T = C.teal, dk = mix(T, '#2a1f52', 0.3);
   if (dir === 'side') {
     const s = f === 1 ? 3 : f === 3 ? -3 : 0, lift = (q) => q < 0 ? 0.9 : 0;
     limb(p, [[0, -10], [0.6 - s * 0.4, -5.4], [-s, -2 - lift(-s)]], mix(C.jeans, INK, 0.28), 3.2); p.shape([[-2 - s, -2.2 - lift(-s)], [1.4 - s, -2.6 - lift(-s)], [3.8 - s, -0.8 - lift(-s)], [3.4 - s, 0.2 - lift(-s)], [-2 - s, 0.2 - lift(-s)]], mix(C.white, INK, 0.18), soft);
     limb(p, [[0, -10], [0.8 + s * 0.4, -5.4], [s, -2 - lift(s)]], C.jeans, 3.4); p.shape([[-2 + s, -2.4 - lift(s)], [1.4 + s, -2.8 - lift(s)], [4 + s, -0.8 - lift(s)], [3.6 + s, 0.3 - lift(s)], [-2 + s, 0.3 - lift(s)]], C.white, soft); p.line([[-1.8 + s, -0.5 - lift(s)], [3.6 + s, -0.5 - lift(s)]], C.coral, 0.5);
     c.save(); c.translate(0, bob); if (f % 2) c.rotate(0.045);
     p.shape([[-3.6, -17.4], [2.8, -17.6], [4.4, -13], [4.4, -8], [3.6, -7.2], [-3.8, -7.2], [-5, -8.6], [-4.8, -13]], T, soft); p.line([[-4.4, -8.4], [4, -8.4]], dk, 0.6); folds(p, T, [[[1.8, -9.4], [3.6, -10.8]], [[-3.4, -14], [-2.6, -11.4]]]);
-    if (how === 'sidep') { limb(p, [[-1, -15.4], [-3, -11.8], [1.4, -10]], mix(T, INK, 0.08), 3); } else { const a = -s * 1.15; limb(p, [[-0.8, -15.4], [-1.6 + a * 0.4, -11.8], [-0.2 + a, -9]], mix(T, INK, 0.08), 3); p.oval(0.1 + a * 1.05, -7.9, 1.35, 1.3, C.skin, soft); }
-    p.shape([[-5.6, -19.4], [-4.4, -14.4], [0, -14.8], [-1, -18.6]], dk, soft);
+    if (how === 'reach') { limb(p, [[-0.6, -15.2], [3.2, -13], [7.4, -16.8]], mix(T, INK, 0.08), 3); p.oval(8.2, -17.8, 1.4, 1.4, C.skin, soft); } else if (how === 'sidep') { limb(p, [[-1, -15.4], [-3, -11.8], [1.4, -10]], mix(T, INK, 0.08), 3); } else { const a = -s * 1.15; limb(p, [[-0.8, -15.4], [-1.6 + a * 0.4, -11.8], [-0.2 + a, -9]], mix(T, INK, 0.08), 3); p.oval(0.1 + a * 1.05, -7.9, 1.35, 1.3, C.skin, soft); }
+    if (young) p.shape([[-3.4, -18.4], [-3, -16], [2.6, -15.6], [3, -18]], mix(T, '#ffffff', 0.4), soft); else p.shape([[-5.6, -19.4], [-4.4, -14.4], [0, -14.8], [-1, -18.6]], dk, soft);
     p.shape([[-5, -26], [0, -29.6], [5.6, -28], [7.2, -24], [7.9, -22.4], [6.9, -21.6], [6.4, -18.6], [3, -16.8], [-2, -17], [-5, -20]], C.skin, skin);
     p.scribble(2.8, -21.4, 2.6, 1.6, '#e8795f', { alpha: 0.45 });
     p.shape([[-7, -20.4], [-8.4, -25], [-7, -29], [-8.2, -31], [-4, -31.4], [-1.6, -33.4], [1.6, -31.6], [6, -31], [8.6, -27.4], [5.4, -27], [4.6, -24.6], [2.6, -26], [1, -22.8], [-0.6, -23.6], [-1, -19.4], [-3.4, -17.8], [-4.6, -19.6]], C.hair, soft); strands(p, C.hair, [[[-6, -29], [-1, -30.8], [5.4, -29.6]], [[-7, -25.6], [-3, -29], [2, -29.4]], [[-6.2, -22], [-4.6, -26], [-0.6, -28]], [[-3.6, -19.2], [-3.2, -22.6]]]);
     if (how === 'blink') p.line([[4, -23], [5.8, -22.8]], INK, 0.8); else eye(p, 5, -23); p.line([[3.8, -25], [5.6, -25.4]], C.hair, 0.8); p.line([[4.8, -19], [6.4, -19.4]], INK, 0.65);
-    if (bare) p.line([[-3.8, -18], [0, -16], [3.6, -17]], C.coral, 1.7); else { const band = [[-4.7, -18.8], [-3, -17], [1.4, -16.2]]; p.line(band, INK, 2.6); p.line(band, C.coral, 1.5); p.oval(2, -15.4, 1.9, 2.3, C.coral, soft); p.oval(2.2, -15.4, 0.8, 1.1, mix(C.coral, INK, 0.35), { ...soft, edge: null }); } c.restore();
+    if (young) { /* just a collar */ } else if (bare) p.line([[-3.8, -18], [0, -16], [3.6, -17]], C.coral, 1.7); else { const band = [[-4.7, -18.8], [-3, -17], [1.4, -16.2]]; p.line(band, INK, 2.6); p.line(band, C.coral, 1.5); p.oval(2, -15.4, 1.9, 2.3, C.coral, soft); p.oval(2.2, -15.4, 0.8, 1.1, mix(C.coral, INK, 0.35), { ...soft, edge: null }); } c.restore();
     return;
   }
   const back = dir === 'up', la = f === 1 ? 1.8 : 0, ra = f === 3 ? 1.8 : 0, look = how === 'look' ? 1.6 : 0;
@@ -68,7 +68,7 @@ const boy = (p, arg) => {
 };
 defineArt('me', [-12, -37, 24, 39], boy, 3);
 /** The same boy's drawing in somebody else's clothes. */
-export function boyAs(p, arg, cols) { const was = { ...C }; Object.assign(C, cols); bare = true; try { boy(p, arg); } finally { bare = false; Object.assign(C, was); } }
+export function boyAs(p, arg, cols, kid = false) { young = kid; const was = { ...C }; Object.assign(C, cols); bare = true; try { boy(p, arg); } finally { bare = young = false; Object.assign(C, was); } }
 
 /* ---------- Crouton: side0-3, down, up, sit, blink, back, loaf, wash, yawn, stretch ---------- */
 const fur = { wob: 0.2, gap: 0.9, shade: 0.26, hatch: 0.4 };
@@ -290,16 +290,21 @@ defineArt('armchair', [-22, -37, 44, 39], (p) => {
   p.shape([[-12, -13], [12, -13], [13, -4.6], [-13, -4.6]], mix(g, '#ffe6b0', 0.2), { gap: 1.1 }); p.line([[-6, -10], [0, -8], [6, -10]], dk, 0.8); p.line([[-13, -3.4], [13, -3.4]], dk, 0.9);
   for (const s of [-1, 1]) { p.shape([[s * 11.6, -1.6], [s * 11.6, -14], [s * 14.6, -18.4], [s * 19.4, -16.4], [s * 20, -1.6]], g, { gap: 1.1 }); p.oval(s * 15.8, -13.8, 2.8, 2.7, mix(g, '#ffe6b0', 0.25), { ew: 0.6, gap: 1 }); p.line([[s * 14, -10], [s * 14, -4]], dk, 0.5); } p.line([[15, -17.6], [18.4, -15.8]], '#8a5a3a', 1.3); });
 defineArt('list', [-9, -14, 18, 17], (p) => { p.rect(-7, -13, 14, 15, '#fff6d8', soft); for (const y of [-10, -7, -4, -1]) { p.line([[-3, y], [5, y]], '#3f63a8', 0.7); if (y < -2) p.line([[-5.6, y], [-4.8, y + 0.8], [-3.8, y - 1]], '#3f63a8', 0.6); } });
-/** arg: side0-3, back, sit, face */
+defineArt('me-nine', [-12, -37, 24, 39], (p, arg) => boyAs(p, arg || 'reach', { teal: '#f1e8d4', jeans: '#4a4a63', white: '#5a463c', coral: '#3f332e' }, true), 3);
+/** arg: side0-3, back, sit, stair (facing you, hands on his knees), face */
 defineArt('grandpa', [-14, -54, 28, 56], (p, arg) => {
-  const t = { wob: 0.25, gap: 1.2 }, cap = '#6f5a46', wool = '#8a6a4a', trs = '#5c5865', skin = '#e6b08c', hair = '#d8d2e2', f = /side(\d)/.exec(arg)?.[1], s = f ? [0, 2.4, 0, -2.4][+f] : 0, back = arg === 'back';
-  if (arg === 'sit') { p.poly([[-6, -16], [7, -16], [12, -13], [12, -2], [7, -2], [6, -10], [-6, -10]], trs, t); p.oval(10, -1, 4, 1.7, '#4a3a34', t); } else { p.rect(-5.6 - s, -13, 5, 12, trs, t); p.rect(0.8 + s, -13, 5, 12, trs, t); p.oval(-3 - s, -0.8, 3.6, 1.7, '#4a3a34', t); p.oval(3.4 + s, -0.8, 3.6, 1.7, '#4a3a34', t); }
-  p.shape([[-8, -12], [-9.4, -29], [-6.4, -35.6], [6.4, -35.6], [9.4, -29], [8, -12]], wool, t); for (const q of [-1, 1]) { limb(p, [[q * 7.6, -32.4], [q * 10.4, -25.4], [q * 9.6, -18.6 + s * q * 0.4]], mix(wool, INK, 0.1), 4.4); if (arg !== 'back') p.oval(q * 9.6, -16.4 + s * q * 0.4, 2, 1.9, skin, t); p.oval(q * 10.4, -25.2, 1.7, 2.1, mix(wool, '#c98a4a', 0.4), { ...t, ew: 0.5 }); } for (let y = -32; y < -14; y += 3) for (let x = -5.6; x < 6; x += 2.8) p.line([[x - 0.7, y + 0.8], [x, y], [x + 0.7, y + 0.8]], mix(wool, INK, 0.35), 0.45, { alpha: 0.6 }); p.line([[-7.6, -13.4], [7.6, -13.4]], mix(wool, INK, 0.45), 0.6); if (!back) for (const q of [-1, 1]) p.line([[q * 3.4, -18.6], [q * 6.4, -18.2]], mix(wool, INK, 0.55), 0.8); else { p.line([[0, -35], [0, -13]], mix(wool, INK, 0.45), 0.6); p.line([[-4, -23], [4, -23]], mix(wool, INK, 0.5), 1); } // elbow patches, herringbone
+  const t = { wob: 0.25, gap: 1.2 }, cap = '#6f5a46', wool = '#8a6a4a', trs = '#5c5865', skin = '#e6b08c', hair = '#d8d2e2', f = /side(\d)/.exec(arg)?.[1], s = f ? [0, 2.4, 0, -2.4][+f] : 0, back = arg === 'back', stair = arg === 'stair';
+  if (stair) { p.c.save(); p.c.translate(0, 5); } else if (arg === 'sit') { p.poly([[-6, -16], [7, -16], [12, -13], [12, -2], [7, -2], [6, -10], [-6, -10]], trs, t); p.oval(10, -1, 4, 1.7, '#4a3a34', t); } else { p.rect(-5.6 - s, -13, 5, 12, trs, t); p.rect(0.8 + s, -13, 5, 12, trs, t); p.oval(-3 - s, -0.8, 3.6, 1.7, '#4a3a34', t); p.oval(3.4 + s, -0.8, 3.6, 1.7, '#4a3a34', t); }
+  p.shape([[-8, -12], [-9.4, -29], [-6.4, -35.6], [6.4, -35.6], [9.4, -29], [8, -12]], wool, t); for (const q of stair ? [] : [-1, 1]) { limb(p, [[q * 7.6, -32.4], [q * 10.4, -25.4], [q * 9.6, -18.6 + s * q * 0.4]], mix(wool, INK, 0.1), 4.4); if (arg !== 'back') p.oval(q * 9.6, -16.4 + s * q * 0.4, 2, 1.9, skin, t); p.oval(q * 10.4, -25.2, 1.7, 2.1, mix(wool, '#c98a4a', 0.4), { ...t, ew: 0.5 }); } for (let y = -32; y < -14; y += 3) for (let x = -5.6; x < 6; x += 2.8) p.line([[x - 0.7, y + 0.8], [x, y], [x + 0.7, y + 0.8]], mix(wool, INK, 0.35), 0.45, { alpha: 0.6 }); p.line([[-7.6, -13.4], [7.6, -13.4]], mix(wool, INK, 0.45), 0.6); if (!back) for (const q of [-1, 1]) p.line([[q * 3.4, -18.6], [q * 6.4, -18.2]], mix(wool, INK, 0.55), 0.8); else { p.line([[0, -35], [0, -13]], mix(wool, INK, 0.45), 0.6); p.line([[-4, -23], [4, -23]], mix(wool, INK, 0.5), 1); } // elbow patches, herringbone
   if (!back) { p.poly([[-2.6, -35.4], [0, -29], [2.6, -35.4]], '#f3ead8', t); p.line([[0, -29], [0, -13]], INK, 0.6); for (const y of [-26, -21, -16]) p.dot(1.8, y, 0.8, '#d9b266'); }
   p.oval(0, -41, 6.2, 6.8, back ? hair : skin, t);
   if (!back) { p.shape([[-6.4, -38], [-6.4, -43], [-4.6, -43.6], [-4.8, -38]], hair, { ...t, edge: null }); p.shape([[6.4, -38], [6.4, -43], [4.6, -43.6], [4.8, -38]], hair, { ...t, edge: null });
-    for (const q of [-1, 1]) p.line([[q * 2.6 - 1.4, -41], [q * 2.6, -42.2], [q * 2.6 + 1.4, -41]], INK, 0.8); p.shape([[-3.4, -37], [0, -38.6], [3.4, -37], [0, -36.2]], hair, t); p.scribble(-5.4, -39.6, 2.4, 1.8, '#e8795f', { alpha: 0.5 }); p.scribble(3, -39.6, 2.4, 1.8, '#e8795f', { alpha: 0.5 }); }
+    for (const q of [-1, 1]) p.line([[q * 2.6 - 1.4, -41], [q * 2.6, -42.2], [q * 2.6 + 1.4, -41]], INK, 0.8); p.shape([[0, -38.4], [2.2, -39], [4.6, -36.8], [2.2, -36.9], [0, -37.3], [-2.2, -36.9], [-4.6, -36.8], [-2.2, -39]], hair, { ...t, ew: 0.6 }); p.line([[-1.5, -36], [0, -35.4], [1.5, -36]], INK, 0.6); p.scribble(-5.4, -39.6, 2.4, 1.8, '#e8795f', { alpha: 0.5 }); p.scribble(3, -39.6, 2.4, 1.8, '#e8795f', { alpha: 0.5 }); }
   p.shape([[-7.4, -44], [-6, -49], [2, -50.4], [7, -46.6], back ? [7.4, -44] : [10, -43.6]], cap, t); for (const q of [-3.4, 0.4, 4]) p.line([[q, -44.4], [q * 0.6 + 0.8, -49.4]], mix(cap, INK, 0.45), 0.5, { alpha: 0.8 }); if (back) strands(p, hair, [[[-4, -43], [-3.6, -38]], [[0, -43], [0.2, -37]], [[4, -43], [3.6, -38]]]); p.dot(0.8, -50.2, 0.8, mix(cap, INK, 0.3));
+  if (stair) { // knees toward you, a hand on each
+    p.c.restore(); for (const q of [-1, 1]) { limb(p, [[q * 6.2, -9.6], [q * 6.4, -2.6]], trs, 5); p.oval(q * 6, -10.4, 3.8, 3.5, mix(trs, '#ffffff', 0.12), t); p.shape([[q * 6.6 - 3.2, 0.8], [q * 6.6 - 3, -1.8], [q * 6.6, -3], [q * 6.6 + 3, -1.8], [q * 6.6 + 3.2, 0.8]], '#4a3a34', t); }
+    for (const q of [-1, 1]) { limb(p, [[q * 7.6, -27.2], [q * 11.4, -20], [q * 8, -13.6]], mix(wool, INK, 0.1), 4.2); p.oval(q * 11, -19.6, 1.6, 1.9, mix(wool, '#c98a4a', 0.4), { ...t, ew: 0.5 }); p.oval(q * 6.6, -12.4, 2.2, 1.7, skin, t); }
+  }
 }, 3);
 defineArt('streetlamp', [-15, -66, 30, 68], (p, arg) => {
   const metal = '#4f747c', hi = '#8fb0b0', lit = arg !== 'off', face = arg === 'face' || arg === 'nap';
